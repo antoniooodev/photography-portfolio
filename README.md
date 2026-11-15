@@ -46,7 +46,7 @@ A sticky portrait with the name revealed line by line, the bio lighting up word 
 
 ### Mobile
 
-Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: the small changing photos of the home become a strip under the caption; Prev and Next show where the finger taps or swipes; in the projects index the line crossing the middle of the screen takes the hover look, and its photo stays in the middle of the screen beside it, moving exactly with the page and leaning with the speed of the scroll; choosing a category flicks through a few of its photos by the word; the words that change on hover (Info → Contact) change under the finger, and the home links once by themselves; titles lean towards the finger.
+Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: the small changing photos of the home become a strip under the caption; Prev and Next show where the finger taps or swipes; in the projects index each line has its own photo, unrolled from the bottom as the line comes in, and the line crossing the middle of the screen takes the hover look: its photo turns from black and white to colour and a line is drawn under it; choosing a category flicks through a few of its photos by the word; the words that change on hover (Info → Contact) change under the finger, and the home links once by themselves; titles lean towards the finger.
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 

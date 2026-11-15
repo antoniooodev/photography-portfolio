@@ -1816,19 +1816,17 @@
   }
 
   // The projects as an index: number, title set large, category and year,
-  // size. A wide photo of the project in view is uncovered from the bottom
-  // up and the other titles fade back. With a mouse that is the line under
-  // the pointer, and the photo follows the pointer; on a touch screen it is
-  // the line crossing the middle of the screen, and the photo stays in the
-  // middle as the page scrolls. Without motion, a small photo closes each
-  // line.
+  // size. With a mouse, a wide photo of the line under the pointer follows
+  // it, uncovered from the bottom up over the one before, and the other
+  // titles fade back. Elsewhere each line ends with its own photo. On a
+  // touch screen it unrolls as the line comes in, and the line crossing the
+  // middle of the screen takes the hover look: its photo turns to colour
+  // and settles, and a line is drawn under it.
   function homeProjects() {
-    var preview = motion
-      ? el("div", {
-          class: "h-preview" + (canHover ? "" : " h-preview--scroll"),
-          "aria-hidden": "true",
-        })
-      : null;
+    var preview =
+      motion && canHover
+        ? el("div", { class: "h-preview", "aria-hidden": "true" })
+        : null;
     var covers = [];
     var rows = site.projects.map(function (project, i) {
       var image = wideOf(project);
@@ -1868,17 +1866,48 @@
       }
       return el("li", { class: "h-row reveal" }, [link]);
     });
-    var list = el("ol", { class: "h-list" }, rows);
-    var index = el("div", { class: "h-index" }, [list]);
+    var list = el(
+      "ol",
+      { class: "h-list" + (preview ? "" : " has-thumbs") },
+      rows,
+    );
     var section = el(
       "section",
       { class: "h-section h-projects", "aria-labelledby": "h-projects-title" },
       [
         homeHead("h-projects-title", "Projects", pad(site.projects.length)),
-        index,
+        list,
       ],
     );
-    if (!preview) return section;
+    if (!motion) return section;
+
+    if (!preview) {
+      // Touch: the line whose middle is nearest the middle of the screen,
+      // within its central third, is the one in view. Only classes change
+      // here; CSS does the moving.
+      list.classList.add("is-touch");
+      var active = -1;
+      onScroll(function () {
+        var mid = window.innerHeight / 2;
+        var best = -1,
+          gap = window.innerHeight / 6;
+        rows.forEach(function (row, i) {
+          var r = row.getBoundingClientRect();
+          var d = Math.abs(r.top + r.height / 2 - mid);
+          if (d < gap) {
+            gap = d;
+            best = i;
+          }
+        });
+        if (best === active) return;
+        active = best;
+        rows.forEach(function (row, i) {
+          row.classList.toggle("is-active", i === active);
+        });
+        list.classList.toggle("has-active", active >= 0);
+      });
+      return section;
+    }
 
     // The photos load as the index comes near, so the first one shown is
     // already there to be uncovered.
@@ -1906,7 +1935,7 @@
       if (img.uncover) img.uncover.cancel();
       img.uncover = null;
     }
-    function showCover(i, duration, easing) {
+    function showCover(i) {
       load();
       clearTimeout(clear);
       if (i === current) return;
@@ -1916,7 +1945,11 @@
       img.style.zIndex = ++stack;
       img.uncover = img.animate(
         [{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
-        { duration: duration, easing: easing, fill: "forwards" },
+        {
+          duration: 900,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          fill: "forwards",
+        },
       );
       img.uncover.onfinish = function () {
         if (covers[current] !== img) return;
@@ -1934,106 +1967,11 @@
       }, 500);
     }
 
-    if (!canHover) {
-      // Touch: the photo is sticky on a track that runs from the middle of
-      // the first line to the middle of the last, so the browser itself
-      // keeps it in the middle of the screen, in step with the page however
-      // it is scrolled. It leans a little with the speed of the scroll, and
-      // a quick scroll uncovers the next photo faster than a slow one.
-      var track = el("div", { class: "h-track", "aria-hidden": "true" }, [
-        preview,
-      ]);
-      index.appendChild(track);
-      index.classList.add("has-track");
-      var measure = function () {
-        var first = rows[0],
-          end = rows[rows.length - 1];
-        var top = list.offsetTop + first.offsetTop + first.offsetHeight / 2;
-        var bottom = list.offsetTop + end.offsetTop + end.offsetHeight / 2;
-        track.style.top = top + "px";
-        track.style.height = Math.max(bottom - top, 0) + "px";
-      };
-      if ("ResizeObserver" in window) new ResizeObserver(measure).observe(list);
-      else nextFrame(measure);
-      window.addEventListener("resize", measure);
-
-      var active = -1,
-        speed = 0,
-        lastY = window.scrollY,
-        lastT = 0;
-      var tilt = 0,
-        leanY = 0,
-        leanT = 0,
-        leaning = false;
-      var lean = function (now) {
-        var dt = leanT ? Math.min(now - leanT, 64) : 16;
-        leanT = now;
-        var y = window.scrollY;
-        var v = (y - leanY) / dt;
-        leanY = y;
-        var target = Math.max(Math.min(v * 1.5, 3), -3);
-        tilt += (target - tilt) * (1 - Math.exp(-dt / 140));
-        if (v || Math.abs(tilt) > 0.02) {
-          preview.style.rotate = tilt.toFixed(2) + "deg";
-          requestAnimationFrame(lean);
-        } else {
-          leaning = false;
-          tilt = 0;
-          preview.style.rotate = "";
-        }
-      };
-      // the line whose middle is nearest the middle of the screen, within
-      // its central third
-      var pick = function () {
-        var now = performance.now();
-        var moved = Math.abs(window.scrollY - lastY);
-        if (lastT) {
-          speed = speed * 0.6 + (moved / Math.max(now - lastT, 1)) * 0.4;
-        }
-        lastY = window.scrollY;
-        lastT = now;
-        if (!leaning && moved) {
-          leaning = true;
-          leanY = window.scrollY;
-          leanT = 0;
-          requestAnimationFrame(lean);
-        }
-        var mid = window.innerHeight / 2;
-        var best = -1,
-          gap = window.innerHeight / 6;
-        rows.forEach(function (row, i) {
-          var r = row.getBoundingClientRect();
-          var d = Math.abs(r.top + r.height / 2 - mid);
-          if (d < gap) {
-            gap = d;
-            best = i;
-          }
-        });
-        if (best === active) return;
-        active = best;
-        rows.forEach(function (row, i) {
-          row.classList.toggle("is-active", i === active);
-        });
-        list.classList.toggle("has-active", active >= 0);
-        if (active >= 0) {
-          // from 1.2 s for a slow scroll down to 0.45 s for a quick one
-          var wipe = Math.min(Math.max(1200 - speed * 500, 450), 1200);
-          showCover(active, wipe, "cubic-bezier(0.65, 0, 0.35, 1)");
-          preview.classList.add("is-shown");
-        } else {
-          preview.classList.remove("is-shown");
-          hideCovers();
-        }
-      };
-      onScroll(pick);
-      return section;
-    }
-
     document.body.appendChild(preview);
     var pointer = follower(preview, 0.035);
     list.querySelectorAll(".h-item").forEach(function (link, i) {
       link.addEventListener("mouseenter", function (e) {
-        showCover(i, 900, "cubic-bezier(0.16, 1, 0.3, 1)");
+        showCover(i);
         pointer.show(e);
       });
     });
