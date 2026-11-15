@@ -47,13 +47,13 @@ A sticky portrait with the name revealed line by line, the bio lighting up word 
 
 ### Mobile
 
-Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: the small changing photos of the home become a strip under the caption; Prev and Next show where the finger taps or swipes; in the projects index each line has its own photo, unrolled from the bottom as the line comes in, and the line crossing the middle of the screen takes the hover look: its photo turns from black and white to colour and a line is drawn under it; choosing a category flicks through a few of its photos by the word; the words that change on hover (Info → Contact) change under the finger, and the home links once by themselves; titles lean towards the finger.
+Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: the small changing photos of the home become a strip under the caption; Prev and Next show where the finger taps or swipes; in the projects index each line has its own photo, unrolled from the bottom as the line comes in, and the line crossing the middle of the screen takes the hover look: its photo turns from black and white to colour and a line is drawn under it; the words that change on hover (Info → Contact) change under the finger, and the home links once by themselves; titles lean towards the finger.
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
 - **Home**: the same photo, whole, above the name on two lines (the surname on the right), with Overview, Projects and Info underneath; below, the projects, the photos from the archive and the contacts.
 - **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects, Info) with the contacts.
-- **Overview**: a large heading with the count, the categories to filter by in a row that scrolls sideways (and in the floating bar further down), and a switch between one editorial column with numbered captions and a two-column grid (remembered on the device). In the column, portraits drift a little as they pass, and photos give slightly under the finger.
+- **Overview**: a large heading with the count, the categories to filter by in a row that scrolls sideways (and in the floating bar further down), and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: the cards are stacked, each one fading back as the next slides over it; covers turn to colour as they cross the middle of the screen. Project pages keep portrait pairs side by side and end with a compact version of the next project.
 - **Viewer**: swipe sideways to move between photos, pull a photo up or down to close it.
 

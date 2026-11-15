@@ -828,28 +828,6 @@ html.menu-open .topbar {
   background: rgba(17, 17, 17, 0.075);
   transition: transform 0.7s var(--ease-glide), width 0.7s var(--ease-glide);
 }
-.dock__sep { display: none; width: 1px; height: 18px; margin: 0 2px; background: var(--line); }
-.dock .view-switch--dock button[aria-pressed="true"] { background: rgba(17, 17, 17, 0.075); color: var(--fg); }
-
-.view-switch {
-  display: none;
-  flex: none;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-}
-.view-switch button {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 26px;
-  border-radius: 999px;
-  color: var(--muted);
-  transition: background-color 0.35s var(--ease-in-out), color 0.35s var(--ease-in-out);
-}
-.view-switch button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-.view-switch svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.1; }
-
 /* ==========================================================================
    Overview — every photo, in justified rows
    ========================================================================== */
@@ -1500,12 +1478,8 @@ html.menu-open .topbar {
   .filter::-webkit-scrollbar { display: none; }
   .filter__item { flex: none; }
   .filter__item:last-child { padding-right: 28px; }
-  .view-switch { display: flex; }
   .dock { bottom: calc(14px + env(safe-area-inset-bottom)); }
   .dock__item { padding: 8px 11px 7px; }
-  .dock__sep { display: block; }
-  .view-switch--dock { padding: 0; border: 0; }
-  .view-switch--dock button { width: 32px; height: 30px; }
   .work__grid { padding: 32px var(--edge) 0; }
   .projects { padding-top: 32px; }
 
@@ -1567,11 +1541,6 @@ html.menu-open .topbar {
   .h-outro__foot { flex-direction: column; gap: 10px; margin-top: 72px; }
 
   /* Overview: one editorial column, or a two-column grid */
-  .work__grid.is-dense { flex-direction: row; align-items: flex-start; gap: 6px; }
-  .work__col { display: flex; flex: 1 1 0; flex-direction: column; gap: 6px; min-width: 0; }
-  .is-dense .tile { width: 100%; }
-  .is-dense .tile[data-side="left"], .is-dense .tile[data-side="right"] { width: 100%; margin-left: 0; }
-  .is-dense .tile__caption { display: none; }
 
   /* Projects: the cards are stacked; each one stays put while the next
      slides over it, fading back as it is covered (JS sets --p, 0 to 1) */
@@ -1635,14 +1604,12 @@ html.menu-open .topbar {
 /* the smallest phones: the floating bar keeps the categories only */
 @media (max-width: 359px) {
   .dock__item { padding-left: 9px; padding-right: 9px; }
-  .dock__sep, .view-switch--dock { display: none; }
 }
 
 /* phones held sideways: wide but very short */
 @media (max-height: 500px) and (orientation: landscape) {
   .home { --frame-h: 62vh; }
   .projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .view-switch, .dock__sep { display: none; }
   .about__head { min-height: 0; padding: 48px 0 72px; }
   .about__name { font-size: 9vw; }
 }
@@ -1664,7 +1631,6 @@ html.menu-open .topbar {
   .h-more:active .arrow { transform: translateX(0.12em); }
   .h-outro__info:active .arrow { transform: translateX(4px); }
   .card.is-focus .card__meta .arrow { transform: translateX(6px); }
-  .peek { width: 100px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

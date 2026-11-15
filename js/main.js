@@ -2314,7 +2314,7 @@
     // Phones, one column: as they pass, the portraits on the left trail a
     // little and those on the right run a little ahead.
     function speeds() {
-      var on = phoneQuery.matches && !dense;
+      var on = phoneQuery.matches;
       tiles.forEach(function (tile) {
         var side = tile.getAttribute("data-side");
         tile.setAttribute(
@@ -2329,75 +2329,6 @@
         );
       });
       updateDrift();
-    }
-
-    // Phones: one column, or a two-column grid to take in more at a glance.
-    // The choice is remembered on this device. The switch sits under the
-    // title and again in the floating bar.
-    var dense = storage("portfolio-view") === "grid";
-    var icons = {
-      list: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="4.5"/><rect x="1.5" y="8" width="11" height="4.5"/></svg>',
-      grid: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="4.5" height="4.5"/><rect x="8" y="1.5" width="4.5" height="4.5"/><rect x="1.5" y="8" width="4.5" height="4.5"/><rect x="8" y="8" width="4.5" height="4.5"/></svg>',
-    };
-    var viewButtons = [];
-    function viewSwitch(cls) {
-      return el(
-        "div",
-        {
-          class: "view-switch" + (cls ? " " + cls : ""),
-          role: "group",
-          "aria-label": "Layout",
-        },
-        [
-          ["list", "One column"],
-          ["grid", "Grid"],
-        ].map(function (v) {
-          var button = el("button", {
-            type: "button",
-            "aria-label": v[1],
-            "aria-pressed": String((v[0] === "grid") === dense),
-            "data-view": v[0],
-            html: icons[v[0]],
-          });
-          button.addEventListener("click", function () {
-            setDense(v[0] === "grid");
-          });
-          viewButtons.push(button);
-          return button;
-        }),
-      );
-    }
-    function setDense(on) {
-      if (on === dense) return;
-      // The photo at the top of the screen stays there.
-      var anchor =
-        window.scrollY > 120
-          ? tiles.find(function (t) {
-              return t.getBoundingClientRect().bottom > 90;
-            })
-          : null;
-      function apply() {
-        dense = on;
-        storage("portfolio-view", on ? "grid" : "list");
-        viewButtons.forEach(function (b) {
-          b.setAttribute(
-            "aria-pressed",
-            String((b.getAttribute("data-view") === "grid") === on),
-          );
-        });
-        laidOut = "";
-        layout();
-        refreshSizes(grid);
-        smooth.stop();
-        if (anchor)
-          window.scrollTo(
-            0,
-            window.scrollY + anchor.getBoundingClientRect().top - 90,
-          );
-      }
-      if (document.startViewTransition && motion)
-        document.startViewTransition(apply);
-      else apply();
     }
 
     // The category filter. Under the title, the categories set as words,
@@ -2463,8 +2394,6 @@
     var filter = filterGroup("filter", "filter__item", "filter__line", true);
     var dock = el("div", { class: "dock" }, [
       filterGroup("dock__nav", "dock__item", "dock__mark", false),
-      el("span", { class: "dock__sep", "aria-hidden": "true" }),
-      viewSwitch("view-switch--dock"),
     ]);
 
     // The line (or, in the floating bar, the soft pill) moves to the chosen
@@ -2487,11 +2416,10 @@
     // With a mouse: over a category, its photos follow the pointer, one
     // after another.
     function peek(nav) {
-      if (!motion) return;
+      if (!motion || !canHover) return;
       var box = el("div", { class: "peek", "aria-hidden": "true" });
       document.body.appendChild(box);
       var timer = null,
-        hideTimer = null,
         list = [],
         at = 0;
       function photo(p) {
@@ -2519,73 +2447,23 @@
         at = Math.floor(Math.random() * list.length);
       }
 
-      if (canHover) {
-        // the photos sit below the pointer, or above it low on the screen
-        var pointer = follower(box, 0.05);
-        nav.querySelectorAll("a").forEach(function (link) {
-          link.addEventListener("mouseenter", function (e) {
-            choose(link);
-            box.classList.toggle("is-up", e.clientY > window.innerHeight * 0.6);
-            pointer.show(e);
-            clearInterval(timer);
-            next();
-            timer = setInterval(next, 650);
-          });
-          link.addEventListener("mouseleave", function () {
-            clearInterval(timer);
-            pointer.hide();
-          });
-        });
-        nav.addEventListener("mousemove", pointer.move);
-        return;
-      }
-
-      // Touch: choosing a category flicks through a few of its photos by
-      // the word, while the grid changes.
+      // the photos sit below the pointer, or above it low on the screen
+      var pointer = follower(box, 0.05);
       nav.querySelectorAll("a").forEach(function (link) {
-        link.addEventListener(
-          "touchstart",
-          function () {
-            choose(link);
-            // the first ones load while the finger is down
-            for (var n = 0; n < 5; n++) {
-              var p = list[(at + n) % list.length];
-              if (p) photo(p);
-            }
-          },
-          { passive: true },
-        );
-        link.addEventListener("click", function () {
-          if (!list.length) choose(link);
-          var r = link.getBoundingClientRect();
-          var w = box.offsetWidth || 100;
-          var up = r.top > window.innerHeight * 0.6;
-          var x = Math.min(
-            Math.max(r.left + r.width / 2 - w / 2 - 26, 8 - 26),
-            window.innerWidth - w - 26 - 8,
-          );
-          box.classList.toggle("is-up", up);
-          box.style.transform =
-            "translate(" +
-            x.toFixed(0) +
-            "px, " +
-            (up ? r.top : r.bottom).toFixed(0) +
-            "px) rotate(" +
-            (Math.random() * 6 - 3).toFixed(2) +
-            "deg)";
-          box.textContent = "";
-          box.classList.add("is-shown");
+        link.addEventListener("mouseenter", function (e) {
+          choose(link);
+          box.classList.toggle("is-up", e.clientY > window.innerHeight * 0.6);
+          pointer.show(e);
           clearInterval(timer);
-          clearTimeout(hideTimer);
           next();
-          timer = setInterval(next, 170);
-          hideTimer = setTimeout(function () {
-            clearInterval(timer);
-            box.classList.remove("is-shown");
-            list = [];
-          }, 1000);
+          timer = setInterval(next, 650);
+        });
+        link.addEventListener("mouseleave", function () {
+          clearInterval(timer);
+          pointer.hide();
         });
       });
+      nav.addEventListener("mousemove", pointer.move);
     }
 
     var count = null;
@@ -2652,7 +2530,6 @@
     var laidOut = "";
     function layout() {
       var column = phoneQuery.matches;
-      grid.classList.toggle("is-dense", column && dense);
       var style = window.getComputedStyle(grid);
       var width =
         grid.clientWidth -
@@ -2660,7 +2537,7 @@
         parseFloat(style.paddingRight);
       var gap = parseFloat(style.rowGap) || 0;
       var target = probe.offsetHeight;
-      var key = column ? (dense ? "dense" : "column") : width + "/" + target;
+      var key = column ? "column" : width + "/" + target;
       if (!column && (!width || !target)) return;
       if (laidOut === key) return;
       laidOut = key;
@@ -2668,23 +2545,7 @@
       grid.classList.toggle("is-column", column);
       grid.textContent = "";
       grid.appendChild(probe);
-      if (column && dense) {
-        // two columns, each photo going to the shorter one, so they read
-        // across, row by row, and both columns end together
-        var cols = [
-          el("div", { class: "work__col" }),
-          el("div", { class: "work__col" }),
-        ];
-        var heights = [0, 0];
-        tiles.forEach(function (tile, i) {
-          var k = heights[1] < heights[0] ? 1 : 0;
-          cols[k].appendChild(tile);
-          heights[k] += 1 / ratios[i];
-        });
-        cols.forEach(function (col) {
-          grid.appendChild(col);
-        });
-      } else if (column) {
+      if (column) {
         tiles.forEach(function (tile) {
           grid.appendChild(tile);
         });
@@ -2722,7 +2583,7 @@
       grid,
       "Overview",
       tiles.length,
-      el("div", { class: "page-head__bar" }, [filter, viewSwitch()]),
+      el("div", { class: "page-head__bar" }, [filter]),
     );
     document.body.appendChild(dock);
     layout();
