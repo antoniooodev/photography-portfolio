@@ -1,6 +1,6 @@
-# Alessandro Silletta — Photography
+# Photography Portfolio
 
-Portfolio of Alessandro Silletta, photographer based in Naples. Built on a minimal, editorial portfolio for photographers. Plain HTML, CSS and JavaScript: nothing to install, no build step, no framework. Edit one file with your texts and drop your photos in a folder.
+A minimal, editorial portfolio for photographers. Plain HTML, CSS and JavaScript: nothing to install, no build step, no framework. Edit one file with your texts and drop your photos in a folder.
 
 **[Live demo →](https://antoniooodev.github.io/photography-portfolio/)**
 
