@@ -12,7 +12,7 @@ Portfolio of Alessandro Silletta, photographer based in Naples. Built on a minim
 
 A selection of photos, one at a time, always whole: each keeps its own proportions, centred in the room above the name. Under the photo, the place it shows, a hairline that fills while it is shown and the count; then the name set as large as the width allows, the surname in italics. A click or tap on the left third goes back, anywhere else forward (also with a swipe or the arrow keys); with a mouse the pointer reads Prev or Next. On wide screens two small grids of photos sit either side of it, one level with the bottom of the room on the left and one with its top on the right; every so often one of their photos gives way to another, uncovered from the bottom up. The top bar shows the city and date and whether new work is welcome.
 
-Below this first screen the page goes on: the projects as an index, titles set large (with a mouse, the cover of the one under the pointer follows it and the other titles fade back), then a few photos from the archive at different sizes and heights, each drifting at its own pace as the page scrolls and opening full screen, a link to every photo, and a closing line from the bio whose words light up as it rises, with the contacts.
+Below this first screen the page goes on: the projects as an index, titles set large (with a mouse, a wide photo of the one under the pointer follows it, uncovered from the bottom up over the one before, and the other titles fade back), then a few photos from the archive at different sizes and heights, each drifting at its own pace as the page scrolls and opening full screen, a link to every photo, and a closing line from the bio whose words light up as it rises, with the contacts.
 
 ![Home page](docs/screenshots/desktop-home.jpg)
 ![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
@@ -46,7 +46,7 @@ A sticky portrait with the name revealed line by line, the bio lighting up word 
 
 ### Mobile
 
-Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: the small changing photos of the home become a strip under the caption; Prev and Next show where the finger taps or swipes; in the projects index the line crossing the middle of the screen takes the hover look, its cover (a landscape one) riding alongside as fast as the page scrolls; choosing a category flicks through a few of its photos by the word; the words that change on hover (Info → Contact) change under the finger, and the home links once by themselves; titles lean towards the finger.
+Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: the small changing photos of the home become a strip under the caption; Prev and Next show where the finger taps or swipes; in the projects index the line crossing the middle of the screen takes the hover look, and its photo stays in the middle of the screen beside it, moving exactly with the page and leaning with the speed of the scroll; choosing a category flicks through a few of its photos by the word; the words that change on hover (Info → Contact) change under the finger, and the home links once by themselves; titles lean towards the finger.
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
@@ -150,7 +150,7 @@ Open **`js/data.js`** and change:
 },
 ```
 
-The first photo is the full-screen opening of the project page; `cover` picks the photo shown in the projects index (the first one if left out), best in colour since it turns from black and white to colour. `w` and `h` describe the proportions (the pixel size, or simply `3, 2`, `4, 5`, …): landscape photos are shown full width, consecutive portraits side by side in pairs, scaled to the same height so neither is cropped. Two optional fields:
+The first photo is the full-screen opening of the project page; `cover` picks the photo shown in the projects index (the first one if left out), best in colour since it turns from black and white to colour. The index on the home page wants a wide photo: it shows the cover, or the project's first landscape when the cover is upright. `w` and `h` describe the proportions (the pixel size, or simply `3, 2`, `4, 5`, …): landscape photos are shown full width, consecutive portraits side by side in pairs, scaled to the same height so neither is cropped. Two optional fields:
 
 - `focus`: the point kept in view when a photo is cropped to fill the screen (the project opening, the info portrait), as a CSS `object-position` such as `"35% 50%"`.
 - `solo: true`: shows a portrait alone and centred instead of pairing it with the next one.

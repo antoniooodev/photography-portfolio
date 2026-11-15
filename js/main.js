@@ -1802,12 +1802,26 @@
     ]);
   }
 
+  // The photo that stands for a project in the index: a wide one, which
+  // reads best beside a line of text. The cover, unless it is upright: then
+  // the project's first landscape.
+  function wideOf(project) {
+    var cover = coverOf(project);
+    if (!isPortrait(cover)) return cover;
+    return (
+      project.images.find(function (image) {
+        return !isPortrait(image);
+      }) || cover
+    );
+  }
+
   // The projects as an index: number, title set large, category and year,
-  // size. With a mouse, the cover of the one under the pointer follows it,
-  // uncovered from the bottom up, and the other titles fade back. On a
-  // touch screen the same happens to the line crossing the middle of the
-  // screen: its cover glides alongside it as the page scrolls. Without
-  // motion, a small cover closes each line.
+  // size. A wide photo of the project in view is uncovered from the bottom
+  // up and the other titles fade back. With a mouse that is the line under
+  // the pointer, and the photo follows the pointer; on a touch screen it is
+  // the line crossing the middle of the screen, and the photo stays in the
+  // middle as the page scrolls. Without motion, a small photo closes each
+  // line.
   function homeProjects() {
     var preview = motion
       ? el("div", {
@@ -1817,17 +1831,8 @@
       : null;
     var covers = [];
     var rows = site.projects.map(function (project, i) {
-      // On a touch screen the cover glides beside its line, where a wide
-      // photo reads best: a portrait cover gives way to the project's first
-      // landscape.
-      var cover = coverOf(project);
-      if (!canHover && isPortrait(cover)) {
-        cover =
-          project.images.find(function (image) {
-            return !isPortrait(image);
-          }) || cover;
-      }
-      var url = src(project.slug, cover);
+      var image = wideOf(project);
+      var url = src(project.slug, image);
       var cat = category(project.category);
       var link = el(
         "a",
@@ -1845,14 +1850,18 @@
           }),
           preview
             ? null
-            : el("span", { class: "h-item__thumb" }, [picture(url, "", cover)]),
+            : el("span", { class: "h-item__thumb" }, [picture(url, "", image)]),
         ],
       );
       if (preview) {
+        // the size is known before the file arrives, so the photo is never
+        // drawn from a box of no height
         var img = el("img", {
           alt: "",
           decoding: "async",
-          "data-src": copyFor(url, cover, 320),
+          width: image.w,
+          height: image.h,
+          "data-src": copyFor(url, image, 320),
         });
         preview.appendChild(img);
         covers.push(img);
@@ -1860,66 +1869,118 @@
       return el("li", { class: "h-row reveal" }, [link]);
     });
     var list = el("ol", { class: "h-list" }, rows);
+    var index = el("div", { class: "h-index" }, [list]);
+    var section = el(
+      "section",
+      { class: "h-section h-projects", "aria-labelledby": "h-projects-title" },
+      [
+        homeHead("h-projects-title", "Projects", pad(site.projects.length)),
+        index,
+      ],
+    );
+    if (!preview) return section;
 
+    // The photos load as the index comes near, so the first one shown is
+    // already there to be uncovered.
     var loaded = false;
-    function showCover(i) {
-      if (!loaded) {
-        loaded = true;
-        covers.forEach(function (img) {
-          img.src = img.getAttribute("data-src");
-        });
-      }
-      covers.forEach(function (img, k) {
-        img.classList.toggle("is-on", k === i);
+    function load() {
+      if (loaded) return;
+      loaded = true;
+      covers.forEach(function (img) {
+        img.src = img.getAttribute("data-src");
       });
     }
+    if (loader) {
+      list.addEventListener("photo:load", load);
+      loader.observe(list);
+    } else load();
 
-    if (preview && !canHover) {
-      // Touch: the line nearest the middle of the screen is the one shown.
-      // The cover rides along the middle of the screen within the list, so
-      // it moves exactly as fast as the page is scrolled, slow or quick;
-      // a quick scroll also changes the photo faster, a slow one gently.
-      list.appendChild(preview);
-      var active = -1;
-      var y = 0,
-        ty = 0,
-        last = 0,
-        running = false,
+    // Each photo shown is uncovered on top of the ones before, which stay
+    // whole underneath until it has covered them: the box is never left
+    // half empty, however quickly the lines change. A photo is hidden by
+    // its style and shown by its animation, which holds its end.
+    var current = -1,
+      stack = 0,
+      clear = 0;
+    function conceal(img) {
+      if (img.uncover) img.uncover.cancel();
+      img.uncover = null;
+    }
+    function showCover(i, duration, easing) {
+      load();
+      clearTimeout(clear);
+      if (i === current) return;
+      current = i;
+      var img = covers[i];
+      conceal(img);
+      img.style.zIndex = ++stack;
+      img.uncover = img.animate(
+        [{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
+        { duration: duration, easing: easing, fill: "forwards" },
+      );
+      img.uncover.onfinish = function () {
+        if (covers[current] !== img) return;
+        covers.forEach(function (other) {
+          if (other !== img) conceal(other);
+        });
+      };
+    }
+    function hideCovers() {
+      current = -1;
+      clearTimeout(clear);
+      // once the box has faded out, the next photo starts from nothing
+      clear = setTimeout(function () {
+        covers.forEach(conceal);
+      }, 500);
+    }
+
+    if (!canHover) {
+      // Touch: the photo is sticky on a track that runs from the middle of
+      // the first line to the middle of the last, so the browser itself
+      // keeps it in the middle of the screen, in step with the page however
+      // it is scrolled. It leans a little with the speed of the scroll, and
+      // a quick scroll uncovers the next photo faster than a slow one.
+      var track = el("div", { class: "h-track", "aria-hidden": "true" }, [
+        preview,
+      ]);
+      index.appendChild(track);
+      index.classList.add("has-track");
+      var measure = function () {
+        var first = rows[0],
+          end = rows[rows.length - 1];
+        var top = list.offsetTop + first.offsetTop + first.offsetHeight / 2;
+        var bottom = list.offsetTop + end.offsetTop + end.offsetHeight / 2;
+        track.style.top = top + "px";
+        track.style.height = Math.max(bottom - top, 0) + "px";
+      };
+      if ("ResizeObserver" in window) new ResizeObserver(measure).observe(list);
+      else nextFrame(measure);
+      window.addEventListener("resize", measure);
+
+      var active = -1,
         speed = 0,
         lastY = window.scrollY,
         lastT = 0;
-      var frame = function (now) {
-        var dt = last ? Math.min(now - last, 64) : 16;
-        last = now;
-        // a light smoothing, so it never jolts
-        var dy = (ty - y) * (1 - Math.exp(-dt / 40));
-        y += dy;
-        var tilt = Math.max(Math.min(dy * 0.4, 5), -5);
-        preview.style.transform =
-          "translate(0px, " +
-          y.toFixed(1) +
-          "px) rotate(" +
-          tilt.toFixed(2) +
-          "deg)";
-        if (Math.abs(ty - y) > 0.3) requestAnimationFrame(frame);
-        else {
-          running = false;
-          preview.style.transform = "translate(0px, " + ty.toFixed(1) + "px)";
+      var tilt = 0,
+        leanY = 0,
+        leanT = 0,
+        leaning = false;
+      var lean = function (now) {
+        var dt = leanT ? Math.min(now - leanT, 64) : 16;
+        leanT = now;
+        var y = window.scrollY;
+        var v = (y - leanY) / dt;
+        leanY = y;
+        var target = Math.max(Math.min(v * 1.5, 3), -3);
+        tilt += (target - tilt) * (1 - Math.exp(-dt / 140));
+        if (v || Math.abs(tilt) > 0.02) {
+          preview.style.rotate = tilt.toFixed(2) + "deg";
+          requestAnimationFrame(lean);
+        } else {
+          leaning = false;
+          tilt = 0;
+          preview.style.rotate = "";
         }
-      };
-      var follow = function () {
-        if (active < 0) return;
-        // the middle of the screen, kept between the first line and the last
-        var first = rows[0].offsetTop + rows[0].offsetHeight / 2;
-        var end = rows[rows.length - 1];
-        var lastMid = end.offsetTop + end.offsetHeight / 2;
-        var mid = window.innerHeight / 2 - list.getBoundingClientRect().top;
-        ty = Math.min(Math.max(mid, first), lastMid);
-        if (!preview.classList.contains("is-shown")) y = ty;
-        if (running) return;
-        running = true;
-        last = 0;
-        requestAnimationFrame(frame);
       };
       // the line whose middle is nearest the middle of the screen, within
       // its central third
@@ -1931,6 +1992,12 @@
         }
         lastY = window.scrollY;
         lastT = now;
+        if (!leaning && moved) {
+          leaning = true;
+          leanY = window.scrollY;
+          leanT = 0;
+          requestAnimationFrame(lean);
+        }
         var mid = window.innerHeight / 2;
         var best = -1,
           gap = window.innerHeight / 6;
@@ -1942,57 +2009,40 @@
             best = i;
           }
         });
-        if (best !== active) {
-          active = best;
-          rows.forEach(function (row, i) {
-            row.classList.toggle("is-active", i === active);
-          });
-          list.classList.toggle("has-active", active >= 0);
-          if (active >= 0) {
-            // from 1.2 s for a slow scroll down to 0.45 s for a quick one
-            var wipe = Math.min(Math.max(1.2 - speed * 0.5, 0.45), 1.2);
-            preview.style.setProperty("--wipe", wipe.toFixed(2) + "s");
-            showCover(active);
-            preview.classList.add("is-shown");
-          } else {
-            preview.classList.remove("is-shown");
-            covers.forEach(function (img) {
-              img.classList.remove("is-on");
-            });
-          }
+        if (best === active) return;
+        active = best;
+        rows.forEach(function (row, i) {
+          row.classList.toggle("is-active", i === active);
+        });
+        list.classList.toggle("has-active", active >= 0);
+        if (active >= 0) {
+          // from 1.2 s for a slow scroll down to 0.45 s for a quick one
+          var wipe = Math.min(Math.max(1200 - speed * 500, 450), 1200);
+          showCover(active, wipe, "cubic-bezier(0.65, 0, 0.35, 1)");
+          preview.classList.add("is-shown");
+        } else {
+          preview.classList.remove("is-shown");
+          hideCovers();
         }
-        follow();
       };
       onScroll(pick);
-      window.addEventListener("resize", follow);
+      return section;
     }
 
-    if (preview && canHover) {
-      document.body.appendChild(preview);
-      var pointer = follower(preview, 0.035);
-      list.querySelectorAll(".h-item").forEach(function (link, i) {
-        link.addEventListener("mouseenter", function (e) {
-          showCover(i);
-          pointer.show(e);
-        });
+    document.body.appendChild(preview);
+    var pointer = follower(preview, 0.035);
+    list.querySelectorAll(".h-item").forEach(function (link, i) {
+      link.addEventListener("mouseenter", function (e) {
+        showCover(i, 900, "cubic-bezier(0.16, 1, 0.3, 1)");
+        pointer.show(e);
       });
-      list.addEventListener("mousemove", pointer.move);
-      list.addEventListener("mouseleave", function () {
-        pointer.hide();
-        covers.forEach(function (img) {
-          img.classList.remove("is-on");
-        });
-      });
-    }
-
-    return el(
-      "section",
-      { class: "h-section h-projects", "aria-labelledby": "h-projects-title" },
-      [
-        homeHead("h-projects-title", "Projects", pad(site.projects.length)),
-        list,
-      ],
-    );
+    });
+    list.addEventListener("mousemove", pointer.move);
+    list.addEventListener("mouseleave", function () {
+      pointer.hide();
+      hideCovers();
+    });
+    return section;
   }
 
   // A few photos from the archive (home.selection), at different sizes and
