@@ -16,6 +16,7 @@ Below this first screen the page goes on: the projects as an index, titles set l
 
 ![Home page](docs/screenshots/desktop-home.jpg)
 ![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
+![Home page, photos from the archive](docs/screenshots/desktop-home-archive.jpg)
 
 ### Overview
 
