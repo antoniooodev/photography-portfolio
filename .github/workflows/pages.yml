@@ -46,6 +46,9 @@ jobs:
           cp -R *.html favicon.ico css js icons _site/
           if [ -d images ]; then cp -R images _site/; fi
           rm -rf _site/images/.git _site/images/drive
+          # The links to the CSS and JavaScript carry the commit, so browsers
+          # holding older copies fetch the new ones.
+          sed -i -E "s/\?v=[0-9a-z]+\"/?v=${GITHUB_SHA::8}\"/g" _site/*.html
 
       - uses: actions/configure-pages@v6
 

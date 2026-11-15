@@ -90,21 +90,13 @@ Or download it as a ZIP: on the repository page press **Code → Download ZIP** 
 
 ### 2. Run it locally
 
-The pages load their content with JavaScript, so open them through a small local server rather than by double-clicking the files. Any of these works.
-
-With Python (already installed on macOS and most Linux systems):
+The pages load their content with JavaScript, so open them through a small local server rather than by double-clicking the files:
 
 ```bash
-python3 -m http.server 8000
+python3 scripts/serve.py
 ```
 
-With Node.js:
-
-```bash
-npx serve .
-```
-
-Then open http://localhost:8000 (or the address printed by `serve`). In VS Code, the **Live Server** extension does the same with one click.
+Then open http://localhost:8000. It also prints this computer's address on the local network, to open the site from a phone on the same Wi-Fi. Unlike a plain `python3 -m http.server`, it tells the browser not to keep copies of the files, so a reload always shows the latest changes. Any other static server works too (`npx serve .`, or the **Live Server** extension in VS Code), but a browser may then keep showing older CSS or JavaScript until a hard reload.
 
 ### 3. Make it yours
 
@@ -172,7 +164,7 @@ The first photo is the full-screen opening of the project page; `cover` picks th
 
 1. Push the project to a GitHub repository.
 2. Go to **Settings → Pages** and set *Source* to **GitHub Actions**.
-3. Every push to `main` publishes the site at `https://<username>.github.io/<repository>/`.
+3. Every push to `main` publishes the site at `https://<username>.github.io/<repository>/`. The links to the CSS and JavaScript (`?v=` in the pages) are stamped with the commit, so returning visitors get the new files at once.
 
 **Keeping the photos out of the repository.** `images/` is ignored by git, so the photos never enter the history of the code. The workflow fetches them from a second, private repository when it publishes:
 
@@ -201,7 +193,8 @@ photography-portfolio/
 │   ├── data.js           All content: edit this file
 │   └── main.js           Renders the pages and handles the interactions
 ├── scripts/
-│   └── resize.sh         Makes the lighter WebP copies of the photos
+│   ├── resize.sh         Makes the lighter WebP copies of the photos
+│   └── serve.py          Local server for working on the site
 ├── images/               Not in the repository (see Publish)
 │   ├── <project-slug>/   One folder per project: 01.jpg, 02.jpg, … (and 640/, 1280/ copies)
 │   ├── archive/          Single photos shown in the category grids
