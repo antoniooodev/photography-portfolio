@@ -1,0 +1,57 @@
+# Publishes the site on GitHub Pages at every push to main (Settings ->
+# Pages -> Source: GitHub Actions).
+#
+# The photos can be kept out of this repository: when the repository
+# variable PHOTOS_REPOSITORY names another (private) repository, as
+# owner/name, its contents are checked out into images/ with the token in
+# the secret PHOTOS_TOKEN (read-only access to that repository's contents).
+# Without the variable, the images/ committed here are published.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v7
+
+      - name: Check out the photos
+        if: ${{ vars.PHOTOS_REPOSITORY != '' }}
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.PHOTOS_REPOSITORY }}
+          token: ${{ secrets.PHOTOS_TOKEN }}
+          path: images
+
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          cp -R *.html favicon.ico css js icons _site/
+          if [ -d images ]; then cp -R images _site/; fi
+          rm -rf _site/images/.git _site/images/drive
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5

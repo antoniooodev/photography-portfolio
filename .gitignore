@@ -1,0 +1,10 @@
+.DS_Store
+
+# The photos are not part of the repository: images/ stays on your machine
+# and the published site gets them from a private repository (see
+# "Publish" in README.md). This also keeps out the full-resolution
+# originals in images/drive/.
+/images/
+
+# Printed portfolios
+/*.pdf
