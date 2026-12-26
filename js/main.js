@@ -792,9 +792,9 @@
   }
 
   // Phones: the page title in the display face, with its count, above the
-  // content; `extra` goes below it. Placed before `before` in `parent`;
-  // the title shrinks to fit the width. Returns the count, to update it.
-  function pageHead(parent, before, title, count, extra) {
+  // content. Placed before `before` in `parent`; the title shrinks to fit
+  // the width. Returns the count, to update it.
+  function pageHead(parent, before, title, count) {
     var number = el("span", {
       class: "page-head__count mono",
       text: pad(count),
@@ -805,7 +805,7 @@
       [el("span", { text: title }), number],
     );
     parent.insertBefore(
-      el("header", { class: "page-head" }, [heading, extra || null]),
+      el("header", { class: "page-head" }, [heading]),
       before,
     );
     onResize(function () {
@@ -1482,7 +1482,9 @@
   // or tap on the left third goes back, anywhere else forward, and so do a
   // swipe and the arrow keys. With a mouse the pointer reads Prev or Next.
   // Photos load one at a time, the next one while the current is shown.
-  function slideshow() {
+  // With `hold` the first photo stays until begin() is called (the opening
+  // covers it meanwhile).
+  function slideshow(hold) {
     var slides = (site.home && site.home.slides) || [];
     if (!slides.length) return null;
     var DURATION = 4800;
@@ -1548,14 +1550,17 @@
         current = i;
         place.textContent = slides[i].caption || "";
         count.textContent = pad(i + 1) + " / " + pad(slides.length);
-        if (autoplay) {
-          progress.classList.remove("is-running");
-          void progress.offsetWidth; // restarts the fill
-          progress.classList.add("is-running");
-          timer = setTimeout(next, DURATION);
-        }
+        run();
         fetch(imgs[(i + 1) % slides.length]);
       });
+    }
+    function run() {
+      if (!autoplay || hold) return;
+      clearTimeout(timer);
+      progress.classList.remove("is-running");
+      void progress.offsetWidth; // restarts the fill
+      progress.classList.add("is-running");
+      timer = setTimeout(next, DURATION);
     }
     function next() {
       if (document.hidden) {
@@ -1644,7 +1649,281 @@
         label.classList.remove("is-visible");
       });
     }
-    return { stage: stage, caption: caption };
+    return {
+      stage: stage,
+      caption: caption,
+      first: imgs[0],
+      begin: function () {
+        hold = false;
+        if (current > -1) run();
+      },
+    };
+  }
+
+  // The opening: a single shot. The screen is dark, and the first slide is
+  // in it, seen from close: a light finds it, the camera draws back slowly,
+  // and the dark closes in around it until it is the photo in its place on
+  // the page, with the page around it. The name lies over all of it, white
+  // on the dark and ink outside, and never moves.
+  //
+  // `show` is the slideshow and `name` the heading of the page; arrive() is
+  // called when the rest of the page can show. A click, a tap, a key or a
+  // scroll starts the way back at once.
+  function opening(show, name, arrive) {
+    var GO = 2300; // when the camera starts to draw back for good
+    var BACK = 2300; // how long that takes
+    var LIGHT = 2900; // the light, from the first glow to all of the photo
+    var slide = site.home.slides[0];
+    var url = "images/" + slide.src;
+    var image = photoAt(url);
+    var shape = ratio(image);
+    var at = (site.home.opening.focus || "50% 50%").split(" ").map(function (v) {
+      return parseFloat(v) / 100;
+    });
+    var W = 0, H = 0;
+    var from = null, to = null; // the photo, close up and in its place
+    var over = false;
+
+    function clamp(x) { return Math.min(Math.max(x, 0), 1); }
+    function smooth(x) { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); }
+    function mix(a, b, x) { return a + (b - a) * x; }
+
+    var photo = el("img", { alt: "", fetchpriority: "high" });
+    var edge = el("span", { class: "film__edge" });
+    var frame = el("div", { class: "film__photo" }, [photo, edge]);
+    var dark = el("canvas", { class: "film__dark" });
+    var title = name.cloneNode(true);
+    title.setAttribute("aria-hidden", "true");
+    title.removeAttribute("aria-label");
+    title.classList.add("film__name");
+    var skip = el("button", { type: "button", class: "film__skip mono", text: "Skip" });
+    var box = el("div", { class: "film" }, [frame, dark, title, skip]);
+
+    // The dark around the light: black with a soft hole in the middle, drawn
+    // once and then only moved and enlarged.
+    var HOLE = 0.24; // of half its side
+    function paint() {
+      var tone = night();
+      box.style.setProperty("--night", "rgb(" + tone + ")");
+      dark.width = dark.height = 512;
+      var ink = dark.getContext("2d");
+      var glow = ink.createRadialGradient(256, 256, 0, 256, 256, 256 * HOLE);
+      for (var i = 0; i <= 12; i++)
+        glow.addColorStop(i / 12, "rgba(" + tone + "," + smooth(i / 12).toFixed(3) + ")");
+      ink.fillStyle = glow;
+      ink.fillRect(0, 0, 512, 512);
+    }
+    // It has the tone of the photo's own dark, so that no border shows
+    // between the two: the darker part of the photo's edges, if it is dark.
+    function night() {
+      try {
+        var N = 32;
+        var c = document.createElement("canvas");
+        c.width = c.height = N;
+        var g = c.getContext("2d");
+        g.drawImage(photo, 0, 0, N, N);
+        var px = g.getImageData(0, 0, N, N).data;
+        var around = [];
+        for (var i = 0; i < N * N; i++) {
+          var x = i % N, y = Math.floor(i / N);
+          if (x && y && x < N - 1 && y < N - 1) continue;
+          around.push([px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]);
+        }
+        around.sort(function (a, b) { return a[0] + a[1] + a[2] - b[0] - b[1] - b[2]; });
+        var tone = around[Math.floor(around.length / 3)];
+        if (Math.max.apply(null, tone) <= 24) return tone.join(",");
+      } catch (e) {} // opened from a file: the photo can't be read
+      return "0,0,0";
+    }
+
+    function measure() {
+      // without the room kept for the scrollbar, where there is one
+      W = root.clientWidth;
+      H = window.innerHeight;
+      var upright = H > W;
+      var w = upright ? Math.min(W * 1.62, H * 1.2 * shape) : H * 1.62 * shape;
+      from = {
+        w: w,
+        x: W / 2 + (0.5 - at[0]) * w,
+        y: H * (upright ? 0.4 : 0.45) + (0.5 - at[1]) * (w / shape),
+      };
+      to = place();
+      frame.style.width = from.w + "px";
+      frame.style.height = from.w / shape + "px";
+      // reaches past the corners of the screen wherever the light is
+      dark.side = Math.max(W, H) * 2.4;
+      dark.style.width = dark.style.height = dark.side + "px";
+      cover();
+    }
+    // where the slide is on the page
+    function place() {
+      var r = show.first.getBoundingClientRect();
+      if (r.width) return { w: r.width, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      // not loaded yet: as large as its room allows, in the middle
+      r = show.stage.getBoundingClientRect();
+      return {
+        w: Math.min(r.width, r.height * shape),
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+      };
+    }
+    // the name in white, exactly over the one of the page
+    function cover() {
+      var n = name.getBoundingClientRect();
+      Object.assign(title.style, {
+        left: n.left + "px", top: n.top + "px", width: n.width + "px",
+        fontSize: name.style.fontSize,
+      });
+    }
+
+    /* the shot */
+    var start = 0;
+    var go = Infinity; // when the way back starts, in ms from the start
+    var arrived = false;
+    function step(time) {
+      if (over) return;
+      start = start || time;
+      var ms = time - start;
+      if (ms >= GO && go === Infinity) back(GO);
+      // The page can still move under it, when the fonts come late: the
+      // shot follows it, and ends only once it is there.
+      var there = false;
+      if (go !== Infinity) {
+        var now = place();
+        there = ["w", "x", "y"].every(function (k) {
+          var off = now[k] - to[k];
+          to[k] = Math.abs(off) < 0.3 ? now[k] : to[k] + off * 0.16;
+          return to[k] === now[k];
+        });
+        cover();
+      }
+
+      // the camera drifts from the first moment, then draws back
+      var x = clamp((ms - go) / BACK);
+      var drift = 0.13 * (1 - Math.pow(1 - clamp(ms / 5200), 2));
+      var e = mix(drift, 1, smooth(Math.pow(x, 0.85)));
+      var w = Math.exp(mix(Math.log(from.w), Math.log(to.w), e));
+      var u = from.w === to.w ? 1 - e : (w - to.w) / (from.w - to.w);
+      var cx = mix(to.x, from.x, u), cy = mix(to.y, from.y, u);
+      var h = w / shape;
+      frame.style.transform =
+        "translate3d(" + (cx - from.w / 2).toFixed(3) + "px," + (cy - from.w / shape / 2).toFixed(3) + "px,0) scale(" + (w / from.w).toFixed(5) + ")";
+
+      // the light starts on one side of the photo and widens over it
+      var lit = Math.max(smooth(ms / LIGHT), smooth((x * BACK) / 900));
+      frame.style.opacity = Math.max(smooth(ms / 1500), smooth((x * BACK) / 500)).toFixed(3);
+      var lx = cx + mix(0.17, 0, lit) * w, ly = cy + mix(-0.03, 0, lit) * h;
+      dark.style.opacity = (1 - smooth((lit - 0.55) / 0.45)).toFixed(3);
+      dark.style.transform =
+        "translate3d(" + (lx - dark.side / 2).toFixed(1) + "px," + (ly - dark.side / 2).toFixed(1) + "px,0) scale(" + mix(1, 4.5, lit * lit).toFixed(4) + ")";
+
+      // the dark closes in, from the edges of the screen to the photo's
+      if (x > 0) {
+        var k = smooth(Math.pow(clamp(x / 0.74), 0.9));
+        edge.style.opacity = (1 - smooth((k - 0.78) / 0.22)).toFixed(3);
+        box.style.clipPath =
+          "inset(" + [
+            Math.max(cy - h / 2, 0) * k,
+            Math.max(W - cx - w / 2, 0) * k,
+            Math.max(H - cy - h / 2, 0) * k,
+            Math.max(cx - w / 2, 0) * k,
+          ].map(function (v) { return v.toFixed(2) + "px"; }).join(" ") + ")";
+        if (!arrived && x > 0.52) {
+          arrived = true;
+          root.classList.add("is-arriving");
+          arrive();
+        }
+      }
+      // it stays, unseen, until the slide under it has loaded
+      if (x === 1 && there && (show.first.classList.contains("is-current") || ms - go > BACK + 4000)) done();
+      else requestAnimationFrame(step);
+    }
+
+    function back(ms) {
+      go = ms;
+      // the page takes its final width, scrollbar included; it can't scroll
+      // until the shot is over
+      root.classList.add("is-landing");
+      measure();
+      title.classList.add("is-in");
+      skip.classList.remove("is-in");
+    }
+
+    function done() {
+      if (over) return;
+      over = true;
+      kinds.forEach(function (k) { window.removeEventListener(k, hurry, true); });
+      window.removeEventListener("resize", resized);
+      if (!arrived) arrive();
+      box.remove();
+      root.classList.remove("has-opening", "is-landing", "is-arriving");
+      if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+      show.begin();
+    }
+
+    var kinds = ["click", "keydown", "wheel", "touchmove"];
+    function hurry(e) {
+      // shortcuts such as reload keep working
+      if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey || e.key === "Shift")) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      if (go !== Infinity) return;
+      if (start) back(performance.now() - start);
+      else GO = 0; // still loading: straight to the way back
+    }
+    kinds.forEach(function (k) {
+      window.addEventListener(k, hurry, { capture: true, passive: false });
+    });
+    var width = window.innerWidth;
+    function resized() {
+      if (go === Infinity) measure();
+      // the place has moved while the photo was on its way
+      else if (window.innerWidth !== width) done();
+      width = window.innerWidth;
+    }
+    window.addEventListener("resize", resized);
+
+    // a reload further down the page starts again from the top
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    window.scrollTo(0, 0);
+    document.body.appendChild(box);
+    measure();
+    // The light copy, which the slide mostly needs too, is enough to start in
+    // the dark; the large one goes over it as soon as it is there.
+    photo.src = copyFor(url, image, Math.min(from.w, 1280 / (window.devicePixelRatio || 1)));
+    var large = copyFor(url, image, from.w);
+    if (large !== photo.getAttribute("src")) {
+      var sharp = el("img", { alt: "", src: large, fetchpriority: "high" });
+      sharp.decode().then(function () {
+        if (!over) frame.insertBefore(sharp, edge);
+      }, function () {});
+    }
+
+    function wait(ms) {
+      return new Promise(function (go) { setTimeout(go, ms); });
+    }
+    var serif = document.fonts
+      ? Promise.all([
+          document.fonts.load('40px "Instrument Serif"', site.name),
+          document.fonts.load('italic 40px "Instrument Serif"', site.name),
+        ])
+          .then(function () { return document.fonts.ready; })
+          // the page fits its name again once the fonts are there: so does this
+          .then(function () { if (!over && go === Infinity) measure(); })
+          .catch(function () {})
+      : Promise.resolve();
+    // without the photo there is nothing to see: the page comes at once
+    Promise.race([
+      photo.decode(),
+      wait(6000).then(function () { throw 0; }),
+    ]).then(function () {
+      paint();
+      requestAnimationFrame(step);
+      skip.classList.add("is-in");
+      Promise.all([wait(1250), Promise.race([serif, wait(1800)])]).then(function () {
+        title.classList.add("is-in");
+      });
+    }, done);
   }
 
   // The data of a photo (w, h, category…) from its path in images/.
@@ -2151,7 +2430,13 @@
       );
     });
 
-    var show = slideshow();
+    var film =
+      motion &&
+      root.classList.contains("has-opening") &&
+      site.home &&
+      site.home.opening;
+    if (!film) root.classList.remove("has-opening");
+    var show = slideshow(Boolean(film));
     var sides = sideGrids(
       ((site.home && site.home.slides) || []).map(function (slide) {
         return "images/" + slide.src;
@@ -2195,11 +2480,14 @@
 
     topbar({ note: site.info && site.info.availability });
     navigation("home");
-    sides.start();
 
-    nextFrame(function () {
+    function arrive() {
+      sides.start();
+      document.querySelector('meta[name="theme-color"]').content = "#f7f6f2";
       home.classList.add("is-in");
-    });
+    }
+    if (film && show) opening(show, name, arrive);
+    else nextFrame(arrive);
   }
 
   /* ---------- work: image grid of a category ---------- */
@@ -2331,139 +2619,60 @@
       updateDrift();
     }
 
-    // The category filter. Under the title, the categories set as words,
-    // each with its count; a line slides under the chosen one and, with a
-    // mouse, small photos of a category follow the pointer over its name.
-    // Once that has scrolled away, the same choice floats at the bottom of
-    // the screen. Choosing swaps the photos in place, without leaving the
-    // page; the address follows, so Back returns to the last one.
-    var filters = [
-      { key: null, label: "All", href: "work.html", count: photosIn().length },
-    ].concat(
-      site.categories.map(function (c) {
-        return {
-          key: c.slug,
-          label: c.title,
-          href: "work.html?c=" + c.slug,
-          count: photosIn(c.slug).length,
-        };
-      }),
-    );
-    var filterLinks = [];
-    var marks = [];
-    function filterGroup(cls, itemCls, markCls, counts) {
-      var line = el("span", { class: markCls, "aria-hidden": "true" });
-      var nav = el(
+    // The category filter: a bar that floats at the bottom of the screen
+    // from the first scroll on. Choosing swaps the photos in place, without
+    // leaving the page; the address follows, so Back returns to the last
+    // one.
+    var pill = el("span", { class: "dock__mark", "aria-hidden": "true" });
+    var filterLinks = [{ key: null, label: "All", href: "work.html" }]
+      .concat(
+        site.categories.map(function (c) {
+          return {
+            key: c.slug,
+            label: c.title,
+            href: "work.html?c=" + c.slug,
+          };
+        }),
+      )
+      .map(function (f) {
+        var link = el("a", { class: "dock__item", href: f.href, text: f.label });
+        link.addEventListener("click", function (e) {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.shiftKey ||
+            e.altKey ||
+            e.button !== 0
+          )
+            return;
+          e.preventDefault();
+          select(f.key, true);
+        });
+        return { link: link, key: f.key };
+      });
+    var dock = el("div", { class: "dock" }, [
+      el(
         "nav",
-        { class: cls, "aria-label": "Filter by category" },
-        [line].concat(
-          filters.map(function (f) {
-            var link = el(
-              "a",
-              { class: itemCls, href: f.href, "data-key": f.key || "" },
-              [
-                el("span", { "data-mark": "", text: f.label }),
-                counts
-                  ? el("sup", {
-                      class: "filter__count mono",
-                      text: pad(f.count),
-                    })
-                  : null,
-              ],
-            );
-            link.addEventListener("click", function (e) {
-              if (
-                e.metaKey ||
-                e.ctrlKey ||
-                e.shiftKey ||
-                e.altKey ||
-                e.button !== 0
-              )
-                return;
-              e.preventDefault();
-              select(f.key, true);
-            });
-            filterLinks.push({ link: link, key: f.key });
-            return link;
+        { class: "dock__nav", "aria-label": "Filter by category" },
+        [pill].concat(
+          filterLinks.map(function (f) {
+            return f.link;
           }),
         ),
-      );
-      marks.push({ nav: nav, line: line, whole: !counts });
-      return nav;
-    }
-    var filter = filterGroup("filter", "filter__item", "filter__line", true);
-    var dock = el("div", { class: "dock" }, [
-      filterGroup("dock__nav", "dock__item", "dock__mark", false),
+      ),
     ]);
 
-    // The line (or, in the floating bar, the soft pill) moves to the chosen
-    // one.
+    // The soft pill moves to the chosen one.
     function slide(instant) {
-      marks.forEach(function (m) {
-        var on = m.nav.querySelector("[aria-current]");
-        var target = on && (m.whole ? on : on.querySelector("[data-mark]"));
-        if (!target || !target.offsetWidth) return;
-        if (instant) m.line.style.transition = "none";
-        m.line.style.width = target.offsetWidth + "px";
-        m.line.style.transform = "translateX(" + target.offsetLeft + "px)";
-        if (instant) {
-          void m.line.offsetWidth;
-          m.line.style.transition = "";
-        }
-      });
-    }
-
-    // With a mouse: over a category, its photos follow the pointer, one
-    // after another.
-    function peek(nav) {
-      if (!motion || !canHover) return;
-      var box = el("div", { class: "peek", "aria-hidden": "true" });
-      document.body.appendChild(box);
-      var timer = null,
-        list = [],
-        at = 0;
-      function photo(p) {
-        return el("img", {
-          alt: "",
-          decoding: "async",
-          src: copyFor(src(p.folder, p.image), p.image, 160),
-        });
+      var on = dock.querySelector("[aria-current]");
+      if (!on || !on.offsetWidth) return;
+      if (instant) pill.style.transition = "none";
+      pill.style.width = on.offsetWidth + "px";
+      pill.style.transform = "translateX(" + on.offsetLeft + "px)";
+      if (instant) {
+        void pill.offsetWidth;
+        pill.style.transition = "";
       }
-      function next() {
-        var p = list[at++ % list.length];
-        if (!p) return;
-        var img = photo(p);
-        (img.decode ? img.decode() : Promise.resolve()).then(
-          function () {
-            if (!box.classList.contains("is-shown")) return;
-            box.appendChild(img);
-            while (box.children.length > 2) box.removeChild(box.firstChild);
-          },
-          function () {},
-        );
-      }
-      function choose(link) {
-        list = photosIn(link.getAttribute("data-key") || null);
-        at = Math.floor(Math.random() * list.length);
-      }
-
-      // the photos sit below the pointer, or above it low on the screen
-      var pointer = follower(box, 0.05);
-      nav.querySelectorAll("a").forEach(function (link) {
-        link.addEventListener("mouseenter", function (e) {
-          choose(link);
-          box.classList.toggle("is-up", e.clientY > window.innerHeight * 0.6);
-          pointer.show(e);
-          clearInterval(timer);
-          next();
-          timer = setInterval(next, 650);
-        });
-        link.addEventListener("mouseleave", function () {
-          clearInterval(timer);
-          pointer.hide();
-        });
-      });
-      nav.addEventListener("mousemove", pointer.move);
     }
 
     var count = null;
@@ -2477,16 +2686,6 @@
       setTitle(current ? current.title : "Overview");
       if (count) count.textContent = pad(tiles.length);
       slide(instant);
-      // the chosen category is brought into view when the row scrolls
-      var on = filter.querySelector("[aria-current]");
-      if (on && filter.scrollWidth > filter.clientWidth + 1) {
-        var r = on.getBoundingClientRect();
-        var box = filter.getBoundingClientRect();
-        var by = r.left + r.width / 2 - (box.left + box.width / 2);
-        if (filter.scrollTo && motion && !instant)
-          filter.scrollTo({ left: filter.scrollLeft + by, behavior: "smooth" });
-        else filter.scrollLeft += by;
-      }
     }
 
     var swapping = null;
@@ -2578,18 +2777,10 @@
     grid.appendChild(probe);
     var section = el("section", { class: "work" }, [title, grid]);
     app.appendChild(section);
-    count = pageHead(
-      section,
-      grid,
-      "Overview",
-      tiles.length,
-      el("div", { class: "page-head__bar" }, [filter]),
-    );
+    count = pageHead(section, grid, "Overview", tiles.length);
     document.body.appendChild(dock);
     layout();
     reveal(tiles);
-    peek(filter);
-    peek(dock.querySelector(".dock__nav"));
 
     topbar();
     navigation("overview");
@@ -2598,26 +2789,25 @@
       slide(true);
     });
 
-    // The floating bar: in view once the filter under the title has
-    // scrolled away, out of the way again by the credit at the end.
-    if ("IntersectionObserver" in window) {
-      var past = false,
-        end = false;
-      var showDock = function () {
-        dock.classList.toggle("is-shown", past && !end);
-      };
-      new IntersectionObserver(function (entries) {
-        past =
-          !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
-        showDock();
-      }).observe(filter);
-      var foot = app.querySelector(".credit");
-      if (foot)
-        new IntersectionObserver(function (entries) {
-          end = entries[0].isIntersecting;
-          showDock();
-        }).observe(foot);
+    // The bar comes in with the first scroll and then stays, also when a
+    // choice brings the page back to the top; at once if a category is
+    // already chosen or the page is too short to scroll. It makes way for
+    // the credit at the end.
+    var called = Boolean(current);
+    var end = false;
+    function showDock() {
+      var still = root.scrollHeight <= window.innerHeight + 24;
+      if (still || window.scrollY > 24) called = true;
+      dock.classList.toggle("is-shown", called && (!end || still));
     }
+    onScroll(showDock);
+    showDock();
+    var foot = app.querySelector(".credit");
+    if (foot && "IntersectionObserver" in window)
+      new IntersectionObserver(function (entries) {
+        end = entries[0].isIntersecting;
+        showDock();
+      }).observe(foot);
   }
 
   /* ---------- projects index ---------- */
@@ -2679,22 +2869,6 @@
     app.appendChild(list);
     pageHead(app, list, "Projects", site.projects.length);
     reveal(list.children);
-
-    // Phones: the covers are stacked; each one sinks back as the next slides
-    // over it (--p, from 0 to 1).
-    var cards = Array.prototype.slice.call(list.querySelectorAll(".card"));
-    if (motion) {
-      onScroll(function () {
-        if (!phoneQuery.matches) return;
-        cards.forEach(function (card, i) {
-          var next = cards[i + 1];
-          if (!next) return;
-          var r = card.getBoundingClientRect();
-          var p = (r.bottom - next.getBoundingClientRect().top) / r.height;
-          card.style.setProperty("--p", Math.min(Math.max(p, 0), 1).toFixed(3));
-        });
-      });
-    }
 
     // Touch screens, where nothing is hovered: the cover crossing the middle
     // of the screen turns to colour.

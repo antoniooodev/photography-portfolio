@@ -25,6 +25,12 @@ class NoCopies(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # A page asks for dozens of photos at once: with the default queue of 5
+    # some connections are refused and the photos go missing.
+    request_queue_size = 128
+
+
 def network_address():
     # Connecting a UDP socket sends nothing; it only picks the interface.
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -36,7 +42,7 @@ def network_address():
 
 
 handler = functools.partial(NoCopies, directory=ROOT)
-with http.server.ThreadingHTTPServer(("", PORT), handler) as server:
+with Server(("", PORT), handler) as server:
     print("Serving the site (Ctrl+C to stop):")
     print("  this computer:  http://localhost:%d" % PORT)
     address = network_address()

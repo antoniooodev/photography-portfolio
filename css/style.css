@@ -447,6 +447,38 @@ html.menu-open .topbar {
 }
 .home.is-in .home__line > span { opacity: 1; filter: blur(0); transform: none; }
 
+/* The opening (JS): one shot of the first slide, in the dark. It lies over
+   the page, which waits underneath already in place: the dark is clipped
+   smaller and smaller until only the photo is left, exactly over the slide. */
+html.has-opening, html.has-opening body, html.has-opening #app:empty { background: #000; }
+html.has-opening.is-landing, html.has-opening.is-landing body { background: var(--bg); }
+html.has-opening:not(.is-landing) { overflow: hidden; }
+html.has-opening #app { animation: none; }
+html.has-opening:not(.is-arriving) .topbar { opacity: 0; }
+html.has-opening .home__stage { clip-path: none; transition: none; }
+html.has-opening .home__frame img { transition: none; }
+html.has-opening .home .home__line > span { opacity: 1; filter: none; transform: none; transition: none; }
+.film { position: fixed; z-index: 80; inset: 0; overflow: hidden; background: var(--night, #000); color: #fff; cursor: pointer; }
+.film__photo { position: absolute; top: 0; left: 0; opacity: 0; will-change: transform, opacity; }
+.film__photo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the photo has no borders in the dark: its edges sink into it */
+.film__edge {
+  position: absolute;
+  inset: -1px;
+  background:
+    linear-gradient(to right, var(--night, #000), transparent 16%, transparent 84%, var(--night, #000)),
+    linear-gradient(to bottom, var(--night, #000), transparent 10%, transparent 90%, var(--night, #000));
+  will-change: opacity;
+}
+.film__dark { position: absolute; top: 0; left: 0; max-width: none; will-change: transform, opacity; }
+.home__name.film__name { position: absolute; }
+/* the name is pulled into focus */
+.film__name .home__line > span { filter: blur(22px); transform: none; transition: opacity 1.4s var(--ease-in-out), filter 1.7s var(--ease-out); }
+.film__name.is-in .home__line > span { opacity: 1; filter: blur(0); }
+.film__skip { position: absolute; top: 0; right: 0; min-height: var(--bar); padding: 0 var(--edge); opacity: 0; transition: opacity 0.6s var(--ease-in-out); }
+.film__skip.is-in { opacity: 0.6; transition-delay: 0.8s; }
+.film__skip.is-in:hover, .film__skip.is-in:focus-visible { opacity: 1; transition-delay: 0s; }
+
 /* wide screens: small grids either side of the photo (see the media query) */
 .home__thumbs { display: none; }
 .home__thumb { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--veil); }
@@ -694,8 +726,7 @@ html.menu-open .topbar {
 }
 
 /* ==========================================================================
-   Page headings: the title with its count; on the overview the category
-   filter (and, on phones, the switch between a column and a grid)
+   Page headings: the title with its count
    ========================================================================== */
 
 .page-head { padding: calc(var(--bar) + 56px) var(--edge) 0; }
@@ -718,71 +749,9 @@ html.menu-open .topbar {
 .page-head__count { animation: fade-in 1s var(--ease-out) 0.7s both; }
 @keyframes rise-in { from { transform: translateY(105%); } }
 @keyframes fade-in { from { opacity: 0; } }
-.page-head__bar { display: flex; align-items: center; gap: 10px; margin-top: 32px; }
 
-/* The category filter: the categories as words, each with its count set
-   small above; the chosen one in full colour and italics, with a line that
-   slides under it (JS sets its place and width) */
-.filter {
-  --size: clamp(30px, 2.9vw, 46px);
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 6px 0.7em;
-  min-width: 0;
-  padding-bottom: 12px;
-  font-family: var(--font-display);
-  font-size: var(--size);
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-}
-.filter__item {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 0.12em;
-  color: rgba(17, 17, 17, 0.28);
-  transition: color 0.5s var(--ease-in-out);
-}
-.filter__item[aria-current="page"] { color: var(--fg); font-style: italic; }
-@media (hover: hover) {
-  .filter__item:hover { color: var(--fg); }
-}
-.filter__count { margin-top: calc(var(--size) * 0.16); font-size: 10px; font-style: normal; line-height: 1; }
-.filter__line {
-  position: absolute;
-  left: 0;
-  bottom: 4px;
-  width: 0;
-  height: 1px;
-  background: var(--fg);
-  pointer-events: none;
-  transition: transform 0.9s var(--ease-glide), width 0.9s var(--ease-glide);
-}
-
-/* with a mouse, small photos of a category follow the pointer over its name */
-.peek {
-  position: fixed;
-  z-index: 30;
-  top: 0; left: 0;
-  width: 120px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.35s var(--ease-in-out);
-}
-.peek.is-shown { opacity: 1; }
-.peek.is-up img { top: auto; bottom: 26px; }
-.peek img {
-  position: absolute;
-  top: 26px; left: 26px;
-  width: 100%;
-  height: auto;
-  box-shadow: 0 18px 36px -18px rgba(17, 17, 17, 0.4);
-}
-
-/* The same filter, floating at the bottom of the screen once the one under
-   the title has scrolled away (JS adds .is-shown): a frosted bar, with a
+/* The category filter of the overview: a frosted bar that floats at the
+   bottom of the screen from the first scroll on (JS adds .is-shown), with a
    soft pill that slides to the chosen category */
 .dock {
   position: fixed;
@@ -1440,7 +1409,7 @@ html.menu-open .topbar {
 }
 
 /* Phones, upright or held sideways: Menu in the top bar instead of the
-   links; the category filter scrolls sideways */
+   links */
 @media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
   :root { --edge: 16px; --bar: 52px; }
 
@@ -1465,19 +1434,6 @@ html.menu-open .topbar {
 
   .page-head { padding-top: calc(var(--bar) + 32px); }
   .work .page-head { padding-left: var(--edge); padding-right: var(--edge); }
-  .page-head__bar { margin-top: 20px; }
-  .filter {
-    --size: 30px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  }
-  .filter::-webkit-scrollbar { display: none; }
-  .filter__item { flex: none; }
-  .filter__item:last-child { padding-right: 28px; }
   .dock { bottom: calc(14px + env(safe-area-inset-bottom)); }
   .dock__item { padding: 8px 11px 7px; }
   .work__grid { padding: 32px var(--edge) 0; }
@@ -1542,25 +1498,8 @@ html.menu-open .topbar {
 
   /* Overview: one editorial column, or a two-column grid */
 
-  /* Projects: the cards are stacked; each one stays put while the next
-     slides over it, fading back as it is covered (JS sets --p, 0 to 1) */
-  .projects { display: block; }
-  .card {
-    position: sticky;
-    top: calc(var(--bar) + 12px);
-    padding-bottom: 32px;
-    background: var(--bg);
-    scale: calc(1 - var(--p, 0) * 0.05);
-    transform-origin: 50% 0;
-  }
-  .card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--bg);
-    opacity: calc(var(--p, 0) * 0.75);
-    pointer-events: none;
-  }
+  /* Projects: one under the other, each whole */
+  .projects { grid-template-columns: minmax(0, 1fr); gap: 64px; }
   .card__meta { font-size: clamp(38px, 11vw, 52px); }
   .card:active .card__meta .arrow { transform: translateX(4px); }
 
@@ -1627,7 +1566,7 @@ html.menu-open .topbar {
 
   /* what a mouse shows on hover, under the finger */
   .u:active { background-size: 100% 1px; }
-  .filter__item:active, .dock__item:active { color: var(--fg); }
+  .dock__item:active { color: var(--fg); }
   .h-more:active .arrow { transform: translateX(0.12em); }
   .h-outro__info:active .arrow { transform: translateX(4px); }
   .card.is-focus .card__meta .arrow { transform: translateX(6px); }

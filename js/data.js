@@ -48,9 +48,12 @@ window.SITE = {
   ],
 
   home: {
-    // Photos that follow one another in the frame of the home page (paths
-    // inside images/), each with the place it shows and, optionally, the
-    // point kept in view when cropped to the frame (focus).
+    // The opening of the home page: the first slide alone in the dark, seen
+    // from close and lit little by little, then drawn back to its place on
+    // the page. `focus` is the point of the photo it starts from. It works
+    // best with a first slide that is dark at the edges. Without `opening`
+    // the home page starts directly from the slides.
+    opening: { focus: "48% 57%" },
     slides: [
       {
         src: "archive/35.jpg",
