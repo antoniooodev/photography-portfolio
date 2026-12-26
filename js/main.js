@@ -1415,13 +1415,14 @@
   function renderHome() {
     window.renderHomePage({
       motion: motion,
-      phoneQuery: phoneQuery,
       el: el,
       pad: pad,
       category: category,
       photosIn: photosIn,
-      copyFor: copyFor,
       picture: picture,
+      arrow: arrow,
+      lightUp: lightUp,
+      navigate: navigate,
       setTitle: setTitle,
       nextFrame: nextFrame,
       reveal: reveal,
@@ -2473,7 +2474,7 @@
   // click, or a long press on a phone), no dragging one out, no saving the
   // page with them. The CSS also keeps the pointer off the photos.
   var PHOTO_AREAS =
-    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .hero__shot, .scenes__stage, .scenes-tall__item, .strip";
+    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .stage, .info__portrait, .shot__frame, .panel__media";
   document.addEventListener("contextmenu", function (e) {
     if (e.target.closest && e.target.closest(PHOTO_AREAS)) e.preventDefault();
   });

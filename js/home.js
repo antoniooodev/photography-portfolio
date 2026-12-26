@@ -1,24 +1,32 @@
 /*
- * The home page: a signature that writes itself, who the photographer is,
- * the projects, every photo in one row, and the contacts.
+ * The home page: who the photographer is, the best shots, the projects and
+ * the contacts.
+ *
+ * One idea runs through it, the frame. It is the black screen on which the
+ * signature writes itself; it closes into the portrait; it opens again onto
+ * the view the portrait was taken in; then every shot starts from a detail
+ * and opens to what was out of frame, and so do the projects.
  *
  * js/main.js calls it with the functions all pages share (`kit`). The texts
- * are in js/data.js; the signature is in js/signature.js; the outlines of
- * the projects and the row of photos are in js/home-data.js, made from the
- * photos by scripts/home.py. The looks are in css/home.css.
+ * and the choice of the photos are in js/data.js, the signature in
+ * js/signature.js, the looks in css/home.css.
  */
 window.renderHomePage = function (kit) {
   "use strict";
 
   var site = window.SITE;
-  var data = window.HOME_DATA;
+  var home = site.home;
   var signature = window.SIGNATURE;
   var root = document.documentElement;
   var app = document.getElementById("app");
   var el = kit.el;
   var pad = kit.pad;
   var still = !kit.motion;
-  var folder = "images/home/";
+  // Wide screens hold the portrait in place while the text passes; the
+  // others have one column (same breakpoint as the CSS).
+  var wideQuery = window.matchMedia(
+    "(min-width: 900px) and (min-height: 501px)",
+  );
 
   /* ---------- helpers ---------- */
 
@@ -50,12 +58,6 @@ window.renderHomePage = function (kit) {
     return node;
   }
 
-  function listen(node, names, fn) {
-    names.split(" ").forEach(function (name) {
-      node.addEventListener(name, fn, { passive: true });
-    });
-  }
-
   // Calls frame(seconds since the last one, seconds) on every animation
   // frame while `node` is on the screen or about to be.
   function whileVisible(node, frame) {
@@ -82,30 +84,57 @@ window.renderHomePage = function (kit) {
     ).observe(node);
   }
 
-  // Text in which [word](category) links a word to that category.
-  function linked(text) {
-    var nodes = [];
-    var rest = text.replace(
-      /([^[]*)\[([^\]]+)\]\(([^)]+)\)/g,
-      function (all, before, word, slug) {
-        nodes.push(before);
-        nodes.push(
-          el("a", { class: "link", href: "work.html?c=" + slug, text: word }),
-        );
-        return "";
-      },
-    );
-    nodes.push(rest);
-    return nodes;
+  function mix(a, b, x) {
+    return a + (b - a) * x;
   }
 
-  // "(02) Projects", the small label that opens every section.
-  var numbered = 0;
-  function label(title, id) {
-    return el("h2", { class: "label mono", id: id }, [
-      el("span", { class: "label__index", text: "(" + pad(++numbered) + ") " }),
-      title,
-    ]);
+  // The photo at `path` ("archive/06.jpg"), as listed in js/data.js.
+  function photo(path) {
+    var item = kit.photosIn().find(function (p) {
+      return p.folder + "/" + p.image.src === path;
+    });
+    var cat = kit.category(
+      item.project ? item.project.category : item.image.category,
+    );
+    return {
+      url: "images/" + path,
+      image: item.image,
+      ratio: item.image.w / item.image.h,
+      place: item.image.place || (item.project ? item.project.title : ""),
+      category: cat,
+    };
+  }
+
+  // A text as words that light up while the page scrolls. In the text
+  // [word](category) links a word to that category.
+  function lit(text, words) {
+    var nodes = [];
+    text.split(/(\[[^\]]+\]\([^)]+\)\S*)/).forEach(function (part) {
+      var link = /^\[([^\]]+)\]\(([^)]+)\)(\S*)$/.exec(part);
+      if (link) {
+        var word = el("span", { class: "w" }, [
+          el("a", {
+            class: "link",
+            href: "work.html?c=" + link[2],
+            text: link[1],
+          }),
+          link[3],
+        ]);
+        words.push(word);
+        nodes.push(word);
+        return;
+      }
+      part.split(/(\s+)/).forEach(function (piece) {
+        if (!piece.trim()) {
+          if (piece) nodes.push(" ");
+          return;
+        }
+        var w = el("span", { class: "w", text: piece });
+        words.push(w);
+        nodes.push(w);
+      });
+    });
+    return nodes;
   }
 
   /* ---------- the signature ---------- */
@@ -146,7 +175,7 @@ window.renderHomePage = function (kit) {
   // A word of the signature. With `start` (in seconds) it can be written:
   // each stroke of the pen is a thick line that uncovers the shape of its
   // letter, and the whole shape follows, so nothing is missing at the end.
-  function word(index, cls, start) {
+  function word(index, start) {
     var w = signature.words[index];
     var times = start === undefined ? null : timing(w, start);
     var clips = [];
@@ -170,6 +199,7 @@ window.renderHomePage = function (kit) {
               return svg("path", {
                 class: "sign__pen",
                 d: s.path,
+                "data-length": hidden,
                 "stroke-width": s.thick,
                 style: {
                   strokeDasharray: s.length * 1.02 + " " + (s.length * 3 + 400),
@@ -196,7 +226,7 @@ window.renderHomePage = function (kit) {
     var node = svg(
       "svg",
       {
-        class: "sign sign--" + (index ? "last" : "first") + " " + cls,
+        class: "sign sign--" + (index ? "last" : "first"),
         viewBox: w.box.join(" "),
         "aria-hidden": "true",
         focusable: "false",
@@ -207,128 +237,144 @@ window.renderHomePage = function (kit) {
     return node;
   }
 
-  /* ---------- first screen ---------- */
+  /* ---------- the opening ---------- */
 
   var START = 0.55; // the pen touches the page
   var LIFT = 0.12; // between one word and the next
-  var REST = 0.45; // the finished signature, before the dark closes
+  var REST = 0.5; // the finished signature, before it goes
+  var GONE = 0.95; // the ink leaves, in the order it came
 
-  function hero() {
-    var info = site.info;
-    var plays = kit.motion && root.classList.contains("has-opening");
-    if (!plays) root.classList.remove("has-opening");
-
-    var portrait = kit.picture(
-      info.portrait.src,
-      "Portrait of " + site.name,
-      info.portrait,
-      true,
-    );
+  // On a black screen the signature writes itself, and leaves; then the
+  // black closes into the frame of the portrait, `frame()`, where the light
+  // comes up. A click, a tap, a key or a scroll hurries it.
+  function opening(frame, ready, arrive) {
     var second = START + signature.words[0].seconds + LIFT;
-    var night = el("div", { class: "hero__night" }, [
-      el("div", { class: "hero__shot" }, [portrait]),
-      word(0, "", plays ? START : undefined),
-      word(1, "", plays ? second : undefined),
-      plays && site.home.credit
-        ? el("a", {
-            class: "hero__credit mono",
-            href: site.home.credit.url,
-            target: "_blank",
-            rel: "noopener",
-            text: site.home.credit.label,
-          })
-        : null,
-    ]);
-
-    function go(href, text, count) {
-      return el("a", { href: href }, [
-        text,
-        count ? el("span", { class: "mono", text: pad(count) }) : null,
-      ]);
-    }
-    var node = el("header", { class: "hero" }, [
-      el("h1", { class: "visually-hidden", text: site.name }),
-      el("div", { class: "hero__side" }, [
-        el("p", { class: "hero__intro" }, linked(site.home.intro)),
-        el("nav", { class: "hero__links", "aria-label": "Sections" }, [
-          go("work.html", "Overview", kit.photosIn().length),
-          go("projects.html", "Projects", site.projects.length),
-          go("#contact", "Contact"),
-        ]),
-      ]),
-      word(1, "sign--ink"),
-      night,
-    ]);
-    if (plays)
-      opening(node, night, portrait, second + signature.words[1].seconds);
-    return { node: node, shot: night.querySelector(".hero__shot") };
-  }
-
-  // The opening: on a black screen the signature writes itself; then the
-  // dark draws back to the portrait, whose place it was, and the page is
-  // there. A click, a tap, a key or a scroll hurries the pen.
-  function opening(node, night, portrait, written) {
+    var written = second + signature.words[1].seconds;
     var theme = document.querySelector('meta[name="theme-color"]');
-    var timer = null;
-    var closing = false;
+    var credit = home.credit
+      ? el("a", {
+          class: "night__credit mono",
+          href: home.credit.url,
+          target: "_blank",
+          rel: "noopener",
+          text: home.credit.label,
+        })
+      : null;
+    var sign = el("div", { class: "night__sign" }, [
+      word(0, START),
+      word(1, second),
+    ]);
+    var night = el("div", { class: "night" }, [sign, credit]);
+    document.body.appendChild(night);
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-    function wait(seconds) {
+    var timer = null;
+    var leaving = false;
+    var hurried = false;
+    var pace = 1; // less than 1 once hurried
+    var began = performance.now();
+    var patience = 0;
+
+    function wait(seconds, then) {
       clearTimeout(timer);
-      timer = setTimeout(close, seconds * 1000);
+      timer = setTimeout(then, seconds * 1000);
     }
 
-    // The dark waits for the portrait, though not for long.
-    var patience = performance.now() + (written + REST + 3) * 1000;
-    function close() {
-      if (closing) return;
-      if (!portrait.complete || !portrait.naturalWidth)
-        if (performance.now() < patience) return wait(0.1);
-      closing = true;
-      node.classList.add("is-opening");
-      setTimeout(function () {
-        root.classList.add("is-arriving");
-        if (theme) theme.content = "#f7f6f2";
-      }, 900);
-      setTimeout(function () {
-        root.classList.remove("has-opening", "is-arriving");
-        node.classList.remove("is-writing", "is-opening");
-        node.querySelectorAll(".hero__credit, .sign defs, .sign__pen").forEach(
-          function (part) {
-            part.remove();
+    // the ink goes, stroke after stroke, as it came
+    function unwrite() {
+      if (leaving) return;
+      leaving = true;
+      var total = written - START;
+      night.classList.add("is-leaving");
+      sign.querySelectorAll(".sign__pen").forEach(function (pen) {
+        var from = parseFloat(pen.style.animationDelay) - START;
+        var lasts = parseFloat(pen.style.animationDuration);
+        pen.style.strokeDashoffset = 0;
+        pen.style.animation = "none";
+        pen.animate(
+          [
+            { strokeDashoffset: "0" },
+            { strokeDashoffset: "-" + pen.getAttribute("data-length") },
+          ],
+          {
+            delay: (from / total) * GONE * pace * 1000,
+            duration: Math.max((lasts / total) * GONE * pace * 1000, 120),
+            easing: "ease-in-out",
+            fill: "both",
           },
         );
-        ["wheel", "touchmove"].forEach(function (name) {
-          window.removeEventListener(name, hold, { capture: true });
-        });
-        window.removeEventListener("keydown", hurry);
-        if ("scrollRestoration" in history) history.scrollRestoration = "auto";
-      }, 2000);
+      });
+      patience = performance.now() + 3000;
+      wait((GONE - 0.1) * pace, close);
     }
 
-    var hurried = false;
+    // the dark waits for the portrait, though not for long
+    function close() {
+      if (!ready() && performance.now() < patience) return wait(0.1, close);
+      var r = frame();
+      var W = night.clientWidth;
+      var H = night.clientHeight;
+      var inset = [
+        Math.max(r.top, 0),
+        Math.max(W - r.right, 0),
+        Math.max(H - r.bottom, 0),
+        Math.max(r.left, 0),
+      ];
+      root.classList.add("is-arriving");
+      if (theme) theme.content = "#f7f6f2";
+      night.animate(
+        [
+          { clipPath: "inset(0px 0px 0px 0px)" },
+          { clipPath: "inset(" + inset.join("px ") + "px)" },
+        ],
+        {
+          duration: 1500 * pace,
+          easing: "cubic-bezier(0.76, 0, 0.18, 1)",
+          fill: "forwards",
+        },
+      );
+      night.animate([{ opacity: 1 }, { opacity: 0 }], {
+        delay: 850 * pace,
+        duration: 1100 * pace,
+        easing: "cubic-bezier(0.4, 0, 0.3, 1)",
+        fill: "both",
+      });
+      setTimeout(arrive, 700 * pace);
+      setTimeout(finish, 1980 * pace);
+    }
+
+    function finish() {
+      night.remove();
+      root.classList.remove("has-opening", "is-arriving");
+      ["wheel", "touchmove"].forEach(function (name) {
+        window.removeEventListener(name, hold, { capture: true });
+      });
+      window.removeEventListener("keydown", hurry);
+      if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+    }
+
     function hurry(e) {
-      if (hurried || closing) return;
-      if (e.target.closest && e.target.closest(".hero__credit")) return;
+      if (hurried || leaving) return;
+      if (e.target.closest && e.target.closest(".night__credit")) return;
       if (e.key && /^(Tab|Shift|Control|Alt|Meta)$/.test(e.key)) return;
       hurried = true;
+      pace = 0.6;
       var left = written - (performance.now() - began) / 1000;
-      if (left > 0.3 && night.getAnimations)
-        night.getAnimations({ subtree: true }).forEach(function (a) {
-          if (a.animationName !== "credit") a.updatePlaybackRate(left / 0.45);
+      if (left > 0.3)
+        sign.getAnimations({ subtree: true }).forEach(function (a) {
+          a.updatePlaybackRate(left / 0.4);
         });
-      wait(left > 0.3 ? 0.6 : 0);
+      wait(left > 0.3 ? 0.5 : 0, unwrite);
     }
     function hold(e) {
       if (e.cancelable) e.preventDefault();
       hurry(e);
     }
 
-    var began = performance.now();
     kit.nextFrame(function () {
       began = performance.now();
-      node.classList.add("is-writing");
-      wait(written + REST);
+      night.classList.add("is-writing");
+      wait(written + REST, unwrite);
       night.addEventListener("click", hurry);
       window.addEventListener("keydown", hurry);
       ["wheel", "touchmove"].forEach(function (name) {
@@ -337,986 +383,644 @@ window.renderHomePage = function (kit) {
     });
   }
 
+  /* ---------- who the photographer is ---------- */
+
+  function info() {
+    var about = site.info;
+    var parts = site.name.split(" ");
+    var name = el(
+      "h1",
+      { class: "info__name", "aria-label": site.name },
+      parts.map(function (part, i) {
+        return el("span", { class: "info__part", "aria-hidden": "true" }, [
+          el("span", { text: part + (i < parts.length - 1 ? "\u00a0" : "") }),
+        ]);
+      }),
+    );
+    var words = [];
+    var bio = el(
+      "div",
+      { class: "info__bio" },
+      about.bio.map(function (text) {
+        return el("p", {}, lit(text, words));
+      }),
+    );
+    var facts = el(
+      "div",
+      { class: "info__facts" },
+      about.sections.map(function (s) {
+        return el("div", { class: "reveal" }, [
+          el("h2", { class: "mono", text: s.title }),
+          el(
+            "p",
+            { class: "info__lines" },
+            s.lines.map(function (line) {
+              return el("span", { text: line });
+            }),
+          ),
+          s.note ? el("p", { class: "info__note", text: s.note }) : null,
+        ]);
+      }),
+    );
+    var room = el("div", { class: "info__portrait" }); // the frame's place
+    var text = el("div", { class: "info__text" }, [
+      name,
+      el("div", { class: "info__columns" }, [
+        room,
+        el("div", { class: "info__story" }, [
+          el("p", { class: "info__role mono" }, [
+            el("span", { text: site.role }),
+            el("span", { class: "status", text: about.availability }),
+          ]),
+          bio,
+          facts,
+        ]),
+      ]),
+    ]);
+    var node = el("section", { class: "info", "aria-label": "Info" }, [text]);
+    return { node: node, name: name, room: room, text: text, words: words };
+  }
+
+  // The name fills the width on one line; on narrow screens the CSS sets
+  // one part under the other, and the longest fills it.
+  function fitName(name) {
+    function fit() {
+      name.style.fontSize = "";
+      var size = parseFloat(window.getComputedStyle(name).fontSize);
+      var stacked = window.getComputedStyle(name).display === "block";
+      var widths = Array.prototype.map.call(name.children, function (part) {
+        return part.firstChild.getBoundingClientRect().width;
+      });
+      var widest = stacked
+        ? Math.max.apply(null, widths)
+        : widths.reduce(function (a, b) {
+            return a + b;
+          }, 0);
+      if (widest)
+        name.style.fontSize = ((size * name.clientWidth) / widest) * 0.985 + "px";
+    }
+    fit();
+    if (document.fonts) document.fonts.ready.then(fit);
+    window.addEventListener("resize", fit);
+  }
+
+  // The frame of the portrait. While the text passes it stays, and opens to
+  // the whole portrait; then it closes to the part of the landscape he
+  // stands in front of, he goes, and it widens until it fills the screen.
+  // The photo it opens onto was taken from the same shore: the two are laid
+  // one over the other so that the mountains coincide and never move.
+  //
+  // Everything is measured in widths of the portrait: `seen` is the part of
+  // the landscape in the frame.
+  function stage(parts, portrait) {
+    var over = home.view.over;
+    var view = photo(home.view.src);
+    var tall = portrait.h / portrait.w;
+    var ground = {
+      x: over.left,
+      y: over.top,
+      w: over.width,
+      h: over.width / view.ratio,
+    };
+    var landscape = el("img", { alt: view.place });
+    var man = el("img", { alt: "Portrait of " + site.name });
+    // full size, and only where they are shown
+    function load() {
+      if (!wideQuery.matches || man.src) return;
+      man.src = portrait.src;
+      landscape.src = view.url;
+    }
+    load();
+    wideQuery.addEventListener("change", load);
+    var frame = el("div", { class: "stage__frame" }, [landscape, man]);
+    var node = el("div", { class: "stage" }, [frame]);
+
+    // the part of a landscape that fills a frame of these proportions
+    function cover(area, shape, focus) {
+      var w = Math.min(area.w, area.h * shape);
+      var h = w / shape;
+      return {
+        w: w,
+        x: area.x + (area.w - w) / 2 + w / 2,
+        y: area.y + (area.h - h) * focus + h / 2,
+      };
+    }
+    function between(a, b, x) {
+      var r = {};
+      Object.keys(a).forEach(function (k) {
+        r[k] = mix(a[k], b[k], x);
+      });
+      return r;
+    }
+
+    var passed = null; // how far the text has gone, 0 to 1
+    var opened = null; // how open the frame is, 0 to 1
+    var gone = 0; // he goes in his own time, so he is never left half gone
+    var rect = null;
+
+    function draw(dt) {
+      if (!wideQuery.matches) return;
+      var W = root.clientWidth;
+      var H = window.innerHeight;
+      var edge = 24;
+      var y = -parts.node.getBoundingClientRect().top;
+      var room = parts.room;
+      // where the frame is at first, and once the name has gone
+      var small = {
+        x: room.offsetLeft,
+        y: room.offsetTop,
+        w: room.offsetWidth,
+        h: Math.min(H - room.offsetTop - edge, room.offsetWidth * tall),
+      };
+      var high = Math.min(H - edge * 2, small.w * tall);
+      var whole = { x: edge, y: (H - high) / 2, w: high / tall, h: high };
+      // the text ends, then the frame opens for the length of a screen
+      var end = parts.text.offsetHeight - H * 0.62;
+      var length = H * 1.25;
+      var height = Math.round(end + length + H) + "px";
+      if (parts.node.style.height !== height) parts.node.style.height = height;
+
+      var a = clamp(y / small.y, 0, 1);
+      var b = clamp((y - end) / length, 0, 1);
+      if (still) b = y > end + length / 2 ? 1 : 0;
+      passed = passed === null || still ? a : ease(passed, a, 14, dt);
+      opened = opened === null || still ? b : ease(opened, b, 9, dt);
+
+      // first the frame closes on the landscape, then it opens
+      var close = soft(opened / 0.3);
+      var go = soft((opened - 0.3) / 0.7);
+      var strip = ground.h * 0.98; // as high as the landscape reaches
+      var half = { x: edge, y: edge, w: whole.w, h: whole.w * strip };
+      half.y = Math.max(edge, (H - half.h) / 2);
+      rect = between(small, whole, soft(passed));
+      var seen = cover({ x: 0, y: 0, w: 1, h: tall }, rect.w / rect.h, 0.28);
+      if (close > 0) {
+        rect = between(rect, half, close);
+        seen = between(seen, { w: 1, x: 0.5, y: ground.y + ground.h / 2 }, close);
+      }
+      if (go > 0) {
+        rect = between(rect, { x: 0, y: 0, w: W, h: H }, go);
+        seen = between(seen, cover(ground, W / H, 0.5), go);
+      }
+      var k = rect.w / seen.w; // pixels for one width of the portrait
+      var left = rect.x - (seen.x - seen.w / 2) * k;
+      var top = rect.y + rect.h / 2 - seen.y * k;
+
+      frame.style.clipPath =
+        "inset(" +
+        [rect.y, W - rect.x - rect.w, H - rect.y - rect.h, rect.x]
+          .map(function (v) {
+            return Math.max(v, 0).toFixed(2) + "px";
+          })
+          .join(" ") +
+        ")";
+      put(man, left, top, k);
+      put(landscape, left + ground.x * k, top + ground.y * k, ground.w * k);
+      var leaves = opened > 0.27;
+      gone = still
+        ? +leaves
+        : clamp(gone + (leaves ? dt : -dt) / 0.7, 0, 1);
+      var away = Math.max(soft(gone), soft((opened - 0.34) / 0.12));
+      man.style.opacity = (1 - away).toFixed(3);
+      landscape.style.visibility = away > 0 ? "visible" : "hidden";
+      node.classList.toggle("is-open", opened > 0.97);
+    }
+    // the photos are laid out large and only ever made smaller
+    var BASE = 1600;
+    function put(photo, x, y, w) {
+      photo.style.transform =
+        "translate(" +
+        x.toFixed(2) +
+        "px, " +
+        y.toFixed(2) +
+        "px) scale(" +
+        (w / BASE).toFixed(5) +
+        ")";
+    }
+
+    draw(0);
+    whileVisible(parts.node, draw);
+    window.addEventListener("resize", function () {
+      if (!wideQuery.matches) parts.node.style.height = "";
+    });
+    return {
+      node: node,
+      photo: view,
+      source: landscape,
+      ready: function () {
+        var img = wideQuery.matches ? man : parts.room.querySelector("img");
+        return img.complete && img.naturalWidth > 0;
+      },
+      rect: function () {
+        if (!wideQuery.matches) return parts.room.getBoundingClientRect();
+        return {
+          left: rect.x,
+          top: rect.y,
+          right: rect.x + rect.w,
+          bottom: rect.y + rect.h,
+        };
+      },
+    };
+  }
+
+  /* ---------- the best shots ---------- */
+
+  // A photo that starts from a detail and opens to the whole of it as it
+  // reaches the middle of the screen. The photo itself never moves on the
+  // page: it is the frame that opens.
+  function shot(p, options, onOpen) {
+    var from = (options.from || "0 0 100 100").split(" ").map(Number);
+    var closed = [
+      from[1],
+      100 - from[0] - from[2],
+      100 - from[1] - from[3],
+      from[0],
+    ];
+    var img = kit.picture(p.url, p.place || p.category.title, p.image);
+    img.style.transformOrigin =
+      from[0] + from[2] / 2 + "% " + (from[1] + from[3] / 2) + "%";
+    var frame = el("button", {
+      type: "button",
+      class: "shot__frame",
+      "aria-label": "Open " + (p.place || "this photo") + " full screen",
+    }, [img]);
+    var node = el("figure", { class: "shot shot--" + options.at }, [
+      frame,
+      caption(p, options.number),
+    ]);
+    node.style.setProperty("--ar", p.ratio.toFixed(4));
+    frame.addEventListener("click", function () {
+      onOpen(frame);
+    });
+    var zoom = options.zoom || 1;
+    if (still) {
+      img.style.transform = "scale(" + zoom + ")";
+      node.classList.add("is-open");
+      return { node: node, source: img };
+    }
+
+    var open = null;
+    whileVisible(frame, function (dt) {
+      var r = frame.getBoundingClientRect();
+      var middle = (r.top + r.height / 2) / window.innerHeight;
+      var want = clamp((1.06 - middle) / 0.46, 0, 1);
+      open = open === null ? want : ease(open, want, 9, dt);
+      if (Math.abs(open - want) < 0.0005) open = want;
+      var e = soft(open);
+      frame.style.clipPath =
+        e > 0.999
+          ? "none"
+          : "inset(" +
+            closed
+              .map(function (v) {
+                return (v * (1 - e)).toFixed(3) + "%";
+              })
+              .join(" ") +
+            ")";
+      img.style.transform =
+        "scale(" + (zoom + 0.08 * (1 - e)).toFixed(4) + ")";
+      node.classList.toggle("is-open", open > 0.86);
+    });
+    return { node: node, source: img };
+  }
+
+  function caption(p, number) {
+    return el("figcaption", { class: "shot__caption mono" }, [
+      el("span", { text: p.place || p.category.title }),
+      el("span", { text: number }),
+    ]);
+  }
+
+  function shots(first) {
+    var list = [{ photo: first.photo, source: first.source }].concat(
+      home.shots.map(function (s) {
+        return { photo: photo(s.src), options: s };
+      }),
+    );
+    var viewer = null;
+    function openAt(n, trigger) {
+      viewer = viewer || kit.createViewer("Best shots");
+      viewer.open(
+        list.map(function (s) {
+          return {
+            url: s.photo.url,
+            alt: s.photo.place || s.photo.category.title,
+            w: s.photo.image.w,
+            h: s.photo.image.h,
+            caption: s.photo.place,
+            link: {
+              href: "work.html?c=" + s.photo.category.slug,
+              text: s.photo.category.title,
+            },
+            source: s.source,
+          };
+        }),
+        n,
+        trigger,
+      );
+    }
+    function number(n) {
+      return pad(n + 1) + " / " + pad(list.length);
+    }
+
+    // on wide screens the first shot is the one the portrait opens onto; on
+    // the others it opens from a detail, as the rest
+    var lead = shot(
+      first.photo,
+      { at: "lead", from: "34 44 34 26", number: number(0) },
+      function (trigger) {
+        openAt(0, trigger);
+      },
+    );
+    var nodes = [lead.node];
+    list.slice(1).forEach(function (s, i) {
+      var made = shot(
+        s.photo,
+        Object.assign({ number: number(i + 1) }, s.options),
+        function (trigger) {
+          openAt(i + 1, trigger);
+        },
+      );
+      s.source = made.source;
+      nodes.push(made.node);
+    });
+    function choose() {
+      list[0].source = wideQuery.matches ? null : lead.source;
+    }
+    choose();
+    wideQuery.addEventListener("change", choose);
+    first.node.addEventListener("click", function () {
+      openAt(0, first.node);
+    });
+
+    return el("section", { class: "shots", "aria-label": "Best shots" }, [
+      el("div", { class: "shots__grid" }, nodes),
+      el("a", { class: "all reveal", href: "work.html" }, [
+        el("span", {}, ["See every ", el("em", { text: "photo" })]),
+        el("sup", { class: "mono", text: pad(kit.photosIn().length) }),
+        kit.arrow(),
+      ]),
+    ]);
+  }
+
   /* ---------- projects ---------- */
 
-  // A line of the pen crosses the page and becomes the outline of a photo.
-  // The subject stands on the paper, without its sky, and the title behind
-  // it; then the light comes in and brings the whole photo.
-  //
-  // On wide screens the three projects share one stage and one line; on
-  // phones each has its own, one under the other.
-
-  function scenes() {
-    var list = site.home.projects
+  // Side by side, each shows a part of its photo, in black and white; the
+  // one under the pointer opens to the whole of it, in colour, and the
+  // others make room. On phones they are one under the other, whole, and
+  // take their colour in the middle of the screen.
+  function projects() {
+    var cards = home.projects
       .map(function (entry) {
         var project = site.projects.find(function (p) {
           return p.slug === entry.project;
         });
         if (!project) return null;
         var cat = kit.category(project.category);
-        return {
-          title: entry.title || project.title,
-          href: "project.html?p=" + project.slug,
-          meta: [project.location || (cat && cat.title), project.year]
-            .filter(Boolean)
-            .join(", "),
-          wide: view(project, entry.wide),
-          tall: view(project, entry.tall),
-        };
+        var image = project.images.find(function (i) {
+          return i.src === entry.cover;
+        });
+        var img = kit.picture(
+          "images/" + project.slug + "/" + entry.cover,
+          "",
+          image,
+        );
+        img.style.objectPosition = (entry.focus || 50) + "% 50%";
+        return el(
+          "a",
+          { class: "panel", href: "project.html?p=" + project.slug },
+          [
+            el("div", { class: "panel__media" }, [img]),
+            el("p", { class: "panel__title", text: project.title }),
+            el("p", {
+              class: "panel__meta mono",
+              text: [
+                cat && cat.title,
+                project.year,
+                project.images.length + " photos",
+              ]
+                .filter(Boolean)
+                .join(" — "),
+            }),
+          ],
+        );
       })
       .filter(Boolean);
-    return [wideScenes(list), tallScenes(list)];
-  }
 
-  function view(project, name) {
-    var path = project.slug + "/" + name;
-    return {
-      url: "images/" + path,
-      image: project.images.find(function (image) {
-        return image.src === name;
-      }),
-      outline: data.outlines[path],
-    };
-  }
+    function open(card) {
+      cards.forEach(function (c) {
+        c.classList.toggle("is-open", c === card);
+      });
+    }
+    cards.forEach(function (card) {
+      card.addEventListener("pointerenter", function (e) {
+        if (e.pointerType !== "touch") open(card);
+      });
+      card.addEventListener("focus", function () {
+        if (card.matches(":focus-visible")) open(card);
+      });
+      // a click opens it first, then its cover grows into the project page
+      card.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+          return;
+        e.preventDefault();
+        var wait = card.classList.contains("is-open") ? 0 : 620;
+        open(card);
+        card.querySelector(".panel__media").style.viewTransitionName =
+          "project-cover";
+        setTimeout(
+          function () {
+            kit.navigate(card.href);
+          },
+          still ? 0 : wait,
+        );
+      });
+    });
+    window.addEventListener("pageshow", function (e) {
+      if (!e.persisted) return;
+      cards.forEach(function (c) {
+        c.querySelector(".panel__media").style.viewTransitionName = "";
+      });
+    });
 
-  // The title, the photo in its light (with the title again, in the colour
-  // it has on the photo) and the subject alone.
-  function scene(project, side, n) {
-    var v = project[side];
-    var lines =
-      side === "tall" && project.title.length > 10
-        ? project.title.split(" ")
-        : [project.title];
-    function title() {
-      return el("div", { class: "scene__title" }, [
-        el(
-          "span",
-          {},
-          lines.map(function (line) {
-            return el("span", { text: line });
+    // they arrive alike, then the first one opens
+    var row = el("div", { class: "panels" }, cards);
+    new IntersectionObserver(
+      function (entries, watch) {
+        if (!entries[0].isIntersecting) return;
+        watch.disconnect();
+        row.classList.add("is-in");
+        setTimeout(
+          function () {
+            if (!row.querySelector(".is-open")) open(cards[0]);
+          },
+          still ? 0 : 500,
+        );
+      },
+      { threshold: 0.35 },
+    ).observe(row);
+    var middle = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (e) {
+          e.target.classList.toggle("is-focus", e.isIntersecting);
+        });
+      },
+      { rootMargin: "-42% 0px -42% 0px" },
+    );
+    cards.forEach(function (card) {
+      middle.observe(card);
+    });
+
+    return el(
+      "section",
+      { class: "works", "aria-labelledby": "works-title" },
+      [
+        el("div", { class: "works__head reveal" }, [
+          el("h2", { id: "works-title" }, [
+            "Projects",
+            el("sup", { class: "mono", text: pad(site.projects.length) }),
+          ]),
+          el("a", {
+            class: "u mono",
+            href: "projects.html",
+            text: "All projects",
           }),
-        ),
+        ]),
+        row,
+      ],
+    );
+  }
+
+  /* ---------- contacts ---------- */
+
+  // The page ends as it began, on black.
+  function contacts() {
+    var c = site.info.contact;
+    var base = site.base;
+    var time = el("span");
+    function tick() {
+      time.textContent = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: base.timeZone,
+      }).format(new Date());
+    }
+    tick();
+    setInterval(tick, 30000);
+
+    function entry(name, children) {
+      return el("div", {}, [
+        el("dt", { class: "mono", text: name }),
+        el("dd", {}, children),
       ]);
     }
-    var cut = el("div", { class: "scene__cut" }, [
-      kit.picture(v.url, "", v.image),
-    ]);
-    cut.style.webkitMaskImage = cut.style.maskImage =
-      "url(" + folder + v.outline.mask + ")";
-    return el(
-      "div",
+    var mail = el("a", {
+      class: "end__mail",
+      href: "mailto:" + site.email,
+      "aria-label": site.email,
+    });
+    // the address may break only at the @
+    var cut = site.email.indexOf("@");
+    [site.email.slice(0, cut), site.email.slice(cut)].forEach(function (part) {
+      mail.appendChild(el("span", { text: part, "aria-hidden": "true" }));
+    });
+    function fit() {
+      mail.style.fontSize = "";
+      var size = parseFloat(window.getComputedStyle(mail).fontSize);
+      var widths = Array.prototype.map.call(mail.children, function (part) {
+        return part.getBoundingClientRect().width;
+      });
+      var stacked = window.getComputedStyle(mail).flexDirection === "column";
+      var widest = stacked ? Math.max(widths[0], widths[1]) : widths[0] + widths[1];
+      if (widest)
+        mail.style.fontSize = ((size * mail.clientWidth) / widest) * 0.985 + "px";
+    }
+    var node = el(
+      "section",
       {
-        class: "scene scene--" + (n + 1) + " is-" + side,
-        "aria-hidden": "true",
+        class: "end",
+        id: "contact",
+        tabindex: "-1",
+        "aria-labelledby": "end-title",
       },
       [
-        title(),
-        el("div", { class: "scene__light" }, [
-          el("div", { class: "scene__photo" }, [
-            kit.picture(v.url, "", v.image),
-            title(),
-          ]),
+        el("div", { class: "end__head reveal" }, [
+          el("h2", { class: "mono", id: "end-title", text: "Contact" }),
+          el("p", { text: c.lead }),
         ]),
-        cut,
+        el("p", { class: "end__address reveal" }, [mail]),
+        el("dl", { class: "end__list reveal" }, [
+          entry("Phone", [
+            el("a", {
+              class: "u",
+              href: "tel:" + site.phone.replace(/[^+\d]/g, ""),
+              text: site.phone,
+            }),
+          ]),
+          entry("Instagram", [
+            el("a", {
+              class: "u",
+              href: site.instagram.url,
+              target: "_blank",
+              rel: "noopener",
+              text: site.instagram.handle,
+            }),
+          ]),
+          entry("Local time", [base.city + ", ", time]),
+          entry("Work", [c.note]),
+        ]),
       ],
     );
-  }
-
-  // The outline of a photo: points from its left side to its right, as
-  // fractions of its width and height.
-  function outlineOf(v) {
-    var x = 0,
-      y = 0;
-    return v.outline.line.split(" ").map(function (step) {
-      step = step.split(",");
-      x += Number(step[0]);
-      y += Number(step[1]);
-      return [x / 2000, y / 2000];
-    });
-  }
-
-  function trace(path, X, Y, from, to) {
-    var d = "";
-    for (var i = from; i < to; i++)
-      d += (d ? "L" : "M") + X[i].toFixed(1) + " " + Y[i].toFixed(1);
-    path.setAttribute("d", d);
-  }
-
-  // The light on a scene: a soft round that grows from x, y until, with
-  // `p` at 1, the whole photo is there.
-  function shine(node, p, x, y, reach) {
-    var edge = reach * 0.3;
-    var r = p * p * (reach * 1.12 + edge);
-    node.style.visibility = p < 0.1 ? "hidden" : "visible";
-    node.style.opacity = clamp((p - 0.1) * 7, 0, 1).toFixed(3);
-    node.style.webkitMaskImage = node.style.maskImage =
-      p < 0.985
-        ? "radial-gradient(circle at " +
-          x.toFixed(0) +
-          "px " +
-          y.toFixed(0) +
-          "px, #000 " +
-          Math.max(0, r - edge).toFixed(0) +
-          "px, transparent " +
-          r.toFixed(0) +
-          "px)"
-        : "none";
-  }
-
-  function wideScenes(projects) {
-    var nodes = projects.map(function (p, n) {
-      return scene(p, "wide", n);
-    });
-    // the outline, and the line before and after it
-    var line = svg("path");
-    var ends = [svg("path"), svg("path")];
-    var hit = el("a", {
-      class: "scenes__hit",
-      tabindex: "-1",
-      "aria-hidden": "true",
-    });
-    var stage = el(
-      "div",
-      { class: "scenes__stage" },
-      nodes.concat([
-        svg("svg", { class: "pen-line", "aria-hidden": "true" }, [
-          line,
-          ends[0],
-          ends[1],
-        ]),
-        hit,
-      ]),
-    );
-    var links = projects.map(function (p) {
-      return el("a", { href: p.href }, [
-        el("span", { text: p.title }),
-        el("span", { text: p.meta }),
-      ]);
-    });
-    var box = el("div", { class: "scenes" }, [
-      stage,
-      el("nav", { class: "scenes__nav mono", "aria-label": "Projects" }, links),
-    ]);
-
-    var photos = nodes.map(function (node) {
-      return node.querySelector(".scene__photo");
-    });
-    var lights = nodes.map(function (node) {
-      return node.querySelector(".scene__light");
-    });
-    var outlines = projects.map(function (p) {
-      return outlineOf(p.wide);
-    });
-    var LEAD = 40; // points of the line on each side of the photo
-    var count = outlines[0].length;
-    var total = count + LEAD * 2;
-    function points() {
-      return new Float32Array(total);
-    }
-    // the line: where a change starts from, where it goes, where it is
-    var fromX = points(),
-      fromY = points(),
-      toX = points(),
-      toY = points(),
-      X = points(),
-      Y = points();
-
-    var W = 0,
-      H = 0;
-    var current = 0;
-    var written = 0; // 0 to 1 while the pen crosses the page, then 2
-    var change = 9; // seconds since the last change
-    var source = 0; // where on the page it started
-    var age = 0; // seconds on this project
-    var inside = false; // the pointer is on the stage
-    var chosen = -1; // the name it is on
-    var px = 0.5,
-      py = 0.4;
-    var lightX = 0,
-      lightY = 0,
-      shift = 0;
-    var lit = projects.map(function () {
-      return 0;
-    });
-
-    function aim(n) {
-      var photo = photos[n];
-      var o = outlines[n];
-      var x = photo.offsetLeft,
-        y = photo.offsetTop,
-        w = photo.offsetWidth,
-        h = photo.offsetHeight;
-      for (var i = 0; i < LEAD; i++) {
-        toX[i] = (x * i) / LEAD;
-        toY[i] = y + o[0][1] * h;
-        toX[LEAD + count + i] = x + w + ((W - x - w) * (i + 1)) / LEAD;
-        toY[LEAD + count + i] = y + o[count - 1][1] * h;
-      }
-      for (i = 0; i < count; i++) {
-        toX[LEAD + i] = x + o[i][0] * w;
-        toY[LEAD + i] = y + o[i][1] * h;
-      }
-    }
-    function put() {
-      trace(line, X, Y, LEAD - 1, LEAD + count + 1);
-      trace(ends[0], X, Y, 0, LEAD + 1);
-      trace(ends[1], X, Y, LEAD + count - 1, total);
-    }
-    function mark() {
-      nodes.forEach(function (node, n) {
-        node.classList.toggle("is-on", n === current && written > 1);
-      });
-      links.forEach(function (link, n) {
-        link.classList.toggle("is-lit", n === current);
-      });
-      hit.href = projects[current].href;
-    }
-    function go(n, x) {
-      if (n === current) return;
-      current = n;
-      age = 0;
-      change = 0;
-      source = x;
-      fromX.set(X);
-      fromY.set(Y);
-      aim(n);
-      mark();
-    }
-
-    listen(stage, "pointermove", function (e) {
-      if (e.pointerType === "touch") return;
-      var r = stage.getBoundingClientRect();
-      inside = true;
-      px = (e.clientX - r.left) / r.width;
-      py = (e.clientY - r.top) / r.height;
-    });
-    listen(stage, "pointerleave", function () {
-      inside = false;
-      age = Math.max(age, 4.6);
-    });
-    links.forEach(function (link, n) {
-      function choose() {
-        chosen = n;
-        go(n, link.offsetLeft + 60);
-      }
-      listen(link, "pointerenter", function (e) {
-        if (e.pointerType !== "touch") choose();
-      });
-      listen(link, "focus", function () {
-        if (link.matches(":focus-visible")) choose();
-      });
-      listen(link, "pointerleave blur", function () {
-        chosen = -1;
-      });
-    });
-    mark();
-
-    whileVisible(stage, function (dt) {
-      var r = stage.getBoundingClientRect();
-      if (!r.width) return;
-      if (r.width !== W || r.height !== H) {
-        W = r.width;
-        H = r.height;
-        aim(current);
-        X.set(toX);
-        Y.set(toY);
-        change = 9;
-        put();
-      }
-
-      // first the pen crosses the page, from the left edge to the right
-      if (written < 2) {
-        if (still) written = 2;
-        else if (written || r.top + H * 0.45 < window.innerHeight)
-          written += dt / 1.5;
-        if (written > 1) {
-          written = 2;
-          age = 0;
-          stage.classList.add("is-drawn");
-          mark();
-        }
-        stage.style.setProperty("--pen", (soft(written) * 100).toFixed(2) + "%");
-      }
-
-      // then the line is like a string: a change starts under the pointer
-      // and runs outwards
-      if (change < 1.6) {
-        change = still ? 9 : change + dt;
-        for (var i = 0; i < total; i++) {
-          var late = (Math.abs(toX[i] - source) / W) * 0.5;
-          var u = 1 - Math.pow(1 - clamp((change - late) / 0.85, 0, 1), 4);
-          X[i] = fromX[i] + (toX[i] - fromX[i]) * u;
-          Y[i] = fromY[i] + (toY[i] - fromY[i]) * u;
-        }
-        put();
-      }
-
-      // left alone, it moves on by itself
-      age += dt;
-      if (!still && written > 1 && !inside && chosen < 0 && age > 7.4) {
-        var next = (current + 1) % projects.length;
-        go(next, W * (0.2 + 0.3 * next));
-      }
-
-      // the light comes in from the pointer
-      var open = still
-        ? inside
-        : inside
-          ? age > 0.7
-          : chosen >= 0
-            ? age > 1.5
-            : age > 2.6 && age < 6.6;
-      var goalX = inside ? px * W : W * 0.55;
-      var goalY = inside ? py * H : H * 0.3;
-      if (lit[current] < 0.02) {
-        lightX = goalX;
-        lightY = goalY;
-      }
-      lightX = ease(lightX, goalX, 5, dt);
-      lightY = ease(lightY, goalY, 5, dt);
-      lights.forEach(function (light, n) {
-        var on = open && n === current;
-        lit[n] = still
-          ? Number(on)
-          : Math.min(1, ease(lit[n], on ? 1.02 : 0, on ? 1.5 : 7, dt));
-        shine(light, lit[n], lightX, lightY, Math.hypot(W, H));
-      });
-      line.style.opacity = (1 - soft(lit[current] * 1.25 - 0.2)).toFixed(3);
-
-      // and the title leans a little away from it
-      shift = ease(shift, inside && !still ? (px - 0.5) * -26 : 0, 4, dt);
-      stage.style.setProperty("--shift", shift.toFixed(1) + "px");
-    });
-    return box;
-  }
-
-  // Phones: the line is drawn as the page scrolls, and the light comes in
-  // while the photo is in the middle of the screen.
-  function tallScenes(projects) {
-    return el(
-      "div",
-      { class: "scenes-tall" },
-      projects.map(function (project, n) {
-        var node = scene(project, "tall", n);
-        var line = svg("path", { pathLength: 1 });
-        node.appendChild(
-          svg("svg", { class: "pen-line", "aria-hidden": "true" }, [line]),
-        );
-        var link = el("a", { class: "scenes-tall__item", href: project.href }, [
-          node,
-          el("span", { class: "scenes-tall__caption mono" }, [
-            el("span", { text: project.title }),
-            el("span", { text: project.meta }),
-          ]),
-        ]);
-
-        var photo = node.querySelector(".scene__photo");
-        var light = node.querySelector(".scene__light");
-        var outline = outlineOf(project.tall);
-        var W = 0;
-        var drawn = 0;
-        var lit = 0;
-        whileVisible(node, function (dt) {
-          var r = node.getBoundingClientRect();
-          var vh = window.innerHeight;
-          if (!r.width) return;
-          if (r.width !== W) {
-            W = r.width;
-            var top = photo.offsetTop,
-              h = photo.offsetHeight;
-            var X = outline.map(function (p) {
-              return p[0] * W;
-            });
-            var Y = outline.map(function (p) {
-              return top + p[1] * h;
-            });
-            trace(line, X, Y, 0, outline.length);
-          }
-          var seen = clamp((vh - (r.top + r.height * 0.3)) / (vh * 0.42), 0, 1);
-          var away = Math.abs(r.top + r.height * 0.56 - vh / 2) / vh;
-          var open = away < 0.22;
-          drawn = still ? 1 : ease(drawn, seen, 9, dt);
-          lit = still
-            ? Number(open)
-            : Math.min(
-                1,
-                ease(lit, open && drawn > 0.9 ? 1.02 : 0, open ? 1.9 : 5, dt),
-              );
-          line.style.strokeDashoffset = (1 - drawn).toFixed(4);
-          line.style.opacity = (1 - soft(lit * 1.25 - 0.2)).toFixed(3);
-          node.classList.toggle("is-on", drawn > 0.72);
-          shine(light, lit, W / 2, r.height * 0.4, Math.hypot(W, r.height));
-        });
-        return link;
-      }),
-    );
-  }
-
-  /* ---------- overview ---------- */
-
-  // Every photo in one row, by category. Squeezed, each is a line of its
-  // own light; the one under the pointer (phones: in the middle of the
-  // screen) opens to its shape and comes into focus when it stops moving.
-  // A click opens it full screen.
-
-  // A picture to draw on the canvas: { el, w, h } once it has loaded.
-  function sheet(url, done) {
-    var it = { url: url, el: null, w: 0, h: 0 };
-    function set(node, w, h) {
-      it.el = node;
-      it.w = w;
-      it.h = h;
-      if (done) done(it);
-    }
-    function plain() {
-      var img = new Image();
-      img.onload = function () {
-        set(img, img.naturalWidth, img.naturalHeight);
-      };
-      img.src = url;
-    }
-    // where possible, decoded away from the page, which keeps moving
-    if (!window.createImageBitmap) plain();
-    else
-      fetch(url)
-        .then(function (answer) {
-          if (!answer.ok) throw new Error(url);
-          return answer.blob();
-        })
-        .then(createImageBitmap)
-        .then(function (bitmap) {
-          set(bitmap, bitmap.width, bitmap.height);
-        })
-        .catch(plain);
-    return it;
-  }
-
-  function overview() {
-    var known = {};
-    kit.photosIn().forEach(function (item) {
-      known[item.folder + "/" + item.image.src] = item;
-    });
-    var categories = site.categories.map(function (c) {
-      return { slug: c.slug, title: c.title, first: 0, count: 0 };
-    });
-    var photos = data.row.photos
-      .filter(function (p) {
-        return known[p[0]];
-      })
-      .map(function (p, n) {
-        var item = known[p[0]];
-        var slug = item.project ? item.project.category : item.image.category;
-        var cat = categories.findIndex(function (c) {
-          return c.slug === slug;
-        });
-        if (!categories[cat].count++) categories[cat].first = n;
-        return {
-          url: "images/" + p[0],
-          image: item.image,
-          project: item.project,
-          category: cat,
-          place: item.project ? item.project.title : item.image.place || "",
-          cell: data.row.photos.indexOf(p),
-          sheet: p[1],
-          x: p[2],
-          w: p[3],
-          ratio: p[3] / data.row.height,
-          sharp: null, // the photo itself, once it is close
-          asked: "", // the copy asked for last
-          focus: 0,
-        };
-      });
-    var N = photos.length;
-
-    var canvas = el("canvas", {
-      class: "strip",
-      role: "img",
-      "aria-label":
-        "All " + N + " photos side by side; the one you point at opens",
-    });
-    var place = el("span", { class: "strip__place" });
-    var number = el("span", { class: "strip__number" });
-    var all = el("a", { class: "u mono more", href: "work.html" });
-    var words = categories.map(function (c) {
-      var button = el(
-        "button",
-        { type: "button", class: "strip__word", "aria-pressed": "false" },
-        [
-          el("span", { text: c.title }),
-          el("span", { class: "mono", text: pad(c.count) }),
-        ],
-      );
-      button.style.setProperty("--share", c.count + "fr");
-      return button;
-    });
-    var names = el("div", { class: "strip__words" }, words);
-    names.style.setProperty(
-      "--shares",
-      categories
-        .map(function (c) {
-          return c.count + "fr";
-        })
-        .join(" "),
-    );
-
-    var g = canvas.getContext("2d");
-    var rows = [];
-    var lights = [];
-    var width = new Float32Array(N);
-    var goal = new Float32Array(N);
-    var mass = new Float32Array(N).fill(1); // the room each one asks for
-    var kept = []; // the photos loaded in full, the last ones first to stay
-    var selected = -1;
-    var shown = -1;
-    var at = 12.5; // where the row is open
-    var want = 12.5; // where it is asked to be
-    var raw = 12.5;
-    var openness = 0;
-    var speed = 0;
-    var before = null; // phones: where the row was a frame ago
-    var inside = false;
-    var idle = 0;
-    var step = 0;
-    var rested = 0; // seconds on the same photo
-    var born = 0;
-    var W = 0,
-      H = 0,
-      dots = 1;
-
-    function phone() {
-      return kit.phoneQuery.matches;
-    }
-
-    // a place along the row, from 0 to 1, as a photo; with a category
-    // chosen, only among its photos
-    function photoAt(x) {
-      var c = categories[selected];
-      x = clamp(x, 0, 0.9999);
-      return c ? c.first + x * c.count : x * N;
-    }
-
-    function choose(n) {
-      selected = n === selected ? -1 : n;
-      var c = categories[selected];
-      photos.forEach(function (p, i) {
-        mass[i] = !c || p.category === selected ? 1 : 0.035;
-      });
-      words.forEach(function (w, i) {
-        w.setAttribute("aria-pressed", String(i === selected));
-      });
-      if (c) {
-        raw = want = c.first + Math.floor(c.count / 2) + 0.5;
-        idle = 0;
-      }
-      all.textContent =
-        "All " +
-        (c ? c.count + " " + c.title.toLowerCase() : kit.photosIn().length) +
-        " photos";
-      all.href = "work.html" + (c ? "?c=" + c.slug : "");
-    }
-    words.forEach(function (w, n) {
-      w.addEventListener("click", function () {
-        choose(n);
-      });
-    });
-    choose(-1);
-
-    listen(canvas, "pointermove", function (e) {
-      if (phone()) return;
-      var r = canvas.getBoundingClientRect();
-      inside = true;
-      raw = photoAt((e.clientX - r.left) / r.width);
-    });
-    listen(canvas, "pointerleave", function () {
-      inside = false;
-      idle = 0;
-    });
-
-    var viewer = null;
-    canvas.addEventListener("click", function (e) {
-      var r = canvas.getBoundingClientRect();
-      var left = phone() ? e.clientY - r.top : e.clientX - r.left;
-      var n = 0;
-      while (n < N - 1 && left > width[n]) left -= width[n++];
-      viewer = viewer || kit.createViewer("Photo");
-      var list = photos.filter(function (p) {
-        return selected < 0 || p.category === selected;
-      });
-      viewer.open(
-        list.map(function (p) {
-          return {
-            url: p.url,
-            alt: p.place || categories[p.category].title,
-            w: p.image.w,
-            h: p.image.h,
-            caption: p.project ? "" : p.place,
-            link: p.project
-              ? {
-                  href: "project.html?p=" + p.project.slug,
-                  text: p.project.title,
-                }
-              : null,
-          };
-        }),
-        Math.max(list.indexOf(photos[n]), 0),
-      );
-    });
-
-    // The photo itself, in the copy that fills `px` pixels, only where
-    // somebody stops; the last few are kept.
-    function sharpen(n, px) {
-      var p = photos[n];
-      if (!p) return;
-      var url = kit.copyFor(p.url, p.image, px);
-      var old = kept.indexOf(n);
-      if (old >= 0) kept.splice(old, 1);
-      kept.push(n);
-      if (p.asked !== url) {
-        p.asked = url;
-        sheet(url, function (it) {
-          if (p.asked !== url) return;
-          release(p);
-          p.sharp = it;
-        });
-      }
-      if (kept.length > 7) {
-        p = photos[kept.shift()];
-        release(p);
-        p.asked = "";
-        p.focus = 0;
-      }
-    }
-    function release(p) {
-      if (p.sharp && p.sharp.el.close) p.sharp.el.close();
-      p.sharp = null;
-    }
-
-    function measure() {
-      var r = canvas.getBoundingClientRect();
-      if (r.width !== W || r.height !== H) {
-        W = r.width;
-        H = r.height;
-        dots = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.round(W * dots);
-        canvas.height = Math.round(H * dots);
-      }
-      g.setTransform(dots, 0, 0, dots, 0, 0);
-      return r;
-    }
-
-    // Where the row is open, and how much: closed while it runs, open
-    // when it stops, on the middle of a photo.
-    function follow(r, dt) {
-      var tall = phone();
-      if (still) {
-        at = inside ? Math.floor(raw) + 0.5 : (tall ? N >> 1 : 40) + 0.5;
-        openness = 1;
-        return;
-      }
-      if (tall) {
-        var moved = before === null ? 0 : Math.abs(r.top - before) / dt;
-        speed = ease(speed, moved, 14, dt);
-        before = r.top;
-        raw = photoAt((window.innerHeight / 2 - r.top) / H);
-      } else if (inside) {
-        var run = (Math.abs(raw - want) * W) / N / Math.max(dt, 0.008);
-        speed = ease(speed, run, 12, dt);
-      } else {
-        // left alone, it moves on by itself
-        idle += dt;
-        speed = 0;
-        if (idle > 2.8) {
-          idle = 0;
-          step = (step * 7 + 5) % 23;
-          var c = categories[selected] || { first: 0, count: N };
-          raw = Math.floor(raw - c.first) + 6 + (step % 9);
-          raw = c.first + (raw % c.count) + 0.5;
-        }
-      }
-      want = raw;
-      var calm = 1 / (1 + Math.pow(speed / (tall ? 260 : 300), 1.7));
-      var middle = Math.floor(want) + 0.5;
-      var aim = want + (middle - want) * clamp(calm * 1.3 - 0.25, 0, 1);
-      at = ease(at, aim, inside || tall ? 13 : 3.2, dt);
-      var far = clamp(Math.abs(at - aim) / 3, 0, 1);
-      openness = ease(
-        openness,
-        clamp(calm, 0.12, 1) * (1 - 0.7 * far),
-        calm > openness ? 5 : 10,
-        dt,
-      );
-    }
-
-    whileVisible(canvas, function (dt, t) {
-      if (!rows.length) {
-        for (var s = 0; s < data.row.sheets; s++)
-          rows.push(sheet(folder + "row-" + s + ".webp"));
-        lights = ["light-across", "blur-across", "light-down", "blur-down"].map(
-          function (name) {
-            return sheet(folder + name + ".webp");
-          },
-        );
-      }
-      var r = measure();
-      if (!W) return;
-      var tall = phone();
-      var length = tall ? H : W;
-      var across = tall ? W : H;
-      born = still ? 1 : Math.min(1, born + dt / 1.5);
-      follow(r, dt);
-
-      // the open photo takes its own shape, the others share the rest
-      var i, p;
-      var open = 0,
-        shares = 0;
-      var most = tall ? across * 1.25 : length * 0.62;
-      function breath(n) {
-        return still ? 1 : 1 + 0.22 * Math.sin(n * 0.31 + t * 0.7);
-      }
-      for (i = 0; i < N; i++) {
-        var whole = tall ? across / photos[i].ratio : across * photos[i].ratio;
-        goal[i] =
-          soft(1.14 - Math.abs(i + 0.5 - at) * 1.28) *
-          openness *
-          Math.min(whole, most);
-        open += goal[i];
-        shares += mass[i] * breath(i);
-      }
-      var sum = 0;
-      for (i = 0; i < N; i++) {
-        goal[i] += ((length - open) / shares) * mass[i] * breath(i);
-        width[i] = width[i] && !still ? ease(width[i], goal[i], 15, dt) : goal[i];
-        sum += width[i];
-      }
-
-      g.clearRect(0, 0, W, H);
-      var x = 0;
-      var widest = 0;
-      var light = lights[tall ? 2 : 0];
-      var blur = lights[tall ? 3 : 1];
-      // one layer of a photo, from a part of a picture
-      function layer(it, alpha, sx, sy, sw, sh, long, grown) {
-        if (alpha <= 0.004 || !it || !it.el) return;
-        g.globalAlpha = alpha;
-        long += 1 / dots;
-        var side = (across * (1 - grown)) / 2;
-        if (tall)
-          g.drawImage(it.el, sx, sy, sw, sh, side, x, across * grown, long);
-        else g.drawImage(it.el, sx, sy, sw, sh, x, side, long, across * grown);
-      }
-      // the middle of a photo, as much of it as fits
-      function middle(it, alpha, sx, sw, sh, long, grown) {
-        var part;
-        if (tall) {
-          part = Math.min(sh, (long / across) * sw);
-          layer(it, alpha, sx, (sh - part) / 2, sw, part, long, grown);
-        } else {
-          part = Math.min(sw, (long / across) * sh);
-          layer(it, alpha, sx + (sw - part) / 2, 0, part, sh, long, grown);
-        }
-      }
-      for (i = 0; i < N; i++) {
-        p = photos[i];
-        width[i] *= length / sum;
-        var long = width[i];
-        if (long > width[widest]) widest = i;
-        // on arrival they grow one after the other
-        var grown = 1 - Math.pow(1 - clamp((born * (N + 34) - i) / 34, 0, 1), 4);
-        if (grown > 0 && long > 0.02) {
-          // from a line of light, to out of focus, to the photo
-          var c = p.cell;
-          if (tall) {
-            layer(light, 1, 0, c * 3 + 1, 150, 1, long, grown);
-            layer(blur, clamp((long - 18) / 60, 0, 1), 0, c * 8 + 1, 150, 6, long, grown);
-          } else {
-            layer(light, 1, c * 3 + 1, 0, 1, 150, long, grown);
-            layer(blur, clamp((long - 18) / 60, 0, 1), c * 8 + 1, 0, 6, 150, long, grown);
-          }
-          var clear = soft((long - 52) / 130);
-          middle(rows[p.sheet], clear, p.x, p.w, data.row.height, long, grown);
-          if (p.sharp) {
-            p.focus = still ? 1 : Math.min(1, p.focus + dt / 0.35);
-            middle(p.sharp, clear * soft(p.focus), 0, p.sharp.w, p.sharp.h, long, grown);
-          }
-        }
-        x += long;
-      }
-      g.globalAlpha = 1;
-
-      p = photos[widest];
-      rested = widest === shown ? rested + dt : 0;
-      if (width[widest] > 60) {
-        var px = tall ? across : across * p.ratio;
-        sharpen(widest, rested > 0.45 ? px : Math.min(px, 640));
-        if (openness > 0.8) {
-          sharpen(widest - 1, 640);
-          sharpen(widest + 1, 640);
-        }
-      }
-      if (widest !== shown) {
-        shown = widest;
-        place.textContent = p.place || categories[p.category].title;
-        number.textContent = String(widest + 1).padStart(3, "0");
-        words.forEach(function (w, n) {
-          w.classList.toggle("is-lit", n === p.category);
-        });
-      }
-    });
-
-    return {
-      all: all,
-      nodes: [
-        canvas,
-        el("p", { class: "strip__caption mono", "aria-hidden": "true" }, [
-          place,
-          el("span", {}, [number, " / " + pad(N)]),
-        ]),
-        names,
-      ],
-    };
+    return { node: node, fit: fit };
   }
 
   /* ---------- the page ---------- */
 
-  function section(id, cls, children) {
-    return el(
-      "section",
-      { class: "part " + cls, id: id, "aria-labelledby": id + "-title" },
-      children,
-    );
-  }
-
-  function heading(id, title, link) {
-    return el("div", { class: "part__head" }, [
-      label(title, id + "-title"),
-      link,
-    ]);
-  }
-
-  function about() {
-    return section("about", "part--split", [
-      label("About", "about-title"),
-      el(
-        "div",
-        { class: "about-text" },
-        site.info.bio.map(function (text) {
-          return el("p", { class: "reveal" }, linked(text));
-        }),
-      ),
-    ]);
-  }
-
-  function details() {
-    return section("details", "part--split", [
-      label("Details", "details-title"),
-      el(
-        "div",
-        { class: "facts" },
-        site.info.sections.map(function (s) {
-          return el("div", { class: "facts__item reveal" }, [
-            el("h3", { class: "mono", text: s.title }),
-            el(
-              "p",
-              { class: "facts__lines" },
-              s.lines.map(function (line) {
-                return el("span", { text: line });
-              }),
-            ),
-            s.note ? el("p", { class: "facts__note", text: s.note }) : null,
-          ]);
-        }),
-      ),
-    ]);
-  }
-
-  function contact() {
-    var info = site.info.contact;
-    function entry(name, href, text) {
-      var outside = /^https?:/.test(href);
-      return el("div", { class: "reach__entry" }, [
-        el("dt", { class: "mono", text: name }),
-        el("dd", {}, [
-          el("a", {
-            href: href,
-            target: outside ? "_blank" : null,
-            rel: outside ? "noopener" : null,
-            text: text,
-          }),
-        ]),
-      ]);
-    }
-    var node = section("contact", "part--split", [
-      el("div", { class: "reach__lead" }, [
-        label("Contact", "contact-title"),
-        el("p", { class: "reveal", text: info.lead }),
-      ]),
-      el("div", { class: "reach reveal" }, [
-        el("dl", {}, [
-          entry("Email", "mailto:" + site.email, site.email),
-          site.phone
-            ? entry(
-                "Phone",
-                "tel:" + site.phone.replace(/[^+\d]/g, ""),
-                site.phone,
-              )
-            : null,
-          site.instagram
-            ? entry("Instagram", site.instagram.url, site.instagram.handle)
-            : null,
-        ]),
-        info.note
-          ? el("p", { class: "reach__note mono", text: info.note })
-          : null,
-      ]),
-    ]);
-    node.tabIndex = -1;
-    return node;
-  }
-
   kit.setTitle();
-  var first = hero();
-  app.appendChild(first.node);
-  app.appendChild(about());
-  app.appendChild(
-    section(
-      "projects",
-      "",
-      [
-        heading(
-          "projects",
-          "Projects",
-          el("a", {
-            class: "u mono more",
-            href: "projects.html",
-            text: "All projects",
-          }),
-        ),
-      ].concat(scenes()),
-    ),
-  );
-  var row = overview();
-  app.appendChild(
-    section(
-      "overview",
-      "",
-      [heading("overview", "Overview", row.all)].concat(row.nodes),
-    ),
-  );
-  app.appendChild(details());
-  var last = contact();
-  app.appendChild(last);
-  kit.reveal(app.querySelectorAll(".reveal"));
+  var plays = kit.motion && root.classList.contains("has-opening");
+  if (!plays) root.classList.remove("has-opening");
 
-  kit.topbar({ media: first.shot });
+  var first = info();
+  app.appendChild(first.node);
+  var held = stage(first, site.info.portrait);
+  first.node.insertBefore(held.node, first.text);
+  // one column: the portrait sits in its place, whole
+  first.room.appendChild(
+    kit.picture(
+      site.info.portrait.src,
+      "Portrait of " + site.name,
+      site.info.portrait,
+      true,
+    ),
+  );
+  app.appendChild(shots(held));
+  app.appendChild(projects());
+  var last = contacts();
+  app.appendChild(last.node);
+
+  fitName(first.name);
+  last.fit();
+  if (document.fonts) document.fonts.ready.then(last.fit);
+  window.addEventListener("resize", last.fit);
+  kit.reveal(app.querySelectorAll(".reveal"));
+  kit.lightUp(first.words, 0.78);
+
+  kit.topbar();
   var menu = kit.navigation("home");
+
+  function arrive() {
+    first.node.classList.add("is-in");
+  }
+  if (plays) opening(held.rect, held.ready, arrive);
+  else kit.nextFrame(arrive);
 
   // Contact, in the links of this page, scrolls down to the contacts.
   function toContact(glide) {
     window.scrollTo({
-      top: last.getBoundingClientRect().top + window.scrollY,
+      top: last.node.getBoundingClientRect().top + window.scrollY,
       behavior: glide && !still ? "smooth" : "instant",
     });
-    last.focus({ preventScroll: true });
+    last.node.focus({ preventScroll: true });
   }
   document.addEventListener("click", function (e) {
     var link = e.target.closest && e.target.closest('a[href$="#contact"]');

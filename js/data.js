@@ -44,33 +44,44 @@ window.SITE = {
     { slug: "people", title: "People" },
   ],
 
-  // The home page: the signature that writes itself, who the photographer
-  // is, the projects, every photo in one row and the contacts. The bio, the
-  // details and the contacts are in `info`, below. In the texts
-  // [word](category) links a word to that category of the overview.
+  // The home page: the opening, who the photographer is (from `info`,
+  // below), the best shots, the projects and the contacts.
   home: {
-    intro:
-      "Photographer based in Napoli: [nature](nature), [sport](sport), [street](street) and [people](people).",
-    // The projects shown on the home page, in this order. The line that
-    // crosses the page is the outline of the photo against the sky: `wide`
-    // is the photo for computers, `tall` the one for phones, both with a
-    // clear sky at the top. After changing them run scripts/home.py. The
-    // composition of each scene is in css/home.css (.scene--1, 2, 3).
-    projects: [
-      { project: "pollino", wide: "09.jpg", tall: "08.jpg" },
-      { project: "dc-skate", wide: "09.jpg", tall: "09.jpg" },
-      {
-        project: "coppa-pizzeria-2026",
-        title: "Coppa Pizzeria",
-        wide: "05.jpg",
-        tall: "06.jpg",
-      },
-    ],
     // Under the signature while it writes itself.
     credit: {
       label: "Designed by Antonio Tangaro",
       url: "https://antoniotangaro.dev",
     },
+    // The portrait opens onto this photo, taken in the same place: `over`
+    // is where it falls when the two landscapes coincide (its width, its
+    // left and its top, in widths of the portrait).
+    view: {
+      src: "archive/06.jpg",
+      over: { width: 1.5337, left: -0.37, top: 0.0109 },
+    },
+    // The best shots, in order. Each starts from a detail, `from` (left,
+    // top, width and height of the detail, in hundredths of the photo),
+    // and opens to the whole photo as it reaches the middle of the screen.
+    // `at` is its place on wide screens: full, or two side by side (wide
+    // and tall, first and second, left and right). `zoom` leaves out the
+    // white edge of a scan.
+    shots: [
+      { src: "archive/25.jpg", at: "wide", from: "60 8 34 84" },
+      { src: "archive/05.jpg", at: "tall", from: "0 58 100 30" },
+      { src: "archive/13.jpg", at: "full", from: "4 28 50 30" },
+      { src: "archive/68.jpg", at: "first", from: "36 58 34 30" },
+      { src: "archive/69.jpg", at: "second", from: "24 28 58 22", zoom: 1.035 },
+      { src: "archive/11.jpg", at: "full", from: "54 28 18 20" },
+      { src: "archive/50.jpg", at: "left", from: "20 30 60 30" },
+      { src: "archive/35.jpg", at: "right", from: "46 36 34 28" },
+    ],
+    // The projects, each with the photo it shows here and the part of it
+    // to keep in view while it is closed (from 0, left, to 100, right).
+    projects: [
+      { project: "pollino", cover: "09.jpg", focus: 30 },
+      { project: "dc-skate", cover: "01.jpg", focus: 66 },
+      { project: "coppa-pizzeria-2026", cover: "01.jpg", focus: 34 },
+    ],
   },
 
   info: {
