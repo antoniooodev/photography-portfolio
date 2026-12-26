@@ -1,0 +1,348 @@
+/* ==========================================================================
+   Home page only (the rest is in style.css; the movement in js/home.js)
+   ========================================================================== */
+
+body[data-page="home"] {
+  --quiet: #65645f;       /* secondary text */
+  --off: #8a8880;         /* the names that are not lit */
+  --split: 54%;           /* where the portrait ends and the page begins */
+}
+
+/* ==========================================================================
+   First screen: the portrait on the left, the page on the right and the
+   signature across the two, white on the photo and ink on the page
+   ========================================================================== */
+
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+}
+
+/* What is left of the dark of the opening: it ends where the portrait does.
+   The signature is here in white, and under it in ink, in the same place. */
+.hero__night {
+  position: absolute;
+  inset: 0;
+  background: #050505;
+  color: var(--ivory);
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+.hero__shot { position: absolute; left: 0; top: 0; width: var(--split); height: 100%; overflow: hidden; }
+.hero__shot img { width: 100%; height: 100%; object-position: 50% 82% !important; }
+/* a soft shade under the bar and behind the signature */
+.hero__shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(5, 10, 12, 0.42), rgba(5, 10, 12, 0) 16%, rgba(5, 10, 12, 0.04) 38%, rgba(5, 10, 12, 0.34) 58%, rgba(5, 10, 12, 0.3));
+}
+
+/* --units is the width of the word in the units it is drawn in (JS) */
+.sign { position: absolute; top: 44%; width: calc(var(--units) * 0.0143%); height: auto; overflow: visible; }
+.sign--first { right: calc(100% - var(--split)); }
+.sign--last { left: var(--split); }
+.sign__shape { fill: currentColor; }
+.sign__pen { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+
+.hero__side {
+  position: absolute;
+  left: var(--split); right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  padding: 0 var(--edge) 20px;
+}
+.hero__intro {
+  max-width: 17em;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.4vw, 38px);
+  line-height: 1.14;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.hero__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 20px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.hero__links a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.1vw, 30px);
+  line-height: 44px;
+  letter-spacing: -0.015em;
+  transition: color 0.4s var(--ease-in-out);
+}
+.hero__links .mono { color: var(--quiet); }
+
+/* words in a text that lead to a category */
+.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; transition: color 0.4s var(--ease-in-out); }
+@media (hover: hover) {
+  .link:hover, .hero__links a:hover, .reach dd a:hover { color: var(--quiet); }
+}
+
+/* the bar over it: the date is on the portrait, the links on the page */
+@media (min-width: 701px) {
+  body[data-page="home"] .topbar:not(.is-solid) .topbar__left { color: #fff; opacity: 1; }
+}
+
+/* The opening. The head of index.html sets .has-opening before the first
+   paint; JS adds .is-writing (the pen), then .is-opening (the dark draws
+   back to the portrait) and at the end takes them all away. */
+html.has-opening, html.has-opening body, html.has-opening #app:empty { background: #050505; }
+html.has-opening.is-arriving, html.has-opening.is-arriving body { background: var(--bg); }
+html.has-opening { overflow: hidden; }
+html.has-opening #app { animation: none; }
+html.has-opening:not(.is-arriving) .topbar { opacity: 0; }
+html.has-opening .hero__night { clip-path: inset(0); touch-action: none; }
+html.has-opening .hero__shot { opacity: 0; }
+html.has-opening .hero__night .sign__shape { opacity: 0; }
+
+.is-writing .sign__pen { animation: pen cubic-bezier(0.35, 0.15, 0.6, 0.9) both; }
+.is-writing .hero__night .sign__shape { animation: appear 0.3s linear both; }
+@keyframes pen { to { stroke-dashoffset: 0; } }
+@keyframes appear { to { opacity: 1; } }
+
+.hero__credit {
+  position: absolute;
+  left: 50%;
+  /* at the bottom of the screen, also where the first screen is taller */
+  bottom: max(20px, 100% - 100vh + 20px);
+  bottom: max(20px, 100% - 100svh + 20px);
+  padding: 0 16px;
+  color: rgba(247, 246, 242, 0.72);
+  line-height: 44px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.45s var(--ease-in-out), color 0.4s var(--ease-in-out);
+}
+.is-writing .hero__credit { animation: credit 0.6s linear 0.9s both; }
+@keyframes credit { to { opacity: 1; } }
+.hero__credit:hover, .hero__credit:focus-visible { color: var(--ivory); }
+
+html.has-opening .is-opening .hero__night {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+  transition: clip-path 1.5s cubic-bezier(0.76, 0, 0.18, 1);
+}
+html.has-opening .is-opening .hero__shot { opacity: 1; transition: opacity 1.9s cubic-bezier(0.4, 0, 0.3, 1); }
+.is-opening .hero__credit { animation: none; pointer-events: none; }
+
+/* ==========================================================================
+   The parts of the page
+   ========================================================================== */
+
+.part { padding-top: 150px; outline: none; scroll-margin-top: 0; }
+.part--split { display: grid; grid-template-columns: 54fr 46fr; }
+.label { padding: 10px var(--edge) 0; font-weight: 400; line-height: 1.4; }
+.label__index { color: var(--quiet); }
+.part__head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 14px; }
+.part__head .label { padding-top: 0; }
+.more { margin-right: var(--edge); line-height: 44px; background-size: 100% 1px; background-position: 0 72%; }
+@media (hover: hover) { .more:hover { background-size: 0 1px; } }
+
+.about-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+  padding: 0 var(--edge);
+  font-family: var(--font-display);
+  font-size: clamp(27px, 2.4vw, 38px);
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 32px 24px; padding: 10px var(--edge) 0; }
+.facts h3 { margin: 0 0 12px; color: var(--quiet); font-weight: 400; line-height: 1.4; }
+.facts__lines { font-family: var(--font-display); font-size: 24px; line-height: 1.15; }
+.facts__lines span { display: block; }
+.facts__note { margin-top: 6px; color: var(--quiet); font-size: 14px; }
+
+.reach__lead p {
+  max-width: 13em;
+  padding: 28px var(--edge) 0;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 3.7vw, 60px);
+  font-style: italic;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.reach { align-self: end; padding: 0 var(--edge); }
+.reach__entry { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; padding: 12px 0 13px; border-bottom: 1px solid var(--line); }
+.reach dt, .reach__note { color: var(--quiet); }
+.reach dd a { font-family: var(--font-display); font-size: clamp(18px, 1.9vw, 27px); line-height: 1.2; overflow-wrap: anywhere; transition: color 0.4s var(--ease-in-out); }
+.reach__note { padding-top: 14px; }
+
+/* ==========================================================================
+   Projects: the pen line, the subject standing on it, the light
+   ========================================================================== */
+
+/* Sizes are in shares of the stage (cqw, cqh), so a scene keeps its
+   composition at any size. For each scene: the photo (--x from the left,
+   --w, --h), the title (--tx, --ty, --ts its size) and the colour the
+   title takes on the photo (--tc). */
+.scenes__stage, .scene.is-tall { position: relative; overflow: hidden; container-type: size; }
+.scenes__stage { height: min(56vw, 900px); --shift: 0px; --pen: 0%; }
+.scene.is-wide { display: contents; }
+
+.scene--1.is-wide { --h: 100cqh; --w: 150.04cqh; --x: calc(100cqw - 150.04cqh); --tx: calc(100cqw - 173cqh); --ty: 15cqh; --ts: 42cqh; --tc: #fff; }
+.scene--2.is-wide { --h: 100cqh; --w: 80cqh; --x: 46cqw; --tx: calc(46cqw - 72cqh); --ty: 19.7cqh; --ts: 46.4cqh; --tc: var(--ink); }
+.scene--3.is-wide { --h: 84cqh; --w: 149.2cqh; --x: 0px; --tx: 9cqh; --ty: 7cqh; --ts: 32cqh; --tc: var(--ink); }
+
+.scene.is-tall { --x: 0px; --w: 100cqw; --tx: 6cqw; --tc: var(--ink); }
+.scene--1.is-tall { height: 133.2vw; --h: 133.2cqw; --ty: 33cqw; --ts: 32cqw; --tc: #fff; }
+.scene--2.is-tall { height: 125vw; --h: 125cqw; --ty: 41cqw; --ts: 30cqw; }
+.scene--3.is-tall { height: 160vw; --h: 133.4cqw; --ty: 5cqw; --ts: 30cqw; }
+
+.scene__title {
+  position: absolute;
+  z-index: 1;
+  left: var(--tx); top: var(--ty);
+  padding: 0.06em 0.08em 0.1em 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--ts);
+  letter-spacing: -0.035em;
+  line-height: 0.86;
+  white-space: nowrap;
+  transform: translateX(var(--shift, 0px));
+}
+.scene__title > span { display: block; transform: translateY(112%); transition: transform 0.4s cubic-bezier(0.6, 0, 0.9, 0.5); }
+.scene__title > span > span { display: block; }
+.scene__title > span > span + span { margin-top: -0.06em; }
+.scene.is-on .scene__title > span { transform: none; transition: transform 1.15s var(--ease-glide) 0.38s; }
+
+.scene__photo, .scene__cut { position: absolute; left: var(--x); bottom: 0; width: var(--w); height: var(--h); }
+.scene__photo { overflow: hidden; }
+.scene__photo img, .scene__cut img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+/* the title again, over the photo, in the same place on the page */
+.scene__photo .scene__title { left: calc(var(--tx) - var(--x)); top: calc(var(--ty) - 100cqh + var(--h)); }
+.scene__light { position: absolute; z-index: 3; inset: 0; visibility: hidden; color: var(--tc); }
+.scene__cut {
+  z-index: 4;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  opacity: 0;
+  transition: opacity 0.28s;
+}
+.scene.is-on .scene__cut { opacity: 1; transition: opacity 0.75s 0.42s; }
+
+.pen-line { position: absolute; z-index: 5; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pen-line path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.scenes__stage:not(.is-drawn) .pen-line { clip-path: inset(0 calc(100% - var(--pen)) 0 0); }
+.scenes__hit { position: absolute; z-index: 6; inset: 0; }
+
+.scenes__nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 12px var(--edge) 0; }
+.scenes__nav a { display: flex; gap: 16px; min-height: 44px; color: var(--off); transition: color 0.35s; }
+.scenes__nav a:nth-child(2) { justify-self: center; }
+.scenes__nav a:last-child { justify-self: end; }
+.scenes__nav a.is-lit { color: var(--ink); }
+.scenes__nav span:first-child { white-space: nowrap; }
+.scenes__nav span + span, .scenes-tall__caption span + span { color: var(--quiet); }
+
+.scenes-tall { display: none; }
+.scenes-tall__item { display: block; }
+.scenes-tall__item + .scenes-tall__item { margin-top: 72px; }
+.scenes-tall__caption { display: flex; justify-content: space-between; gap: 24px; padding: 12px var(--edge) 0; }
+.scenes-tall__caption span:first-child { white-space: nowrap; }
+.scenes-tall__caption span + span { text-align: right; }
+.scenes-tall .pen-line path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+
+/* ==========================================================================
+   Overview: every photo in one row
+   ========================================================================== */
+
+.strip { display: block; width: 100%; height: 31vw; max-height: 560px; cursor: pointer; touch-action: pan-y; }
+.strip__caption { display: flex; justify-content: space-between; gap: 24px; padding: 12px var(--edge) 0; }
+.strip__caption span + span { color: var(--quiet); white-space: nowrap; }
+.strip__caption .strip__number { color: var(--ink); }
+/* each word as wide as its photos are in the row above */
+.strip__words { display: grid; grid-template-columns: var(--shares); padding: 26px var(--edge) 0; }
+.strip__word { display: flex; align-items: baseline; gap: 8px; min-height: 44px; color: var(--off); text-align: left; transition: color 0.35s; }
+.strip__word span:first-child {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 5.4vw, 88px);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-decoration: underline transparent 1px;
+  text-underline-offset: 0.12em;
+  transition: text-decoration-color 0.35s;
+}
+.strip__word .mono { color: var(--quiet); }
+.strip__word.is-lit, .strip__word[aria-pressed="true"] { color: var(--ink); }
+.strip__word[aria-pressed="true"] span:first-child { text-decoration-color: currentColor; }
+@media (hover: hover) { .strip__word:hover { color: var(--ink); } }
+
+/* ==========================================================================
+   Smaller screens
+   ========================================================================== */
+
+@media (max-width: 1000px) {
+  .scenes__nav a { flex-direction: column; gap: 2px; }
+}
+
+/* Phones: the portrait above, the page below, the signature on two lines
+   across the edge between them */
+@media (max-width: 700px) {
+  body[data-page="home"] { --split: 60%; }
+  .hero { min-height: 640px; }
+  .hero__night,
+  html.has-opening .is-opening .hero__night { clip-path: inset(0 0 calc(100% - var(--split)) 0); }
+  html.has-opening .hero__night { clip-path: inset(0); }
+  .hero__shot { width: 100%; height: var(--split); }
+  .hero__shot img { transform: scale(1.28); transform-origin: 50% 40%; }
+  .sign { width: calc(var(--units) * 0.02524%); }
+  .sign--first { top: auto; bottom: calc(100% - var(--split) + 10px); left: 20px; right: auto; }
+  .sign--last { top: calc(var(--split) + 4px); left: auto; right: 22px; }
+  .hero__side { left: 0; gap: 14px; }
+  .hero__intro { font-size: 25px; }
+  .hero__links a { font-size: clamp(25px, 7.4vw, 30px); }
+
+  .part { padding-top: 72px; }
+  .part--split { grid-template-columns: minmax(0, 1fr); row-gap: 32px; }
+  .label { padding-top: 0; }
+  .about-text { font-size: 27px; }
+  .facts { padding-top: 0; }
+  .reach dd a { font-size: 21px; }
+
+  .scenes { display: none; }
+  .scenes-tall { display: block; }
+
+  .strip { height: 186vw; max-height: none; }
+  .strip__caption { min-height: 43px; }
+  .strip__words { grid-template-columns: 1fr 1fr; gap: 10px 20px; padding-top: 22px; }
+  .strip__word span:first-child { font-size: 44px; }
+}
+
+/* the smallest phones: everything on the first screen on fewer lines */
+@media (max-width: 359px) {
+  .hero__side { gap: 10px; padding-bottom: 12px; }
+  .hero__intro { font-size: 21px; }
+  .hero__links { gap: 0 8px; }
+  .hero__links a { gap: 5px; font-size: 22px; }
+}
+
+/* phones held sideways: wide but very short */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero { min-height: 300px; }
+  .hero__side { gap: 10px; padding-bottom: 8px; }
+  .hero__intro { max-width: none; font-size: 20px; }
+  .hero__links { padding-top: 2px; }
+  .hero__links a { font-size: 20px; }
+  .sign { top: 26%; }
+  .part { padding-top: 88px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene__title > span, .scene__cut { transition: none; }
+}

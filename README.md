@@ -10,11 +10,12 @@ A minimal, editorial portfolio for photographers. Plain HTML, CSS and JavaScript
 
 ### Home
 
-Entering the site, an opening in a single shot: the screen is dark, a light finds the first photo of the selection, seen from close, and the name comes into focus over it; then the camera draws back and the dark closes in around the photo until it is its frame on the page, while the name, which never moves, turns from white to ink along its edge. It lasts about five seconds; a click, a tap, a key or a scroll starts the way back at once. It doesn't play when coming back from another page of the site, nor for visitors who prefer reduced motion.
+Entering the site, a black screen on which the signature writes itself, stroke by stroke, as a pen would; then the dark draws back to the left (on phones upwards) and becomes the portrait. The signature never moves: half of it stays white on the photo, half turns to ink on the page. It lasts about six seconds; a click, a tap, a key or a scroll hurries the pen. It doesn't play when coming back from another page of the site, nor for visitors who prefer reduced motion.
 
-Then a selection of photos, one at a time, always whole: each keeps its own proportions, centred in the room above the name. Under the photo, the place it shows, a hairline that fills while it is shown and the count; then the name set as large as the width allows, the surname in italics. A click or tap on the left third goes back, anywhere else forward (also with a swipe or the arrow keys); with a mouse the pointer reads Prev or Next. On wide screens two small grids of photos sit either side of it, one level with the bottom of the room on the left and one with its top on the right; every so often one of their photos gives way to another, uncovered from the bottom up. The top bar shows the city and date and whether new work is welcome.
+The home page says who the photographer is and leads to the rest: a line of introduction whose words open the categories, the bio, the projects, every photo, studies and contacts.
 
-Below this first screen the page goes on: the projects as an index, titles set large (with a mouse, a wide photo of the one under the pointer follows it, uncovered from the bottom up over the one before, and the other titles fade back), then a few photos from the archive at different sizes and heights, each drifting at its own pace as the page scrolls and opening full screen, a link to every photo, and a closing line from the bio whose words light up as it rises, with the contacts.
+- **Projects.** A line of the pen crosses the page and becomes the outline of a photo against its sky. The subject stands on the paper, the title set large behind it; then the light comes in from the pointer and brings the whole photo. Moving on to another project, the same line changes into the new outline. On phones the projects follow one another: the line is drawn as the page scrolls, and the light comes in when the photo reaches the middle of the screen.
+- **Overview.** All the photos in one row, each squeezed to a line of its own light. The one under the pointer (on phones, in the middle of the screen) opens and comes into focus, and its category lights up; a click opens it full screen. Choosing a category gathers its photos.
 
 ![Home page](docs/screenshots/desktop-home.jpg)
 ![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
@@ -49,12 +50,12 @@ A sticky portrait with the name revealed line by line, the bio lighting up word 
 
 ### Mobile
 
-Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: the small changing photos of the home become a strip under the caption; Prev and Next show where the finger taps or swipes; in the projects index each line has its own photo, unrolled from the bottom as the line comes in, and the line crossing the middle of the screen takes the hover look: its photo turns from black and white to colour and a line is drawn under it; the words that change on hover (Info → Contact) change under the finger, and the home links once by themselves; titles lean towards the finger.
+Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the projects and the row of photos move with the scroll; the words that change on hover change under the finger; titles lean towards the finger.
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
-- **Home**: the same photo, whole, above the name on two lines (the surname on the right), with Overview, Projects and Info underneath; below, the projects, the photos from the archive and the contacts.
-- **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects, Info) with the contacts.
+- **Home**: the portrait above and the page below, the signature on two lines across the edge between them; then the same parts, one under the other.
+- **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects, Contact) with the contacts.
 - **Overview**: a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole; covers turn to colour as they cross the middle of the screen. Project pages keep portrait pairs side by side and end with a compact version of the next project.
 - **Viewer**: swipe sideways to move between photos, pull a photo up or down to close it.
@@ -63,14 +64,14 @@ Phones and wide screens share one design; phones swap the links in the top bar f
 
 ## Features
 
-- **Four sections**: Home, Overview (every photo, filtered by category), Projects (index and project pages) and Info.
+- **Three sections**: Home (who the photographer is, with the contacts), Overview (every photo, filtered by category) and Projects (index and project pages). An Info page with the full story is there too, not linked from the menu.
 - **Everything in one file**: names, texts, categories, projects and contacts live in `js/data.js`.
 - **Full-screen viewer** on grids and project pages: the photo grows out of its thumbnail and returns there on closing; keyboard (← → Esc) and swipe support.
 - **Top bar on every page**: the name, the city and date, and the links (Menu on phones). It is see-through at the top of the page and white over an opening photo, turns into a solid bar once the page scrolls under it (so text never shows through), and hides while scrolling down, back as soon as the page scrolls up.
 - **Three typefaces**: a serif for titles and reading text, in roman with italics for accents; a quiet sans; a mono for captions and numbers. A script face is kept for the signature on the info page.
 - **Icon**: the initials AS, signature style, ivory and ink, as the browser tab icon and the home screen icon on phones (`favicon.ico` and `icons/`). It doesn't appear on the pages themselves.
 - **Photos kept on the page**: no browser menu over a photo (right click, or a long press on a phone), no dragging one out, no saving the page with them. This stops the usual ways of saving an image; screenshots and the browser's developer tools can't be blocked from a web page, and the photo files themselves are public.
-- **Motion**: smooth scrolling with a mouse or trackpad (the page glides to where the wheel sends it; touch screens keep their own scrolling), slow page transitions (view transitions where supported, a fade elsewhere) that give way the moment the page is scrolled, content rising softly into view (a photo only once it has loaded, so no empty frame ever moves), letter-by-letter titles, a hairline showing how far through a project you are, photos drifting at their own pace on the home page and in the phone column. Photos are never stretched: if a file's proportions differ from the `w` and `h` given in `data.js`, the file wins and the grid lays itself out again. Apart from the opening of the home page and the info portrait, which settles from a slight zoom as the page scrolls, effects never zoom or crop them. Everything is switched off for visitors who prefer reduced motion.
+- **Motion**: smooth scrolling with a mouse or trackpad (the page glides to where the wheel sends it; touch screens keep their own scrolling), slow page transitions (view transitions where supported, a fade elsewhere) that give way the moment the page is scrolled, content rising softly into view (a photo only once it has loaded, so no empty frame ever moves), letter-by-letter titles, a hairline showing how far through a project you are, photos drifting at their own pace in the phone column. Photos are never stretched: if a file's proportions differ from the `w` and `h` given in `data.js`, the file wins and the grid lays itself out again. Apart from the home page, where the projects show for a moment without their sky, and the info portrait, which settles from a slight zoom as the page scrolls, effects never zoom or crop them. Everything is switched off for visitors who prefer reduced motion.
 - **Fast photos**: grids, covers and the home load lighter WebP copies sized for the screen (made by `scripts/resize.sh`), starting well before they scroll into view; the originals are kept for the full-screen viewer, which opens at once from the copy already on the page.
 - **Responsive** from small phones to large screens, including phones held sideways; what a mouse shows on hover, touch screens show under the finger or as the page scrolls.
 - **No dependencies**: Google Fonts and nothing else. Works on any static host. Making the lighter photo copies needs `cwebp` (see below).
@@ -107,15 +108,14 @@ Open **`js/data.js`** and change:
 
 | Field | What it is |
 |---|---|
-| `name`, `nameLines` | Your name, and how it is broken across lines on the home page (the first line in roman, the second in italics) |
+| `name` | Your name. The signature on the home page is drawn from `js/signature.js` (see below) |
 | `role`, `email`, `phone`, `instagram` (`handle` and `url`) | Shown in the top bar, the menu and the info page |
 | `base` | City, country and time zone: the top bar shows the city with today's date, the info page its local time. Place names stay in their original form |
 | `credit` | The small line at the bottom of every page |
 | `categories` | The categories of the overview filter (`slug` is used in the URL) |
-| `home.opening` | The opening that plays when the home page is entered, on the first of `home.slides`: `focus` is the point of the photo it starts from, close up. It works best with a photo that is dark at the edges. Leave `opening` out to start directly from the slides |
-| `home.slides` | The photos (with their place and an optional `focus`) shown one after another in the frame of the home page |
-| `home.selection` | The photos from the archive (paths inside `images/`) set below the projects on the home page; six read best |
-| `home.statement` | The closing line of the home page |
+| `home.intro` | The line of introduction on the first screen; `[word](category)` links a word to a category, here and in the bio |
+| `home.projects` | The projects shown on the home page, each with a photo for wide screens (`wide`) and one for phones (`tall`), both with a clear sky at the top (see below) |
+| `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |
 | `projects` | Your projects (see below) |
@@ -155,6 +155,16 @@ The first photo is the full-screen opening of the project page; `cover` picks th
 
 **After adding photos**, make their lighter copies: `./scripts/resize.sh` (macOS; needs `cwebp`: `brew install webp`). It writes a WebP 640 and one 1280 pixels wide for every photo into `640/` and `1280/` next to it, converting only new or changed photos. For this, give `w` and `h` as the photo's size in pixels; a photo without copies still shows, from the original.
 
+**The home page** draws from data prepared from the photos: the outlines of the projects and the row of every photo. After adding photos, or changing `home.projects`, prepare it again:
+
+```bash
+python3 scripts/home.py
+```
+
+It needs node and, for Python, `numpy`, `scipy`, `Pillow` and `scikit-image`; it writes `js/home-data.js` and `images/home/`. How each project is composed (where the photo and its title stand) is in `css/home.css`, under `.scene--1`, `.scene--2` and `.scene--3`.
+
+**The signature** is in `js/signature.js`: the shape of each letter and the strokes of the pen that writes it, from the typeface [Mrs Saint Delafield](https://fonts.google.com/specimen/Mrs+Saint+Delafield) (SIL Open Font License). Another name needs its own letters there.
+
 **Sequencing:** the order in `data.js` is the order on the site, so it is worth choosing rather than leaving alphabetical. The current content follows a few editorial rules:
 
 - **Project pages** open on a strong landscape that survives a full-screen crop and close on a quiet image. Full-width photos and pairs alternate to give the scroll a rhythm; pairs join photos of the same tone (black and white with black and white) and similar light, or set a black-and-white frame next to its colour version where the story turns from one to the other.
@@ -172,7 +182,7 @@ The first photo is the full-screen opening of the project page; `cover` picks th
 
 **Keeping the photos out of the repository.** `images/` is ignored by git, so the photos never enter the history of the code. The workflow fetches them from a second, private repository when it publishes:
 
-1. Create a private repository and push to it the contents of `images/`: the project folders, `archive/` and `info/`, with their `640/` and `1280/` copies (not `drive/`).
+1. Create a private repository and push to it the contents of `images/`: the project folders, `archive/` and `info/`, with their `640/` and `1280/` copies, and `home/` (not `drive/`).
 2. Create a fine-grained personal access token with read-only access to that repository's *Contents*, and add it to this repository as the secret `PHOTOS_TOKEN` (**Settings → Secrets and variables → Actions**).
 3. In the same place, add the variable `PHOTOS_REPOSITORY` with the private repository's name, as `owner/name`.
 
@@ -188,20 +198,26 @@ photography-portfolio/
 ├── work.html             Category grids (work.html?c=<category>), all photos without ?c=
 ├── projects.html         Projects index
 ├── project.html          Single project (project.html?p=<project-slug>)
-├── info.html             Bio, contacts, studies and places
+├── info.html             Bio, contacts, studies and places (not in the menu)
 ├── favicon.ico           Tab icon (AS, signature style)
 ├── icons/                The same icon as PNG, and for the home screen of phones
 ├── css/
-│   └── style.css         All styles; design tokens at the top
+│   ├── style.css         Styles of every page; design tokens at the top
+│   └── home.css          Styles of the home page
 ├── js/
 │   ├── data.js           All content: edit this file
-│   └── main.js           Renders the pages and handles the interactions
+│   ├── main.js           Renders the pages and handles the interactions
+│   ├── home.js           The home page
+│   ├── signature.js      The signature, as strokes of a pen
+│   └── home-data.js      Made by scripts/home.py
 ├── scripts/
 │   ├── resize.sh         Makes the lighter WebP copies of the photos
+│   ├── home.py           Prepares the outlines and the row of photos of the home page
 │   └── serve.py          Local server for working on the site
 ├── images/               Not in the repository (see Publish)
 │   ├── <project-slug>/   One folder per project: 01.jpg, 02.jpg, … (and 640/, 1280/ copies)
 │   ├── archive/          Single photos shown in the category grids
+│   ├── home/             Made by scripts/home.py
 │   └── info/
 │       └── portrait.jpg  Portrait on the info page
 ├── .github/workflows/

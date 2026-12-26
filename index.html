@@ -7,7 +7,7 @@
   <title>Home</title>
   <script>
     // The opening plays when the site is entered or reloaded here, not when
-    // coming back from another page of it. Decided before the first paint,
+    // coming back from another page of it or going to its contacts. Decided before the first paint,
     // so the screen is dark from the start.
     (function () {
       try {
@@ -15,11 +15,12 @@
         var here = location.origin + location.pathname.replace(/[^/]*$/, "");
         var inside = document.referrer.indexOf(here) === 0;
         if (
+          !location.hash &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches &&
           (entry.type === "reload" || (entry.type === "navigate" && !inside))
         ) {
           document.documentElement.className = "has-opening";
-          document.querySelector('meta[name="theme-color"]').content = "#000000";
+          document.querySelector('meta[name="theme-color"]').content = "#050505";
         }
       } catch (e) {}
     })();
@@ -32,11 +33,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400..600&family=Instrument+Serif:ital@0;1&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=c14beffe">
+  <link rel="stylesheet" href="css/style.css?v=e8c056d0">
+  <link rel="stylesheet" href="css/home.css?v=e8c056d0">
 </head>
 <body data-page="home">
   <main id="app"></main>
-  <script src="js/data.js?v=c14beffe"></script>
-  <script src="js/main.js?v=c14beffe"></script>
+  <script src="js/data.js?v=e8c056d0"></script>
+  <script src="js/signature.js?v=e8c056d0"></script>
+  <script src="js/home-data.js?v=e8c056d0"></script>
+  <script src="js/home.js?v=e8c056d0"></script>
+  <script src="js/main.js?v=e8c056d0"></script>
 </body>
 </html>

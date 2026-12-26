@@ -1,9 +1,9 @@
 /*
  * Renders every page from the content in js/data.js (window.SITE) and runs
- * everything that moves: page transitions, smooth scrolling, the home
- * slideshow, the overview filter and grid, the full-screen viewer and the
- * scroll effects. Plain JavaScript, no dependencies: <body data-page> says
- * which page to render (see "boot" at the end).
+ * everything that moves: page transitions, smooth scrolling, the overview
+ * filter and grid, the full-screen viewer and the scroll effects. The home
+ * page is in js/home.js. Plain JavaScript, no dependencies: <body data-page>
+ * says which page to render (see "boot" at the end).
  */
 (function () {
   "use strict";
@@ -47,7 +47,7 @@
     return node;
   }
 
-  // Text that slides to a second label on hover (Info -> Contact); on touch
+  // Text that slides to a second label on hover (name -> Homepage); on touch
   // screens under the finger (see the end of this file).
   function swap(label, hoverLabel) {
     return el("span", { class: "swap" }, [
@@ -369,19 +369,6 @@
     );
     if (widest > room)
       heading.style.fontSize = Math.floor((size * room) / widest) + "px";
-  }
-
-  // Sizes an element's text so its laid-out width (the widest line, for text
-  // on several lines) fills `room` pixels. Without `max` it only ever
-  // shrinks from its CSS size; with it, it may also grow, up to `max` pixels.
-  function fitWidth(node, room, max) {
-    node.style.fontSize = "";
-    var size = parseFloat(window.getComputedStyle(node).fontSize);
-    var width = node.scrollWidth;
-    if (!size || !(room > 0) || !width) return;
-    var fitted = ((size * room) / width) * 0.99;
-    if (max) node.style.fontSize = Math.floor(Math.min(fitted, max)) + "px";
-    else if (width > room) node.style.fontSize = Math.floor(fitted) + "px";
   }
 
   // Arrow icon, drawn so it never turns into an emoji. `round` sets it in a
@@ -753,11 +740,6 @@
         },
         [swap(site.name, "Homepage")],
       ),
-      options && options.note
-        ? el("p", { class: "topbar__note" }, [
-            el("span", { class: "status", text: options.note }),
-          ])
-        : null,
     ]);
     document.body.insertBefore(bar, app);
 
@@ -829,9 +811,10 @@
     ]);
   }
 
-  // Main navigation: Home, Overview, Projects, Info. Wide screens: links on
-  // the right of the top bar. Phones: Menu in the top bar unrolls a
-  // full-screen, numbered index with the contacts.
+  // Main navigation: Home, Overview, Projects and Contact, which is the end
+  // of the home page. Wide screens: links on the right of the top bar.
+  // Phones: Menu in the top bar unrolls a full-screen, numbered index with
+  // the contacts. Returns close(), to put the index away.
   function navigation(current) {
     var items = [
       { href: "index.html", label: "Home", key: "home" },
@@ -847,7 +830,7 @@
         key: "projects",
         count: site.projects.length,
       },
-      { href: "info.html", label: "Info", key: "info" },
+      { href: "index.html#contact", label: "Contact", key: "contact" },
     ];
 
     var links = items.map(function (item, i) {
@@ -962,59 +945,9 @@
     // The credit closes every page.
     var line = credit();
     if (line) app.appendChild(line);
-  }
-
-  // A small box that follows the pointer with a soft lag, leaning a little
-  // into the movement. show(e) brings it in where the pointer is.
-  function follower(box, lean) {
-    var x = 0,
-      y = 0,
-      tx = 0,
-      ty = 0,
-      last = 0;
-    var running = false,
-      active = false;
-    function frame(now) {
-      var dt = last ? Math.min(now - last, 64) : 16;
-      last = now;
-      var k = 1 - Math.exp(-dt / 110);
-      x += (tx - x) * k;
-      y += (ty - y) * k;
-      var tilt = Math.max(Math.min((tx - x) * lean, 7), -7);
-      box.style.transform =
-        "translate(" +
-        x.toFixed(1) +
-        "px, " +
-        y.toFixed(1) +
-        "px) rotate(" +
-        tilt.toFixed(2) +
-        "deg)";
-      if (active || Math.abs(tx - x) > 0.3 || Math.abs(ty - y) > 0.3)
-        requestAnimationFrame(frame);
-      else running = false;
-    }
-    function move(e) {
-      tx = e.clientX;
-      ty = e.clientY;
-      if (running) return;
-      running = true;
-      last = 0;
-      requestAnimationFrame(frame);
-    }
     return {
-      move: move,
-      show: function (e) {
-        if (!active && !box.classList.contains("is-shown")) {
-          x = tx = e.clientX;
-          y = ty = e.clientY;
-        }
-        active = true;
-        box.classList.add("is-shown");
-        move(e);
-      },
-      hide: function () {
-        active = false;
-        box.classList.remove("is-shown");
+      close: function () {
+        toggle(false);
       },
     };
   }
@@ -1477,1017 +1410,28 @@
 
   /* ---------- home ---------- */
 
-  // One photo at a time, whole, centred in the room above the name, with
-  // the place it shows. A hairline fills while each photo is shown; a click
-  // or tap on the left third goes back, anywhere else forward, and so do a
-  // swipe and the arrow keys. With a mouse the pointer reads Prev or Next.
-  // Photos load one at a time, the next one while the current is shown.
-  // With `hold` the first photo stays until begin() is called (the opening
-  // covers it meanwhile).
-  function slideshow(hold) {
-    var slides = (site.home && site.home.slides) || [];
-    if (!slides.length) return null;
-    var DURATION = 4800;
-    var autoplay = motion && slides.length > 1;
-    var frame = el("div", { class: "home__frame" });
-    var stage = el("figure", { class: "home__stage" }, [frame]);
-    var place = el("span");
-    var count = el("span", { class: "home__count" });
-    var fill = el("span");
-    var progress = el(
-      "span",
-      {
-        class: "home__progress" + (autoplay ? "" : " is-still"),
-        "aria-hidden": "true",
-      },
-      [fill],
-    );
-    progress.style.setProperty("--slide", DURATION + "ms");
-    var caption = el(
-      "p",
-      { class: "home__caption mono", "aria-live": "polite" },
-      [place, progress, count],
-    );
-    var imgs = slides.map(function (slide) {
-      return el("img", {
-        alt: slide.caption || "",
-        "data-src": "images/" + slide.src,
-        decoding: "async",
-      });
-    });
-    imgs.forEach(function (img) {
-      frame.appendChild(img);
-    });
-    var current = -1;
-    var wanted = -1;
-    var timer = null;
-
-    // Each photo loads in the size the room needs (see copyFor).
-    function fetch(img) {
-      if (!img.getAttribute("src")) {
-        var image = photoAt(img.dataset.src);
-        var r = image && image.w && image.h ? image.w / image.h : 1;
-        var room = Math.min(
-          stage.clientWidth || window.innerWidth,
-          (stage.clientHeight || window.innerHeight) * r,
-        );
-        img.src = copyFor(img.dataset.src, image, room);
-      }
-      return img.decode
-        ? img.decode().catch(function () {})
-        : Promise.resolve();
-    }
-
-    function show(i) {
-      i = (i + slides.length) % slides.length;
-      wanted = i;
-      clearTimeout(timer);
-      fetch(imgs[i]).then(function () {
-        if (wanted !== i) return; // a later tap won
-        if (current > -1 && current !== i)
-          imgs[current].classList.remove("is-current");
-        imgs[i].classList.add("is-current");
-        current = i;
-        place.textContent = slides[i].caption || "";
-        count.textContent = pad(i + 1) + " / " + pad(slides.length);
-        run();
-        fetch(imgs[(i + 1) % slides.length]);
-      });
-    }
-    function run() {
-      if (!autoplay || hold) return;
-      clearTimeout(timer);
-      progress.classList.remove("is-running");
-      void progress.offsetWidth; // restarts the fill
-      progress.classList.add("is-running");
-      timer = setTimeout(next, DURATION);
-    }
-    function next() {
-      if (document.hidden) {
-        timer = setTimeout(next, 600);
-        return;
-      }
-      show(current + 1);
-    }
-    show(0);
-
-    function back(x) {
-      var r = stage.getBoundingClientRect();
-      return x - r.left < r.width / 3;
-    }
-    var swiped = false;
-    var startX = null;
-    var startY = null;
-    stage.addEventListener(
-      "touchstart",
-      function (e) {
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-      },
-      { passive: true },
-    );
-    stage.addEventListener("touchend", function (e) {
-      if (startX === null) return;
-      var dx = e.changedTouches[0].clientX - startX;
-      var dy = e.changedTouches[0].clientY - startY;
-      startX = null;
-      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-      swiped = true;
-      setTimeout(function () {
-        swiped = false;
-      }, 400);
-      flash(e.changedTouches[0].clientX, e.changedTouches[0].clientY, dx < 0);
-      show(current + (dx < 0 ? 1 : -1));
-    });
-    stage.addEventListener("click", function (e) {
-      if (swiped) return;
-      var forward = !back(e.clientX);
-      if (!canHover) flash(e.clientX, e.clientY, forward);
-      show(current + (forward ? 1 : -1));
-    });
-    document.addEventListener("keydown", function (e) {
-      if (root.classList.contains("menu-open")) return;
-      if (e.key === "ArrowLeft") show(current - 1);
-      else if (e.key === "ArrowRight") show(current + 1);
-    });
-
-    // With a mouse the label follows the pointer; on a touch screen it shows
-    // for a moment where the finger tapped or let go.
-    var label = el("span", {
-      class: "home__cursor mono",
-      "aria-hidden": "true",
-    });
-    stage.appendChild(label);
-    var hide = null;
-    function moveLabel(x, y) {
-      var r = stage.getBoundingClientRect();
-      label.style.transform =
-        "translate(" +
-        (x - r.left).toFixed(0) +
-        "px, " +
-        (y - r.top).toFixed(0) +
-        "px)";
-    }
-    function flash(x, y, forward) {
-      label.textContent = forward ? "Next" : "Prev";
-      label.classList.add("is-touch");
-      moveLabel(x, y);
-      label.classList.add("is-visible");
-      clearTimeout(hide);
-      hide = setTimeout(function () {
-        label.classList.remove("is-visible");
-      }, 650);
-    }
-    if (canHover) {
-      stage.classList.add("has-cursor");
-      stage.addEventListener("mousemove", function (e) {
-        label.textContent = back(e.clientX) ? "Prev" : "Next";
-        moveLabel(e.clientX, e.clientY);
-        label.classList.add("is-visible");
-      });
-      stage.addEventListener("mouseleave", function () {
-        label.classList.remove("is-visible");
-      });
-    }
-    return {
-      stage: stage,
-      caption: caption,
-      first: imgs[0],
-      begin: function () {
-        hold = false;
-        if (current > -1) run();
-      },
-    };
-  }
-
-  // The opening: a single shot. The screen is dark, and the first slide is
-  // in it, seen from close: a light finds it, the camera draws back slowly,
-  // and the dark closes in around it until it is the photo in its place on
-  // the page, with the page around it. The name lies over all of it, white
-  // on the dark and ink outside, and never moves.
-  //
-  // `show` is the slideshow and `name` the heading of the page; arrive() is
-  // called when the rest of the page can show. A click, a tap, a key or a
-  // scroll starts the way back at once.
-  function opening(show, name, arrive) {
-    var GO = 2300; // when the camera starts to draw back for good
-    var BACK = 2300; // how long that takes
-    var LIGHT = 2900; // the light, from the first glow to all of the photo
-    var slide = site.home.slides[0];
-    var url = "images/" + slide.src;
-    var image = photoAt(url);
-    var shape = ratio(image);
-    var at = (site.home.opening.focus || "50% 50%").split(" ").map(function (v) {
-      return parseFloat(v) / 100;
-    });
-    var W = 0, H = 0;
-    var from = null, to = null; // the photo, close up and in its place
-    var over = false;
-
-    function clamp(x) { return Math.min(Math.max(x, 0), 1); }
-    function smooth(x) { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); }
-    function mix(a, b, x) { return a + (b - a) * x; }
-
-    var photo = el("img", { alt: "", fetchpriority: "high" });
-    var edge = el("span", { class: "film__edge" });
-    var frame = el("div", { class: "film__photo" }, [photo, edge]);
-    var dark = el("canvas", { class: "film__dark" });
-    var title = name.cloneNode(true);
-    title.setAttribute("aria-hidden", "true");
-    title.removeAttribute("aria-label");
-    title.classList.add("film__name");
-    var skip = el("button", { type: "button", class: "film__skip mono", text: "Skip" });
-    var box = el("div", { class: "film" }, [frame, dark, title, skip]);
-
-    // The dark around the light: black with a soft hole in the middle, drawn
-    // once and then only moved and enlarged.
-    var HOLE = 0.24; // of half its side
-    function paint() {
-      var tone = night();
-      box.style.setProperty("--night", "rgb(" + tone + ")");
-      dark.width = dark.height = 512;
-      var ink = dark.getContext("2d");
-      var glow = ink.createRadialGradient(256, 256, 0, 256, 256, 256 * HOLE);
-      for (var i = 0; i <= 12; i++)
-        glow.addColorStop(i / 12, "rgba(" + tone + "," + smooth(i / 12).toFixed(3) + ")");
-      ink.fillStyle = glow;
-      ink.fillRect(0, 0, 512, 512);
-    }
-    // It has the tone of the photo's own dark, so that no border shows
-    // between the two: the darker part of the photo's edges, if it is dark.
-    function night() {
-      try {
-        var N = 32;
-        var c = document.createElement("canvas");
-        c.width = c.height = N;
-        var g = c.getContext("2d");
-        g.drawImage(photo, 0, 0, N, N);
-        var px = g.getImageData(0, 0, N, N).data;
-        var around = [];
-        for (var i = 0; i < N * N; i++) {
-          var x = i % N, y = Math.floor(i / N);
-          if (x && y && x < N - 1 && y < N - 1) continue;
-          around.push([px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]);
-        }
-        around.sort(function (a, b) { return a[0] + a[1] + a[2] - b[0] - b[1] - b[2]; });
-        var tone = around[Math.floor(around.length / 3)];
-        if (Math.max.apply(null, tone) <= 24) return tone.join(",");
-      } catch (e) {} // opened from a file: the photo can't be read
-      return "0,0,0";
-    }
-
-    function measure() {
-      // without the room kept for the scrollbar, where there is one
-      W = root.clientWidth;
-      H = window.innerHeight;
-      var upright = H > W;
-      var w = upright ? Math.min(W * 1.62, H * 1.2 * shape) : H * 1.62 * shape;
-      from = {
-        w: w,
-        x: W / 2 + (0.5 - at[0]) * w,
-        y: H * (upright ? 0.4 : 0.45) + (0.5 - at[1]) * (w / shape),
-      };
-      to = place();
-      frame.style.width = from.w + "px";
-      frame.style.height = from.w / shape + "px";
-      // reaches past the corners of the screen wherever the light is
-      dark.side = Math.max(W, H) * 2.4;
-      dark.style.width = dark.style.height = dark.side + "px";
-      cover();
-    }
-    // where the slide is on the page
-    function place() {
-      var r = show.first.getBoundingClientRect();
-      if (r.width) return { w: r.width, x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      // not loaded yet: as large as its room allows, in the middle
-      r = show.stage.getBoundingClientRect();
-      return {
-        w: Math.min(r.width, r.height * shape),
-        x: r.left + r.width / 2,
-        y: r.top + r.height / 2,
-      };
-    }
-    // the name in white, exactly over the one of the page
-    function cover() {
-      var n = name.getBoundingClientRect();
-      Object.assign(title.style, {
-        left: n.left + "px", top: n.top + "px", width: n.width + "px",
-        fontSize: name.style.fontSize,
-      });
-    }
-
-    /* the shot */
-    var start = 0;
-    var go = Infinity; // when the way back starts, in ms from the start
-    var arrived = false;
-    function step(time) {
-      if (over) return;
-      start = start || time;
-      var ms = time - start;
-      if (ms >= GO && go === Infinity) back(GO);
-      // The page can still move under it, when the fonts come late: the
-      // shot follows it, and ends only once it is there.
-      var there = false;
-      if (go !== Infinity) {
-        var now = place();
-        there = ["w", "x", "y"].every(function (k) {
-          var off = now[k] - to[k];
-          to[k] = Math.abs(off) < 0.3 ? now[k] : to[k] + off * 0.16;
-          return to[k] === now[k];
-        });
-        cover();
-      }
-
-      // the camera drifts from the first moment, then draws back
-      var x = clamp((ms - go) / BACK);
-      var drift = 0.13 * (1 - Math.pow(1 - clamp(ms / 5200), 2));
-      var e = mix(drift, 1, smooth(Math.pow(x, 0.85)));
-      var w = Math.exp(mix(Math.log(from.w), Math.log(to.w), e));
-      var u = from.w === to.w ? 1 - e : (w - to.w) / (from.w - to.w);
-      var cx = mix(to.x, from.x, u), cy = mix(to.y, from.y, u);
-      var h = w / shape;
-      frame.style.transform =
-        "translate3d(" + (cx - from.w / 2).toFixed(3) + "px," + (cy - from.w / shape / 2).toFixed(3) + "px,0) scale(" + (w / from.w).toFixed(5) + ")";
-
-      // the light starts on one side of the photo and widens over it
-      var lit = Math.max(smooth(ms / LIGHT), smooth((x * BACK) / 900));
-      frame.style.opacity = Math.max(smooth(ms / 1500), smooth((x * BACK) / 500)).toFixed(3);
-      var lx = cx + mix(0.17, 0, lit) * w, ly = cy + mix(-0.03, 0, lit) * h;
-      dark.style.opacity = (1 - smooth((lit - 0.55) / 0.45)).toFixed(3);
-      dark.style.transform =
-        "translate3d(" + (lx - dark.side / 2).toFixed(1) + "px," + (ly - dark.side / 2).toFixed(1) + "px,0) scale(" + mix(1, 4.5, lit * lit).toFixed(4) + ")";
-
-      // the dark closes in, from the edges of the screen to the photo's
-      if (x > 0) {
-        var k = smooth(Math.pow(clamp(x / 0.74), 0.9));
-        edge.style.opacity = (1 - smooth((k - 0.78) / 0.22)).toFixed(3);
-        box.style.clipPath =
-          "inset(" + [
-            Math.max(cy - h / 2, 0) * k,
-            Math.max(W - cx - w / 2, 0) * k,
-            Math.max(H - cy - h / 2, 0) * k,
-            Math.max(cx - w / 2, 0) * k,
-          ].map(function (v) { return v.toFixed(2) + "px"; }).join(" ") + ")";
-        if (!arrived && x > 0.52) {
-          arrived = true;
-          root.classList.add("is-arriving");
-          arrive();
-        }
-      }
-      // it stays, unseen, until the slide under it has loaded
-      if (x === 1 && there && (show.first.classList.contains("is-current") || ms - go > BACK + 4000)) done();
-      else requestAnimationFrame(step);
-    }
-
-    function back(ms) {
-      go = ms;
-      // the page takes its final width, scrollbar included; it can't scroll
-      // until the shot is over
-      root.classList.add("is-landing");
-      measure();
-      title.classList.add("is-in");
-      skip.classList.remove("is-in");
-    }
-
-    function done() {
-      if (over) return;
-      over = true;
-      kinds.forEach(function (k) { window.removeEventListener(k, hurry, true); });
-      window.removeEventListener("resize", resized);
-      if (!arrived) arrive();
-      box.remove();
-      root.classList.remove("has-opening", "is-landing", "is-arriving");
-      if ("scrollRestoration" in history) history.scrollRestoration = "auto";
-      show.begin();
-    }
-
-    var kinds = ["click", "keydown", "wheel", "touchmove"];
-    function hurry(e) {
-      // shortcuts such as reload keep working
-      if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey || e.key === "Shift")) return;
-      if (e.cancelable) e.preventDefault();
-      e.stopPropagation();
-      if (go !== Infinity) return;
-      if (start) back(performance.now() - start);
-      else GO = 0; // still loading: straight to the way back
-    }
-    kinds.forEach(function (k) {
-      window.addEventListener(k, hurry, { capture: true, passive: false });
-    });
-    var width = window.innerWidth;
-    function resized() {
-      if (go === Infinity) measure();
-      // the place has moved while the photo was on its way
-      else if (window.innerWidth !== width) done();
-      width = window.innerWidth;
-    }
-    window.addEventListener("resize", resized);
-
-    // a reload further down the page starts again from the top
-    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    window.scrollTo(0, 0);
-    document.body.appendChild(box);
-    measure();
-    // The light copy, which the slide mostly needs too, is enough to start in
-    // the dark; the large one goes over it as soon as it is there.
-    photo.src = copyFor(url, image, Math.min(from.w, 1280 / (window.devicePixelRatio || 1)));
-    var large = copyFor(url, image, from.w);
-    if (large !== photo.getAttribute("src")) {
-      var sharp = el("img", { alt: "", src: large, fetchpriority: "high" });
-      sharp.decode().then(function () {
-        if (!over) frame.insertBefore(sharp, edge);
-      }, function () {});
-    }
-
-    function wait(ms) {
-      return new Promise(function (go) { setTimeout(go, ms); });
-    }
-    var serif = document.fonts
-      ? Promise.all([
-          document.fonts.load('40px "Instrument Serif"', site.name),
-          document.fonts.load('italic 40px "Instrument Serif"', site.name),
-        ])
-          .then(function () { return document.fonts.ready; })
-          // the page fits its name again once the fonts are there: so does this
-          .then(function () { if (!over && go === Infinity) measure(); })
-          .catch(function () {})
-      : Promise.resolve();
-    // without the photo there is nothing to see: the page comes at once
-    Promise.race([
-      photo.decode(),
-      wait(6000).then(function () { throw 0; }),
-    ]).then(function () {
-      paint();
-      requestAnimationFrame(step);
-      skip.classList.add("is-in");
-      Promise.all([wait(1250), Promise.race([serif, wait(1800)])]).then(function () {
-        title.classList.add("is-in");
-      });
-    }, done);
-  }
-
-  // The data of a photo (w, h, category…) from its path in images/.
-  function photoAt(path) {
-    var m = /^images\/([^/]+)\/([^/]+)$/.exec(path);
-    if (!m) return null;
-    if (m[1] === "archive")
-      return (
-        (site.archive || []).find(function (image) {
-          return image.src === m[2];
-        }) || null
-      );
-    var project = site.projects.find(function (p) {
-      return p.slug === m[1];
-    });
-    return project
-      ? project.images.find(function (image) {
-          return image.src === m[2];
-        }) || null
-      : null;
-  }
-
-  // Wide screens: two small grids of photos either side of the frame.
-  // Touch screens held upright, or narrower: one strip of them under the
-  // caption. Every so often one gives way to another photo, uncovered from
-  // the bottom up (on wide screens on alternate sides). Each links to its
-  // category in the overview. They load only on screens where they show.
-  function sideGrids(exclude) {
-    var pool = [];
-    (site.archive || []).forEach(function (image) {
-      if (isPortrait(image))
-        pool.push({
-          url: src("archive", image),
-          image: image,
-          category: image.category,
-        });
-    });
-    site.projects.forEach(function (project) {
-      project.images.forEach(function (image) {
-        if (isPortrait(image))
-          pool.push({
-            url: src(project.slug, image),
-            image: image,
-            category: project.category,
-          });
-      });
-    });
-    pool = pool.filter(function (item) {
-      return exclude.indexOf(item.url) === -1;
-    });
-    for (var k = pool.length - 1; k > 0; k--) {
-      var j = Math.floor(Math.random() * (k + 1));
-      var t = pool[k];
-      pool[k] = pool[j];
-      pool[j] = t;
-    }
-    var next = 0;
-    function take() {
-      return pool[next++ % pool.length];
-    }
-
-    var cells = [];
-    var stripCells = [];
-    function grid(side, count, list) {
-      var cellsHere = [];
-      for (var n = 0; n < count; n++) {
-        var cell = el("a", { class: "home__thumb", tabindex: "-1" });
-        cell.style.setProperty("--i", list.length);
-        list.push(cell);
-        cellsHere.push(cell);
-      }
-      return el(
-        "div",
-        { class: "home__thumbs home__thumbs--" + side, "aria-hidden": "true" },
-        cellsHere,
-      );
-    }
-    var left = grid("left", 4, cells);
-    var right = grid("right", 4, cells);
-    var strip = grid("strip", 5, stripCells);
-
-    function put(cell, animate) {
-      var item = take();
-      var img = el("img", { alt: "", decoding: "async" });
-      img.src = copyFor(item.url, item.image, cell.clientWidth || 120);
-      var ready = img.decode ? img.decode() : Promise.resolve();
-      ready.then(
-        function () {
-          cell.href = "work.html?c=" + item.category;
-          if (animate) img.className = "is-entering";
-          cell.appendChild(img);
-          if (!animate) return;
-          nextFrame(function () {
-            img.classList.add("is-shown");
-          });
-          setTimeout(function () {
-            while (cell.children.length > 1) cell.removeChild(cell.firstChild);
-          }, 1600);
-        },
-        function () {},
-      );
-    }
-
-    var wide = window.matchMedia(
-      "(min-width: 1000px) and (orientation: landscape)",
-    );
-    // touch screens only (not phones held sideways: no room for it)
-    var narrow = window.matchMedia(
-      "(hover: none) and (orientation: portrait), (hover: none) and (max-width: 999px) and (min-height: 501px)",
-    );
-    var filled = [];
-    var timer = null;
-    var turn = 0;
-    var lastCell = -1;
-    function fill(list) {
-      if (filled.indexOf(list) !== -1) return;
-      filled.push(list);
-      list.forEach(function (cell) {
-        put(cell, false);
-      });
-    }
-    function update() {
-      clearInterval(timer);
-      var list = wide.matches ? cells : narrow.matches ? stripCells : null;
-      if (!list) return;
-      fill(list);
-      if (!motion) return;
-      timer = setInterval(function () {
-        if (document.hidden) return;
-        var i;
-        if (list === cells) {
-          i = (turn++ % 2 ? 4 : 0) + Math.floor(Math.random() * 4);
-        } else {
-          // never the same cell twice in a row
-          i = Math.floor(Math.random() * (list.length - 1));
-          if (i >= lastCell) i++;
-          lastCell = i;
-        }
-        put(list[i], true);
-      }, 1800);
-    }
-    wide.addEventListener("change", update);
-    narrow.addEventListener("change", update);
-    return { left: left, right: right, strip: strip, start: update };
-  }
-
-  /* ---------- home: below the opening ---------- */
-
-  // A section heading: a rule drawn across the width, the title on the left,
-  // a note on the right.
-  function homeHead(id, title, note) {
-    return el("header", { class: "h-head mono reveal" }, [
-      el("h2", { id: id, text: title }),
-      note ? el("span", { text: note }) : null,
-    ]);
-  }
-
-  // The photo that stands for a project in the index: a wide one, which
-  // reads best beside a line of text. The cover, unless it is upright: then
-  // the project's first landscape.
-  function wideOf(project) {
-    var cover = coverOf(project);
-    if (!isPortrait(cover)) return cover;
-    return (
-      project.images.find(function (image) {
-        return !isPortrait(image);
-      }) || cover
-    );
-  }
-
-  // The projects as an index: number, title set large, category and year,
-  // size. With a mouse, a wide photo of the line under the pointer follows
-  // it, uncovered from the bottom up over the one before, and the other
-  // titles fade back. Elsewhere each line ends with its own photo. On a
-  // touch screen it unrolls as the line comes in, and the line crossing the
-  // middle of the screen takes the hover look: its photo turns to colour
-  // and settles, and a line is drawn under it.
-  function homeProjects() {
-    var preview =
-      motion && canHover
-        ? el("div", { class: "h-preview", "aria-hidden": "true" })
-        : null;
-    var covers = [];
-    var rows = site.projects.map(function (project, i) {
-      var image = wideOf(project);
-      var url = src(project.slug, image);
-      var cat = category(project.category);
-      var link = el(
-        "a",
-        { class: "h-item", href: "project.html?p=" + project.slug },
-        [
-          el("span", { class: "h-item__index mono", text: pad(i + 1) }),
-          el("span", { class: "h-item__title", text: project.title }),
-          el("span", {
-            class: "h-item__meta mono",
-            text: (cat ? cat.title : project.category) + ", " + project.year,
-          }),
-          el("span", {
-            class: "h-item__count mono",
-            text: pad(project.images.length) + " images",
-          }),
-          preview
-            ? null
-            : el("span", { class: "h-item__thumb" }, [picture(url, "", image)]),
-        ],
-      );
-      if (preview) {
-        // the size is known before the file arrives, so the photo is never
-        // drawn from a box of no height
-        var img = el("img", {
-          alt: "",
-          decoding: "async",
-          width: image.w,
-          height: image.h,
-          "data-src": copyFor(url, image, 320),
-        });
-        preview.appendChild(img);
-        covers.push(img);
-      }
-      return el("li", { class: "h-row reveal" }, [link]);
-    });
-    var list = el(
-      "ol",
-      { class: "h-list" + (preview ? "" : " has-thumbs") },
-      rows,
-    );
-    var section = el(
-      "section",
-      { class: "h-section h-projects", "aria-labelledby": "h-projects-title" },
-      [
-        homeHead("h-projects-title", "Projects", pad(site.projects.length)),
-        list,
-      ],
-    );
-    if (!motion) return section;
-
-    if (!preview) {
-      // Touch: the line whose middle is nearest the middle of the screen,
-      // within its central third, is the one in view. Only classes change
-      // here; CSS does the moving.
-      list.classList.add("is-touch");
-      var active = -1;
-      onScroll(function () {
-        var mid = window.innerHeight / 2;
-        var best = -1,
-          gap = window.innerHeight / 6;
-        rows.forEach(function (row, i) {
-          var r = row.getBoundingClientRect();
-          var d = Math.abs(r.top + r.height / 2 - mid);
-          if (d < gap) {
-            gap = d;
-            best = i;
-          }
-        });
-        if (best === active) return;
-        active = best;
-        rows.forEach(function (row, i) {
-          row.classList.toggle("is-active", i === active);
-        });
-        list.classList.toggle("has-active", active >= 0);
-      });
-      return section;
-    }
-
-    // The photos load as the index comes near, so the first one shown is
-    // already there to be uncovered.
-    var loaded = false;
-    function load() {
-      if (loaded) return;
-      loaded = true;
-      covers.forEach(function (img) {
-        img.src = img.getAttribute("data-src");
-      });
-    }
-    if (loader) {
-      list.addEventListener("photo:load", load);
-      loader.observe(list);
-    } else load();
-
-    // Each photo shown is uncovered on top of the ones before, which stay
-    // whole underneath until it has covered them: the box is never left
-    // half empty, however quickly the lines change. A photo is hidden by
-    // its style and shown by its animation, which holds its end.
-    var current = -1,
-      stack = 0,
-      clear = 0;
-    function conceal(img) {
-      if (img.uncover) img.uncover.cancel();
-      img.uncover = null;
-    }
-    function showCover(i) {
-      load();
-      clearTimeout(clear);
-      if (i === current) return;
-      current = i;
-      var img = covers[i];
-      conceal(img);
-      img.style.zIndex = ++stack;
-      img.uncover = img.animate(
-        [{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
-        {
-          duration: 900,
-          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-          fill: "forwards",
-        },
-      );
-      img.uncover.onfinish = function () {
-        if (covers[current] !== img) return;
-        covers.forEach(function (other) {
-          if (other !== img) conceal(other);
-        });
-      };
-    }
-    function hideCovers() {
-      current = -1;
-      clearTimeout(clear);
-      // once the box has faded out, the next photo starts from nothing
-      clear = setTimeout(function () {
-        covers.forEach(conceal);
-      }, 500);
-    }
-
-    document.body.appendChild(preview);
-    var pointer = follower(preview, 0.035);
-    list.querySelectorAll(".h-item").forEach(function (link, i) {
-      link.addEventListener("mouseenter", function (e) {
-        showCover(i);
-        pointer.show(e);
-      });
-    });
-    list.addEventListener("mousemove", pointer.move);
-    list.addEventListener("mouseleave", function () {
-      pointer.hide();
-      hideCovers();
-    });
-    return section;
-  }
-
-  // A few photos from the archive (home.selection), at different sizes and
-  // heights, drifting at their own pace as the page scrolls. Each opens full
-  // screen, with a link to its category.
-  function homeSelection() {
-    var paths = (site.home && site.home.selection) || [];
-    if (!paths.length) return null;
-    var viewer = createViewer("Selection");
-    var items = [];
-    var pace = [-0.05, 0.06, -0.08, 0.05, -0.04, 0.08];
-    var shots = [];
-    paths.forEach(function (path) {
-      var full = "images/" + path;
-      var image = photoAt(full);
-      if (!image) return;
-      var cat = category(image.category);
-      var img = picture(full, image.place || (cat ? cat.title : ""), image);
-      var shot = el(
-        "button",
-        {
-          type: "button",
-          class: "h-shot reveal",
-          "aria-label":
-            "Open " + (image.place || "this photo") + " full screen",
-        },
-        [
-          img,
-          el("span", { class: "h-shot__caption mono", "aria-hidden": "true" }, [
-            el("span", { text: cat ? cat.title : "" }),
-            el("span", { text: image.place || "" }),
-          ]),
-        ],
-      );
-      var index = items.length;
-      items.push({
-        url: full,
-        alt: img.alt,
-        w: image.w,
-        h: image.h,
-        caption: image.place || "",
-        link: cat ? { href: "work.html?c=" + cat.slug, text: cat.title } : null,
-        source: img,
-      });
-      shot.addEventListener("click", function () {
-        viewer.open(items, index, shot);
-      });
-      shots.push(shot);
-    });
-    if (!shots.length) return null;
-    // phones move them less: the photos sit closer together
-    onResize(function () {
-      var scale = phoneQuery.matches ? 0.6 : 1;
-      shots.forEach(function (shot, i) {
-        shot.setAttribute(
-          "data-speed",
-          (pace[i % pace.length] * scale).toFixed(3),
-        );
-      });
-      updateDrift();
-    });
-    drift(shots);
-
-    var total = photosIn().length;
-    return el(
-      "section",
-      { class: "h-section h-archive", "aria-labelledby": "h-archive-title" },
-      [
-        homeHead(
-          "h-archive-title",
-          "From the archive",
-          pad(shots.length) + " / " + pad(total),
-        ),
-        el("div", { class: "h-shots" }, shots),
-        el("a", { class: "h-more reveal", href: "work.html" }, [
-          el("span", { class: "h-more__label" }, [
-            document.createTextNode("See every "),
-            el("em", { text: "photo" }),
-          ]),
-          el("sup", { class: "h-more__count mono", text: pad(total) }),
-          arrow(),
-        ]),
-      ],
-    );
-  }
-
-  // The closing line, its words lighting up as it rises, then whether new
-  // work is welcome and the contacts.
-  function homeOutro() {
-    var text = site.home && site.home.statement;
-    var words = [];
-    var statement = text
-      ? el(
-          "p",
-          { class: "h-outro__statement" },
-          text
-            .split(/\s+/)
-            .filter(Boolean)
-            .map(function (word) {
-              var w = el("span", { class: "w", text: word + " " });
-              words.push(w);
-              return w;
-            }),
-        )
-      : null;
-    lightUp(words, 0.75);
-    return el("section", { class: "h-outro", "aria-label": "Contact" }, [
-      statement,
-      el("div", { class: "h-outro__foot mono reveal" }, [
-        site.info && site.info.availability
-          ? el("p", {}, [
-              el("span", { class: "status", text: site.info.availability }),
-            ])
-          : null,
-        el("a", { class: "u", href: "mailto:" + site.email, text: site.email }),
-        site.instagram
-          ? el("a", {
-              class: "u",
-              href: site.instagram.url,
-              target: "_blank",
-              rel: "noopener",
-              text: site.instagram.handle,
-            })
-          : null,
-        el("a", { class: "h-outro__info", href: "info.html" }, [
-          swap("Info", "Contact"),
-          arrow(),
-        ]),
-      ]),
-    ]);
-  }
-
-  // The photo above, the name across the width below (on upright screens on
-  // two lines, the surname on the right); phones add the main links. Below
-  // this first screen: the projects, a few photos and the contacts.
+  // The home page has its own file, js/home.js, loaded only there; it works
+  // with the same functions as the other pages.
   function renderHome() {
-    setTitle();
-    var lines =
-      site.nameLines && site.nameLines.length
-        ? site.nameLines
-        : site.name.split(" ");
-    var half = Math.ceil(lines.length / 2);
-
-    // The outer span sits in the layout; the inner one comes into focus on
-    // arrival.
-    var halves = [
-      lines.slice(0, half).join(" "),
-      lines.slice(half).join(" "),
-    ].filter(Boolean);
-    var name = el("h1", { class: "home__name", "aria-label": site.name }, []);
-    halves.forEach(function (line, i) {
-      if (i) name.appendChild(document.createTextNode(" "));
-      name.appendChild(
-        el(
-          "span",
-          {
-            class: "home__line",
-            "data-half": i ? "bottom" : "top",
-            "aria-hidden": "true",
-          },
-          [
-            el("span", {
-              text: line,
-              style: { transitionDelay: 0.15 + i * 0.14 + "s" },
-            }),
-          ],
-        ),
-      );
+    window.renderHomePage({
+      motion: motion,
+      phoneQuery: phoneQuery,
+      el: el,
+      pad: pad,
+      category: category,
+      photosIn: photosIn,
+      copyFor: copyFor,
+      picture: picture,
+      setTitle: setTitle,
+      nextFrame: nextFrame,
+      reveal: reveal,
+      createViewer: createViewer,
+      topbar: topbar,
+      navigation: navigation,
+      stopScroll: function () {
+        smooth.stop();
+      },
     });
-
-    var film =
-      motion &&
-      root.classList.contains("has-opening") &&
-      site.home &&
-      site.home.opening;
-    if (!film) root.classList.remove("has-opening");
-    var show = slideshow(Boolean(film));
-    var sides = sideGrids(
-      ((site.home && site.home.slides) || []).map(function (slide) {
-        return "images/" + slide.src;
-      }),
-    );
-    var home = el("section", { class: "home" }, [
-      sides.left,
-      show && show.stage,
-      sides.right,
-      show && show.caption,
-      sides.strip,
-      name,
-      el("nav", { class: "home__links mono", "aria-label": "Main" }, [
-        el("a", { href: "work.html" }, [swap("Overview", "Images")]),
-        el("a", { href: "projects.html" }, [swap("Projects", "Stories")]),
-        el("a", { href: "info.html" }, [swap("Info", "Contact")]),
-      ]),
-    ]);
-    app.appendChild(home);
-    // below the opening: the projects, a few photos, the closing line
-    [homeProjects(), homeSelection(), homeOutro()].forEach(function (part) {
-      if (part) app.appendChild(part);
-    });
-    reveal(
-      app.querySelectorAll(".h-head, .h-row, .h-shot, .h-more, .h-outro__foot"),
-    );
-
-    // The name fills the width, as far as the height allows: the photo
-    // keeps most of the screen.
-    var stacked = window.matchMedia(
-      "(max-width: 700px), (orientation: portrait)",
-    );
-    onResize(function () {
-      var h = window.innerHeight;
-      fitWidth(
-        name,
-        name.clientWidth,
-        h * (stacked.matches ? 0.15 : h < 500 ? 0.17 : 0.26),
-      );
-    });
-
-    topbar({ note: site.info && site.info.availability });
-    navigation("home");
-
-    function arrive() {
-      sides.start();
-      document.querySelector('meta[name="theme-color"]').content = "#f7f6f2";
-      home.classList.add("is-in");
-    }
-    if (film && show) opening(show, name, arrive);
-    else nextFrame(arrive);
   }
 
   /* ---------- work: image grid of a category ---------- */
@@ -3319,7 +2263,9 @@
         return el(
           "p",
           {},
+          // the links to the categories are for the home page
           text
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
             .split(/\s+/)
             .filter(Boolean)
             .map(function (word) {
@@ -3527,7 +2473,7 @@
   // click, or a long press on a phone), no dragging one out, no saving the
   // page with them. The CSS also keeps the pointer off the photos.
   var PHOTO_AREAS =
-    "img, .tile, .home__stage, .home__thumb, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .h-shot, .h-item__thumb";
+    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .hero__shot, .scenes__stage, .scenes-tall__item, .strip";
   document.addEventListener("contextmenu", function (e) {
     if (e.target.closest && e.target.closest(PHOTO_AREAS)) e.preventDefault();
   });
@@ -3552,46 +2498,19 @@
     })[page] || renderHome
   )();
 
-  // Touch screens: the words that change with a mouse on hover (Info ->
-  // Contact) change under the finger, and the main links change once by
-  // themselves when they first come into view.
-  if (!canHover) {
-    var swapped = function (node, ms) {
-      node.classList.add("is-swapped");
-      setTimeout(function () {
-        node.classList.remove("is-swapped");
-      }, ms);
-    };
+  // Touch screens: the words that change with a mouse on hover (the name
+  // in the top bar) change under the finger.
+  if (!canHover)
     document.addEventListener(
       "touchstart",
       function (e) {
         var link = e.target.closest && e.target.closest("a, button");
-        if (link && link.querySelector(".swap")) swapped(link, 900);
+        if (!link || !link.querySelector(".swap")) return;
+        link.classList.add("is-swapped");
+        setTimeout(function () {
+          link.classList.remove("is-swapped");
+        }, 900);
       },
       { passive: true },
     );
-    if (motion && "IntersectionObserver" in window) {
-      var hint = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (e) {
-            if (!e.isIntersecting) return;
-            hint.unobserve(e.target);
-            var order = Array.prototype.indexOf.call(
-              e.target.parentNode.children,
-              e.target,
-            );
-            setTimeout(function () {
-              swapped(e.target, 1500);
-            }, 2200 + order * 160);
-          });
-        },
-        { threshold: 1 },
-      );
-      document
-        .querySelectorAll(".home__links a, .h-outro__info")
-        .forEach(function (node) {
-          hint.observe(node);
-        });
-    }
-  }
 })();

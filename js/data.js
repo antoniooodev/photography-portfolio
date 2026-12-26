@@ -18,9 +18,6 @@
  */
 window.SITE = {
   name: "Alessandro Silletta",
-  // How the name is broken on the home page (one item per line): the first
-  // line in roman, the second in italics.
-  nameLines: ["Alessandro", "Silletta"],
   role: "Photographer",
   // Where the photographer is based: shown in the top bar with today's
   // date, and on the info page with the local time. Place names stay in
@@ -47,52 +44,40 @@ window.SITE = {
     { slug: "people", title: "People" },
   ],
 
+  // The home page: the signature that writes itself, who the photographer
+  // is, the projects, every photo in one row and the contacts. The bio, the
+  // details and the contacts are in `info`, below. In the texts
+  // [word](category) links a word to that category of the overview.
   home: {
-    // The opening of the home page: the first slide alone in the dark, seen
-    // from close and lit little by little, then drawn back to its place on
-    // the page. `focus` is the point of the photo it starts from. It works
-    // best with a first slide that is dark at the edges. Without `opening`
-    // the home page starts directly from the slides.
-    opening: { focus: "48% 57%" },
-    slides: [
+    intro:
+      "Photographer based in Napoli: [nature](nature), [sport](sport), [street](street) and [people](people).",
+    // The projects shown on the home page, in this order. The line that
+    // crosses the page is the outline of the photo against the sky: `wide`
+    // is the photo for computers, `tall` the one for phones, both with a
+    // clear sky at the top. After changing them run scripts/home.py. The
+    // composition of each scene is in css/home.css (.scene--1, 2, 3).
+    projects: [
+      { project: "pollino", wide: "09.jpg", tall: "08.jpg" },
+      { project: "dc-skate", wide: "09.jpg", tall: "09.jpg" },
       {
-        src: "archive/35.jpg",
-        caption: "Centro Direzionale, Napoli",
-        focus: "45% 50%",
+        project: "coppa-pizzeria-2026",
+        title: "Coppa Pizzeria",
+        wide: "05.jpg",
+        tall: "06.jpg",
       },
-      { src: "archive/05.jpg", caption: "Passo di Giau, Dolomiti" },
-      { src: "archive/65.jpg", caption: "Scampia, Napoli" },
-      { src: "coppa-pizzeria-2026/06.jpg", caption: "Coppa Pizzeria 2026" },
-      { src: "archive/08.jpg", caption: "Passo di Giau, Dolomiti" },
-      { src: "archive/57.jpg", caption: "Napoli" },
-      { src: "archive/46.jpg", caption: "Agnano, Napoli", focus: "62% 50%" },
-      {
-        src: "archive/24.jpg",
-        caption: "Bouldering Championship, Torre Annunziata",
-        focus: "60% 50%",
-      },
-      { src: "dc-skate/07.jpg", caption: "Centro Direzionale, Napoli" },
     ],
-    // Below the opening, a few photos from the archive (paths inside
-    // images/), set at different sizes and heights. Six read best.
-    selection: [
-      "archive/15.jpg",
-      "archive/30.jpg",
-      "archive/22.jpg",
-      "archive/69.jpg",
-      "archive/11.jpg",
-      "archive/50.jpg",
-    ],
-    // The closing line of the home page, from the bio.
-    statement:
-      "I look for authentic images, without filters and without compromise.",
+    // Under the signature while it writes itself.
+    credit: {
+      label: "Designed by Antonio Tangaro",
+      url: "https://antoniotangaro.dev",
+    },
   },
 
   info: {
-    // One item per paragraph; the words light up while scrolling.
+    // One item per paragraph.
     bio: [
       "Since I was a child I’ve had a camera around my neck, and over time that passion became a precise choice. Today photography isn’t something I do: it’s who I am.",
-      "My approach is mainly documentary. I move between fashion, sport, events, street and landscape, with a style that ranges from cinematic to raw. I look for authentic images, without filters and without compromise, and I’m willing to take risks to bring home a shot that really means something.",
+      "My approach is mainly documentary. I move between fashion, [sport](sport), events, [street](street) and [landscape](nature), with a style that ranges from cinematic to raw. I look for authentic images, without filters and without compromise, and I’m willing to take risks to bring home a shot that really means something.",
       "With my photographs I want to reach those who look on without living fully, and show them what’s out there, from nature to the street.",
     ],
     availability: "Available in Italy and abroad",
