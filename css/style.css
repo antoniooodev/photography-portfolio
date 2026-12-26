@@ -326,9 +326,12 @@ html.menu-open .topbar {
 /* the current page: its number in full colour, its name in italics */
 .menu__link[aria-current="page"] .menu__index { color: var(--fg); }
 .menu__link[aria-current="page"] .menu__label { font-style: italic; }
-.menu__foot { display: flex; flex-direction: column; gap: 10px; }
+.menu__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 .menu__foot a { overflow-wrap: anywhere; }
-.menu__date { color: var(--muted); }
+.menu__instagram { flex: none; margin-right: -11px; padding: 11px; }
+.instagram { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.1; }
+.instagram__dot { fill: currentColor; stroke: none; }
+.menu__date { width: 100%; color: var(--muted); }
 
 /* the index rises in, line after line */
 .menu__link, .menu__foot {

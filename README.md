@@ -15,7 +15,7 @@ Entering the site, a black screen on which the signature writes itself, stroke b
 - **Info.** The name across the page, the portrait, and the bio lighting up word by word while scrolling, with links to the categories; then studies and base. The portrait stays while the text goes by.
 - **Best shots.** The frame of the portrait closes on the landscape, the figure goes, and it opens to the whole screen: another photo, taken from the same shore, with the mountains in exactly the same place. The other shots follow, each starting from a detail and opening to the whole photo as it reaches the middle of the screen. A click opens them full screen.
 - **Projects.** Side by side: the one under the pointer opens to its whole photo, in colour, while the others make room in black and white.
-- **Contacts.** The page ends as it began, on black: the address across the page, phone, Instagram and local time.
+- **Contacts.** The page ends inside a photo: the paper turns into its sky, the camera draws back through an arch, and the contacts light up on the black walls, with a sentence written along the curve.
 
 ![Home page](docs/screenshots/desktop-home.jpg)
 ![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
@@ -55,7 +55,7 @@ Phones get their own layouts, built so that nothing overlaps at any screen heigh
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
 - **Home**: the name on two lines, the portrait, then the same parts in one column, landscapes from edge to edge and upright photos to one side.
-- **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects, Contact) with the contacts.
+- **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects) with the email address and Instagram at its foot.
 - **Overview**: a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole; covers turn to colour as they cross the middle of the screen. Project pages keep portrait pairs side by side and end with a compact version of the next project.
 - **Viewer**: swipe sideways to move between photos, pull a photo up or down to close it.
@@ -115,7 +115,8 @@ Open **`js/data.js`** and change:
 | `categories` | The categories of the overview filter (`slug` is used in the URL) |
 | `home.view` | The photo the portrait opens onto, and where it falls when the two landscapes coincide (its width, left and top, in widths of the portrait) |
 | `home.shots` | The best shots, in order: the photo, its place on wide screens and the detail it starts from |
-| `home.projects` | The projects on the home page, each with the photo it shows there (a landscape) and the part of it to keep in view while it is closed |
+| `home.projects` | The projects on the home page, each with the photo it shows there (best in colour) and the part of it to keep in view where it is cropped |
+| `home.ending` | The photo the page ends in, and where its arch is |
 | `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph; on the home page `[word](category)` links a word to a category) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |

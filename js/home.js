@@ -5,7 +5,8 @@
  * One idea runs through it, the frame. It is the black screen on which the
  * signature writes itself; it closes into the portrait; it opens again onto
  * the view the portrait was taken in; then every shot starts from a detail
- * and opens to what was out of frame, and so do the projects.
+ * and opens to what was out of frame, and so do the projects. At the end
+ * the camera draws back through an arch, and the contacts are on its walls.
  *
  * js/main.js calls it with the functions all pages share (`kit`). The texts
  * and the choice of the photos are in js/data.js, the signature in
@@ -785,7 +786,9 @@ window.renderHomePage = function (kit) {
           "",
           image,
         );
-        img.style.objectPosition = (entry.focus || 50) + "% 50%";
+        img.style.objectPosition = entry.focus || "50% 50%";
+        // on phones it is whole
+        img.style.setProperty("--ar", image.w + " / " + image.h);
         return el(
           "a",
           { class: "panel", href: "project.html?p=" + project.slug },
@@ -893,27 +896,80 @@ window.renderHomePage = function (kit) {
 
   /* ---------- contacts ---------- */
 
-  // The page ends as it began, on black.
+  // The page ends inside a photo: people under an arch, looking at the sea.
+  // The paper of the page turns into the sky of the photo; the camera draws
+  // back through the arch until its walls close all around, black as the
+  // section itself; then the contacts light up on the walls. A sentence is
+  // written along the arch, letter after letter.
+  //
+  // `home.ending.arch` says where the arch is, in a photo 1500 wide: the
+  // centre and the radius of its curve, and the line below which it is dark.
   function contacts() {
     var c = site.info.contact;
     var base = site.base;
+    var arch = home.ending.arch;
+    var RING = 34; // from the arch to the foot of the letters
+    var LETTERS = 60; // room for them above that
+    var shown = photo(home.ending.src);
+    var tall = 1500 / shown.ratio;
+
     var time = el("span");
     function tick() {
-      time.textContent = new Intl.DateTimeFormat("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: base.timeZone,
-      }).format(new Date());
+      time.textContent =
+        base.city +
+        ", " +
+        new Intl.DateTimeFormat("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: base.timeZone,
+        }).format(new Date());
     }
     tick();
     setInterval(tick, 30000);
 
-    function entry(name, children) {
-      return el("div", {}, [
-        el("dt", { class: "mono", text: name }),
-        el("dd", {}, children),
-      ]);
-    }
+    // the sentence, on the curve
+    var r = arch.r + RING;
+    var letters = [];
+    var line = svg("textPath", {
+      href: "#arch-line",
+      startOffset: "50%",
+      "text-anchor": "middle",
+    });
+    c.lead.split("").forEach(function (letter) {
+      var t = svg("tspan");
+      t.textContent = letter;
+      line.appendChild(t);
+      if (letter.trim()) letters.push(t);
+    });
+    var sentence = svg("text", { class: "end__sentence" });
+    sentence.appendChild(line);
+    var curve = svg("path", {
+      id: "arch-line",
+      fill: "none",
+      d:
+        "M" + (arch.x - r) + " " + arch.y +
+        "A" + r + " " + r + " 0 0 1 " + (arch.x + r) + " " + arch.y,
+    });
+    var ring = svg("svg", {
+      class: "end__ring",
+      viewBox: "0 0 1500 " + tall,
+      "aria-hidden": "true",
+    });
+    ring.appendChild(curve);
+    ring.appendChild(sentence);
+
+    var img = el("img", {
+      src: shown.url,
+      alt: "People under an arch, looking at the sea",
+      loading: "lazy",
+      decoding: "async",
+    });
+    var view = el("div", { class: "end__view" }, [img, ring]);
+    view.style.height = tall + "px";
+    var paper = el("div", { class: "end__paper" });
+    // hides the upper edge of the scene while it comes in
+    var edge = el("div", { class: "end__edge" });
+
     var mail = el("a", {
       class: "end__mail",
       href: "mailto:" + site.email,
@@ -924,17 +980,33 @@ window.renderHomePage = function (kit) {
     [site.email.slice(0, cut), site.email.slice(cut)].forEach(function (part) {
       mail.appendChild(el("span", { text: part, "aria-hidden": "true" }));
     });
-    function fit() {
-      mail.style.fontSize = "";
-      var size = parseFloat(window.getComputedStyle(mail).fontSize);
-      var widths = Array.prototype.map.call(mail.children, function (part) {
-        return part.getBoundingClientRect().width;
-      });
-      var stacked = window.getComputedStyle(mail).flexDirection === "column";
-      var widest = stacked ? Math.max(widths[0], widths[1]) : widths[0] + widths[1];
-      if (widest)
-        mail.style.fontSize = ((size * mail.clientWidth) / widest) * 0.985 + "px";
-    }
+    var walls = el("div", { class: "end__walls" }, [
+      el("a", {
+        class: "end__phone",
+        href: "tel:" + site.phone.replace(/[^+\d]/g, ""),
+        text: site.phone,
+      }),
+      el(
+        "a",
+        {
+          class: "end__instagram",
+          href: site.instagram.url,
+          target: "_blank",
+          rel: "noopener",
+          "aria-label": "Instagram, " + site.instagram.handle,
+        },
+        [kit.instagram()],
+      ),
+    ]);
+    var plan = el("div", { class: "end__plan" }, [
+      el("p", { class: "end__corners mono" }, [
+        time,
+        el("span", { text: c.note }),
+      ]),
+      walls,
+      mail,
+    ]);
+    var scene = el("div", { class: "end__scene" }, [view, paper, edge, plan]);
     var node = el(
       "section",
       {
@@ -944,33 +1016,144 @@ window.renderHomePage = function (kit) {
         "aria-labelledby": "end-title",
       },
       [
-        el("div", { class: "end__head reveal" }, [
-          el("h2", { class: "mono", id: "end-title", text: "Contact" }),
-          el("p", { text: c.lead }),
-        ]),
-        el("p", { class: "end__address reveal" }, [mail]),
-        el("dl", { class: "end__list reveal" }, [
-          entry("Phone", [
-            el("a", {
-              class: "u",
-              href: "tel:" + site.phone.replace(/[^+\d]/g, ""),
-              text: site.phone,
-            }),
-          ]),
-          entry("Instagram", [
-            el("a", {
-              class: "u",
-              href: site.instagram.url,
-              target: "_blank",
-              rel: "noopener",
-              text: site.instagram.handle,
-            }),
-          ]),
-          entry("Local time", [base.city + ", ", time]),
-          entry("Work", [c.note]),
-        ]),
+        el("h2", {
+          class: "visually-hidden",
+          id: "end-title",
+          text: "Contact",
+        }),
+        el("p", { class: "visually-hidden", text: c.lead }),
+        scene,
       ],
     );
+
+    // where the camera starts (the sky fills the screen) and where it stops
+    var first = null;
+    var last = null;
+    var fixed = null; // the point of the screen that never moves
+
+    function fit() {
+      var W = scene.clientWidth;
+      var H = scene.clientHeight;
+      if (!W || !H) return;
+      // the address fills the width, though never too tall
+      mail.style.fontSize = "100px";
+      var widths = Array.prototype.map.call(mail.children, function (part) {
+        return part.getBoundingClientRect().width;
+      });
+      var two = window.getComputedStyle(mail).flexDirection === "column";
+      var widest = two
+        ? Math.max(widths[0], widths[1])
+        : widths[0] + widths[1];
+      mail.style.fontSize =
+        Math.min((mail.clientWidth / widest) * 98.5, H * 0.2) + "px";
+      // and the sentence its curve
+      sentence.style.fontSize = "60px";
+      var long = sentence.getComputedTextLength();
+      if (long)
+        sentence.style.fontSize = (60 * Math.PI * r * 0.93) / long + "px";
+
+      // the arch takes the room above the address
+      var top = plan.offsetTop;
+      var beside = window.getComputedStyle(walls).position === "absolute";
+      var foot = top + (beside ? mail : walls).offsetTop - (beside ? 6 : 20);
+      var head = arch.y - r - LETTERS;
+      var roof = top + (beside ? 30 : 40);
+      var s = Math.min(
+        (foot - roof) / (arch.dark - head),
+        (W - 12) / ((r + LETTERS) * 2),
+        beside ? (W * 0.68) / (arch.r * 2) : Infinity,
+      );
+      var spare = foot - roof - (arch.dark - head) * s;
+      last = {
+        s: s,
+        x: W / 2 - arch.x * s,
+        y: roof + spare * 0.7 - head * s,
+      };
+      plan.style.setProperty(
+        "--wall",
+        (last.y + arch.dark * s - top).toFixed(1) + "px",
+      );
+
+      // the widest part of the sky with the proportions of the screen:
+      // its lower corners lie on the horizon, the upper ones on the curve
+      var low = arch.y + 20;
+      var high = 0;
+      for (var h = 40; h < arch.r; h += 5) {
+        var up = arch.y - (low - h);
+        if (Math.sqrt(arch.r * arch.r - up * up) * 2 < (h * W) / H) break;
+        high = h;
+      }
+      var s0 = (H / high) * 1.04;
+      first = {
+        s: s0,
+        x: W / 2 - arch.x * s0,
+        y: H / 2 - (low - high / 2) * s0,
+      };
+      fixed = {
+        x: (first.s * last.x - last.s * first.x) / (first.s - last.s),
+        y: (first.s * last.y - last.s * first.y) / (first.s - last.s),
+        px: (last.x - first.x) / (first.s - last.s),
+        py: (last.y - first.y) / (first.s - last.s),
+      };
+      if (still) draw(0);
+    }
+
+    var gone = null; // how far the camera has gone, 0 to 1
+    var lit = 0;
+    var lean = { x: 0, y: 0, tx: 0, ty: 0 };
+    function draw(dt) {
+      if (!last) return;
+      var H = scene.clientHeight;
+      var at = node.getBoundingClientRect();
+      var early = H * 0.25;
+      var want = clamp(
+        (early - at.top) / (at.height - H + early - H * 0.08),
+        0,
+        1,
+      );
+      if (still) want = 1;
+      gone = gone === null || still ? want : ease(gone, want, 9, dt);
+      if (Math.abs(gone - want) < 0.0004) gone = want;
+
+      var e = soft(gone / 0.8);
+      var s = first.s * Math.pow(last.s / first.s, e);
+      lean.x = ease(lean.x, lean.tx * e, 4, dt);
+      lean.y = ease(lean.y, lean.ty * e, 4, dt);
+      view.style.transform =
+        "translate(" +
+        (fixed.x - fixed.px * s + lean.x).toFixed(2) +
+        "px, " +
+        (fixed.y - fixed.py * s + lean.y).toFixed(2) +
+        "px) scale(" +
+        s.toFixed(5) +
+        ")";
+      paper.style.opacity = (1 - soft(gone / 0.36)).toFixed(3);
+      edge.style.opacity = clamp(1 + at.top / (H * 0.22), 0, 1).toFixed(3);
+
+      var n = Math.round(clamp((gone - 0.64) / 0.3, 0, 1) * letters.length);
+      while (lit < n) letters[lit++].classList.add("is-lit");
+      while (lit > n) letters[--lit].classList.remove("is-lit");
+      node.classList.toggle("is-lit", gone > 0.78);
+      root.classList.toggle("is-ending", gone > 0.5); // the top bar leaves
+    }
+
+    // the camera gives a little towards the mouse
+    if (!still)
+      scene.addEventListener("pointermove", function (e) {
+        if (e.pointerType !== "mouse") return;
+        lean.tx = (0.5 - e.clientX / scene.clientWidth) * 22;
+        lean.ty = (0.5 - e.clientY / scene.clientHeight) * 14;
+      });
+    if (!still) {
+      whileVisible(node, draw);
+      // left in one jump (Home key, a link): the top bar comes back, and
+      // the shot starts over next time
+      new IntersectionObserver(function (entries) {
+        if (entries[entries.length - 1].isIntersecting) return;
+        gone = null;
+        root.classList.remove("is-ending");
+      }).observe(node);
+    }
     return { node: node, fit: fit };
   }
 
@@ -1017,7 +1200,7 @@ window.renderHomePage = function (kit) {
   // Contact, in the links of this page, scrolls down to the contacts.
   function toContact(glide) {
     window.scrollTo({
-      top: last.node.getBoundingClientRect().top + window.scrollY,
+      top: document.documentElement.scrollHeight, // the scene, complete
       behavior: glide && !still ? "smooth" : "instant",
     });
     last.node.focus({ preventScroll: true });
@@ -1030,8 +1213,27 @@ window.renderHomePage = function (kit) {
     kit.stopScroll();
     toContact(true);
   });
-  if (window.location.hash === "#contact")
-    kit.nextFrame(function () {
-      toContact(false);
+  // Coming from another page the end moves while fonts and photos arrive:
+  // stay there until the visitor does something.
+  if (window.location.hash === "#contact") {
+    // (the browser itself goes back to the beginning of the scene, once)
+    var stay = function () {
+      if (stay) toContact(false);
+    };
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (name) {
+      window.addEventListener(
+        name,
+        function () {
+          stay = null;
+        },
+        { once: true, passive: true },
+      );
     });
+    kit.nextFrame(stay);
+    [150, 400, 900, 1600].forEach(function (after) {
+      setTimeout(function () {
+        if (stay) stay();
+      }, after);
+    });
+  }
 };

@@ -71,17 +71,23 @@ window.SITE = {
       { src: "archive/13.jpg", at: "full", from: "4 28 50 30" },
       { src: "archive/68.jpg", at: "first", from: "36 58 34 30" },
       { src: "archive/69.jpg", at: "second", from: "24 28 58 22", zoom: 1.035 },
-      { src: "archive/11.jpg", at: "full", from: "54 28 18 20" },
+      { src: "archive/14.jpg", at: "full", from: "26 38 36 32" },
       { src: "archive/50.jpg", at: "left", from: "20 30 60 30" },
       { src: "archive/35.jpg", at: "right", from: "46 36 34 28" },
     ],
-    // The projects, each with the photo it shows here and the part of it
-    // to keep in view while it is closed (from 0, left, to 100, right).
+    // The projects, each with the photo it shows here, best in colour, and
+    // the part of it to keep in view where it is cropped.
     projects: [
-      { project: "pollino", cover: "09.jpg", focus: 30 },
-      { project: "dc-skate", cover: "01.jpg", focus: 66 },
-      { project: "coppa-pizzeria-2026", cover: "01.jpg", focus: 34 },
+      { project: "pollino", cover: "09.jpg", focus: "30% 50%" },
+      { project: "dc-skate", cover: "07.jpg", focus: "56% 21%" },
+      { project: "coppa-pizzeria-2026", cover: "01.jpg", focus: "34% 50%" },
     ],
+    // The photo the page ends in, with the contacts on its black walls.
+    // `arch`: centre, radius and lower edge of the arch, in a photo 1500 wide.
+    ending: {
+      src: "archive/11.jpg",
+      arch: { x: 743, y: 602, r: 448, dark: 842 },
+    },
   },
 
   info: {

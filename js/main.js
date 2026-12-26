@@ -382,6 +382,19 @@
     return svg;
   }
 
+  // The Instagram mark, as thin as the other lines of the site.
+  function instagram() {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "instagram");
+    svg.innerHTML =
+      '<rect x="1.5" y="1.5" width="21" height="21" rx="6"/>' +
+      '<circle cx="12" cy="12" r="5"/>' +
+      '<circle class="instagram__dot" cx="18" cy="6" r="0.9"/>';
+    return svg;
+  }
+
   function onResize(fn) {
     fn();
     if (document.fonts) document.fonts.ready.then(fn);
@@ -833,7 +846,11 @@
       { href: "index.html#contact", label: "Contact", key: "contact" },
     ];
 
-    var links = items.map(function (item, i) {
+    // The menu of phones has the contacts at its foot already.
+    var pages = items.filter(function (item) {
+      return item.key !== "contact";
+    });
+    var links = pages.map(function (item, i) {
       var link = el(
         "a",
         {
@@ -855,16 +872,21 @@
     var foot = el("div", { class: "menu__foot mono" }, [
       el("a", { href: "mailto:" + site.email, text: site.email }),
       site.instagram
-        ? el("a", {
-            href: site.instagram.url,
-            target: "_blank",
-            rel: "noopener",
-            text: site.instagram.handle,
-          })
+        ? el(
+            "a",
+            {
+              class: "menu__instagram",
+              href: site.instagram.url,
+              target: "_blank",
+              rel: "noopener",
+              "aria-label": "Instagram, " + site.instagram.handle,
+            },
+            [instagram()],
+          )
         : null,
       el("span", { class: "menu__date", text: today() }),
     ]);
-    foot.style.setProperty("--i", items.length);
+    foot.style.setProperty("--i", pages.length);
     var menu = el(
       "div",
       {
@@ -1421,6 +1443,7 @@
       photosIn: photosIn,
       picture: picture,
       arrow: arrow,
+      instagram: instagram,
       lightUp: lightUp,
       navigate: navigate,
       setTitle: setTitle,
@@ -2474,7 +2497,7 @@
   // click, or a long press on a phone), no dragging one out, no saving the
   // page with them. The CSS also keeps the pointer off the photos.
   var PHOTO_AREAS =
-    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .stage, .info__portrait, .shot__frame, .panel__media";
+    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .stage, .info__portrait, .shot__frame, .panel__media, .end__view";
   document.addEventListener("contextmenu", function (e) {
     if (e.target.closest && e.target.closest(PHOTO_AREAS)) e.preventDefault();
   });

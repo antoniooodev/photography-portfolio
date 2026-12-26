@@ -147,35 +147,54 @@ html.has-opening:not(.is-arriving) .topbar { opacity: 0; }
 .panel__meta { padding-top: 8px; overflow: hidden; color: var(--quiet); white-space: nowrap; text-overflow: ellipsis; }
 
 /* ==========================================================================
-   Contacts, on black
+   Contacts: the page ends inside a photo (JS moves the camera)
    ========================================================================== */
 
-.end {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 72px;
-  min-height: calc(100vh - 60px);
-  margin-top: 20vh;
-  padding: 40px var(--edge) 48px;
-  outline: none;
-  background: #050505;
-  color: var(--ivory);
-}
-.end__head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 16px; }
-.end__head h2 { grid-column: 1 / 7; padding-top: 10px; font-weight: 400; }
-.end__head p { grid-column: 7 / 13; max-width: 14em; font-family: var(--font-display); font-size: clamp(34px, 3.9vw, 68px); font-style: italic; letter-spacing: -0.018em; line-height: 1.04; text-wrap: balance; }
-/* JS fits it to the width */
-.end__mail { display: flex; font-family: var(--font-display); font-size: 6.6vw; letter-spacing: -0.03em; line-height: 1.12; white-space: nowrap; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 1s var(--ease-out); }
-.end__mail span { flex: none; }
-.end__mail:focus-visible { background-size: 100% 1px; }
-@media (hover: hover) { .end__mail:hover { background-size: 100% 1px; } }
-.end__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
-.end__list dt { padding-bottom: 8px; color: rgba(247, 246, 242, 0.62); }
-.end__list dd { font-family: var(--font-display); font-size: 23px; letter-spacing: -0.01em; line-height: 1.2; }
+/* the scene stays for the length of the shot */
+.end { position: relative; height: 260vh; outline: none; background: #000; color: var(--ivory); }
+.end__scene { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
+.end__view { position: absolute; left: 0; top: 0; width: 1500px; transform-origin: 0 0; }
+.end__view img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.end__ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.end__sentence { fill: currentColor; font-family: var(--font-display); font-style: italic; letter-spacing: -0.005em; }
+.end__sentence tspan { fill-opacity: 0; transition: fill-opacity 0.7s var(--ease-in-out); }
+.end__sentence tspan.is-lit { fill-opacity: 1; }
+.end__paper { position: absolute; inset: 0; background: var(--bg); pointer-events: none; }
+.end__edge { position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(var(--bg), rgba(247, 246, 242, 0)); pointer-events: none; }
 
-body[data-page="home"] .credit { padding-top: 0; background: #050505; color: rgba(247, 246, 242, 0.62); }
+/* the contacts: as tall as the screen with the bars of a phone in view */
+.end__plan { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100vh; height: 100svh; padding: 0 var(--edge) 48px; pointer-events: none; }
+.end__plan > * { opacity: 0; transition: opacity 0.9s var(--ease-in-out); }
+.end.is-lit .end__plan > * { opacity: 1; }
+.end__plan a { visibility: hidden; transition: visibility 0s 0.9s; }
+.end.is-lit .end__plan a { visibility: visible; pointer-events: auto; transition: visibility 0s; }
+.end__corners { position: absolute; left: var(--edge); right: var(--edge); top: 24px; display: flex; justify-content: space-between; color: rgba(247, 246, 242, 0.62); }
+/* one on each wall, on the ground of the photo */
+.end__walls { position: absolute; left: var(--edge); right: var(--edge); top: var(--wall); display: flex; align-items: center; justify-content: space-between; height: 48px; margin-top: -60px; }
+.end__phone { font-family: var(--font-display); font-size: clamp(21px, 1.9vw, 32px); letter-spacing: -0.01em; line-height: 48px; }
+.end__instagram { margin-right: -9px; padding: 9px; }
+.end__instagram .instagram { width: 34px; height: 34px; stroke-width: 0.9; }
+/* JS fits it to the width */
+.end__mail { display: flex; justify-content: center; font-family: var(--font-display); font-size: 9vw; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
+.end__mail span { flex: none; }
+@media (hover: hover) {
+  .end__phone, .end__instagram .instagram, .end__mail span { transition: opacity 0.4s var(--ease-in-out); }
+  /* the light goes to the one under the pointer */
+  .end.is-lit .end__plan:has(a:hover) a:not(:hover) { opacity: 0.35; }
+  .end.is-lit .end__plan a { transition: opacity 0.5s var(--ease-in-out); }
+}
+
+/* the scene has the whole screen */
+html.is-ending:not(.menu-open) .topbar:not(:focus-within) { opacity: 0; pointer-events: none; }
+
+body[data-page="home"] .credit { position: relative; height: calc(44px + env(safe-area-inset-bottom)); margin-top: calc(-44px - env(safe-area-inset-bottom)); padding: 12px 0 0; color: rgba(247, 246, 242, 0.62); opacity: 0; transition: opacity 0.9s var(--ease-in-out); }
+body[data-page="home"] .end.is-lit + .credit { opacity: 1; }
 body[data-page="home"] .credit a:hover { color: var(--ivory); }
+
+@media (prefers-reduced-motion: reduce) {
+  .end { height: auto; }
+  .end__scene { position: relative; }
+}
 
 /* ==========================================================================
    One column: phones, tablets held upright, phones held sideways
@@ -216,17 +235,12 @@ body[data-page="home"] .credit a:hover { color: var(--ivory); }
   .works__head h2 { font-size: clamp(64px, 22vw, 150px); }
   .panels { flex-direction: column; gap: 52px; }
   .panel__media { height: auto; margin: 0 calc(var(--edge) * -1); }
-  .panel__media img { height: auto; aspect-ratio: 3 / 2 !important; }
+  .panel__media img { height: auto; aspect-ratio: var(--ar) !important; }
   .panel.is-open .panel__media { filter: grayscale(1); }
   .panel.is-focus .panel__media, .panel.is-open:active .panel__media { filter: grayscale(0); }
   .panel__title { padding-top: 14px; font-size: 34px; }
 
-  .end { min-height: calc(100svh - 60px); margin-top: 120px; padding-top: 28px; gap: 64px; }
-  .end__head { display: flex; flex-direction: column; gap: 36px; }
-  .end__head p { font-size: clamp(38px, 10.4vw, 64px); }
-  .end__mail { flex-direction: column; font-size: 10vw; line-height: 1.04; }
-  .end__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
-  .end__list dd { font-size: 20px; }
+  .end { height: 230vh; height: 230lvh; }
 }
 
 /* tablets held upright, phones held sideways: the text beside the portrait */
@@ -242,4 +256,13 @@ body[data-page="home"] .credit a:hover { color: var(--ivory); }
   .night__sign { flex-direction: row; }
   .sign { width: calc(var(--units) * 0.0125%); }
   .shot--tall, .shot--second, .shot--right, .shot--first, .shot--left { width: 46%; }
+}
+
+/* no walls beside the arch: the contacts under it */
+@media (max-width: 759px) {
+  .end__plan { padding-bottom: 60px; }
+  .end__corners { top: 18px; }
+  .end__walls { position: static; order: 2; height: auto; margin: 14px 0 0; }
+  .end__mail { flex-direction: column; align-items: center; line-height: 1; }
+  .end__phone { font-size: 24px; }
 }
