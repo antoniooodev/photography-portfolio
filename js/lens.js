@@ -170,9 +170,19 @@ window.createLens = function (scene, draw) {
       canvas.style.width = canvas.style.height = SIDE * R + "px";
       canvas.width = canvas.height = Math.round(SIDE * R * ratio);
       gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(uniforms.size, W, H);
+      gl.uniform1f(uniforms.radius, R);
+      gl.uniform1f(uniforms.side, SIDE);
+      lens.paint();
+    },
+    // What is under the glass, drawn again; coarser while it `moves`.
+    paint: function (moves) {
+      if (lost || !R) return;
+      var ratio = Math.min(window.devicePixelRatio || 1, 2);
       // what is under it is enlarged: painted finer than the screen
       var limit = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 5120);
-      var fine = Math.min(ratio * 1.4, limit / Math.max(W, H));
+      var fine =
+        Math.min(ratio * 1.4, limit / Math.max(W, H)) * (moves ? 0.5 : 1);
       var sheet = document.createElement("canvas");
       sheet.width = Math.round(W * fine);
       sheet.height = Math.round(H * fine);
@@ -188,9 +198,6 @@ window.createLens = function (scene, draw) {
       );
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.uniform2f(uniforms.size, W, H);
-      gl.uniform1f(uniforms.radius, R);
-      gl.uniform1f(uniforms.side, SIDE);
       sheet.width = 0; // free the memory at once
     },
     // Its centre, in px from the corner of the scene.

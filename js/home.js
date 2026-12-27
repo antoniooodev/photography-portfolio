@@ -451,7 +451,8 @@ window.renderHomePage = function (kit) {
   //   open    the photo starts from a detail and opens to the rest
   //   colour  it starts in black and white, and the colour sweeps over it
   //           (two versions of the same shot)
-  //   burst   other shots go by, one over the other, before it
+  //   burst   other shots go by, one over the other, before it (on upright
+  //           screens nothing is cut: each is whole, as wide as the screen)
   var LEAD = { open: 0.32, colour: 0.32, burst: 0.56 }; // part of the scene
 
   function work(entry) {
@@ -496,9 +497,27 @@ window.renderHomePage = function (kit) {
       });
 
       var now = null;
-      function set(x) {
-        if (x === now) return;
+      var whole = false;
+      // `keep`: the photos are never cut, neither by the screen nor by one
+      // another. Each takes the place of the one before in a moment (CSS).
+      function set(x, keep) {
+        if (x === now && keep === whole) return;
+        if (keep !== whole) {
+          whole = keep;
+          node.classList.toggle("is-stack", keep);
+          layers.forEach(function (layer) {
+            layer.style.visibility = layer.style.clipPath = "";
+            layer.style.transform = "";
+          });
+        }
         now = x;
+        if (keep) {
+          var last = Math.min(Math.floor(x * layers.length), layers.length - 1);
+          layers.forEach(function (layer, i) {
+            layer.classList.toggle("is-on", i <= last);
+          });
+          return;
+        }
         if (grey) {
           grey.style.clipPath =
             "inset(0 0 0 " + (soft(x) * 100).toFixed(3) + "%)";
@@ -587,6 +606,7 @@ window.renderHomePage = function (kit) {
     // The row is laid out as large as it is at the start and only ever made
     // smaller, so the photos stay sharp.
     var plan = null;
+    var stack = false; // the photos of a burst, each one whole
     var size = "";
     function measure() {
       var W = scene.clientWidth;
@@ -671,11 +691,20 @@ window.renderHomePage = function (kit) {
       foot.style.transform = "translateY(" + -lift.toFixed(1) + "px)";
 
       var at = cover.at;
-      var s = Math.max(W / at.w, H / at.h) * 1.002;
+      stack = upright && entry.effect === "burst";
+      // (what is seen of the scene while the bars of a phone are there)
+      var seen = foot.offsetTop + foot.offsetHeight + (small ? 16 : 22);
+      var s = stack
+        ? Math.max(Math.min(W / at.w, (seen - edge * 2) / at.h), 1.002)
+        : Math.max(W / at.w, H / at.h) * 1.002;
       var focus = (shape.focus || "50% 50%").split(" ").map(parseFloat);
       // the point to look at in the middle, without leaving the photo
       var left = clamp(W / 2 - (at.w * s * focus[0]) / 100, W - at.w * s, 0);
       var top = clamp(H / 2 - (at.h * s * focus[1]) / 100, H - at.h * s, 0);
+      if (stack) {
+        left = (W - at.w * s) / 2;
+        top = (seen - at.h * s) / 2;
+      }
       // the detail an opening starts from: left, top, width and height, in
       // hundredths of the photo
       var from = (shape.from || "0 0 100 100").split(" ").map(Number);
@@ -713,6 +742,7 @@ window.renderHomePage = function (kit) {
         });
         f.img.style.transformOrigin = "";
         f.img.style.transform = "";
+        f.node.style.opacity = "";
       });
       cover.img.style.transformOrigin =
         from[0] + from[2] / 2 + "% " + (from[1] + from[3] / 2) + "%";
@@ -756,7 +786,11 @@ window.renderHomePage = function (kit) {
       frames.forEach(function (f, i) {
         // the others, as the camera uncovers them
         var side = clamp((b - 0.2 - i * 0.12) / 0.5, 0, 1);
-        f.set(f === cover ? a : side);
+        if (stack) {
+          f.set(f === cover ? a : 1, true);
+          // the screen is not full: they come in with the camera
+          if (f !== cover) f.node.style.opacity = soft((b - 0.15) / 0.5);
+        } else f.set(f === cover ? a : side, false);
         if (f.plain && f !== cover)
           f.img.style.transform =
             "scale(" + (1.2 - 0.2 * soft(b)).toFixed(4) + ")";
@@ -794,9 +828,10 @@ window.renderHomePage = function (kit) {
 
   /* ---------- contacts ---------- */
 
-  // The business card: black, signed; it turns over and shows the number,
-  // which can be called or saved among the contacts. It leans towards the
-  // mouse.
+  // The business card: black, signed on one side; on the other the number,
+  // which can be called or saved among the contacts. It comes up signed and
+  // turns over; then it is turned by hand, with the mouse or a finger, and
+  // settles on the nearest side. A click on the paper turns it too.
   function businessCard() {
     var c = site.info.contact;
     var parts = site.name.split(" ");
@@ -859,38 +894,237 @@ window.renderHomePage = function (kit) {
       back,
     ]);
     var node = el("div", { class: "card" }, [body]);
-    var turned = false;
-    body.addEventListener("transitionend", function (e) {
-      if (e.target !== body || e.propertyName !== "transform") return;
-      turned = !!node.closest(".is-lit");
-      if (!turned) node.classList.remove("is-leaning");
-    });
-    if (!still) {
-      node.addEventListener("pointermove", function (e) {
-        if (e.pointerType !== "mouse") return;
-        // once it has turned over
-        if (!turned) return;
-        node.classList.add("is-leaning");
-        var r = node.getBoundingClientRect();
-        var x = (e.clientX - r.left) / r.width - 0.5;
-        var y = (e.clientY - r.top) / r.height - 0.5;
-        node.style.setProperty("--lean-x", (-y * 12).toFixed(2) + "deg");
-        node.style.setProperty("--lean-y", (x * 14).toFixed(2) + "deg");
-      });
-      node.addEventListener("pointerleave", function () {
-        node.style.setProperty("--lean-x", "0deg");
-        node.style.setProperty("--lean-y", "0deg");
-      });
+
+    var ready = false; // it has come up and turned over by itself
+    var timer = 0;
+    var angle = -12; // 0 the signature, 180 the number, and so on
+    var goal = 180;
+    var coming = null; // the seconds since it began to turn over by itself
+    var speed = 0; // degrees a second
+    var lean = { x: 18, y: 0 };
+    var want = { x: 0, y: 0 };
+    var hold = null;
+    var moved = false; // the click that ends a turn does nothing
+    var id = 0;
+    var last = 0;
+
+    function signed() {
+      return Math.cos((angle * Math.PI) / 180) > 0;
     }
-    return { node: node, back: back };
+    // (browsers do not agree on hiding the back of what is turned: one side
+    // at a time is on the page)
+    function show() {
+      node.classList.toggle("is-signed", signed());
+      node.style.setProperty("--turn", (angle + lean.y).toFixed(2) + "deg");
+      node.style.setProperty("--lean", lean.x.toFixed(2) + "deg");
+      if (card.turned) card.turned();
+    }
+    function tick(now) {
+      var dt = clamp((now - last) / 1000, 0.001, 0.04);
+      last = now;
+      if (coming !== null) {
+        coming += dt;
+        var x = soft(coming / 1.25);
+        angle = mix(-12, 180, x);
+        lean.x = mix(18, 0, x);
+        if (coming >= 1.25) {
+          coming = null;
+          ready = true;
+        }
+        id = requestAnimationFrame(tick);
+        return show();
+      }
+      if (!hold) {
+        speed += ((goal - angle) * 70 - speed * 13) * dt;
+        angle += speed * dt;
+      }
+      lean.x = ease(lean.x, want.x, 9, dt);
+      lean.y = ease(lean.y, want.y, 9, dt);
+      var rest =
+        !hold &&
+        Math.abs(goal - angle) < 0.05 &&
+        Math.abs(speed) < 1 &&
+        Math.abs(want.x - lean.x) + Math.abs(want.y - lean.y) < 0.02;
+      if (rest) {
+        angle = goal;
+        lean.x = want.x;
+        lean.y = want.y;
+        speed = 0;
+      }
+      id = rest ? 0 : requestAnimationFrame(tick);
+      show();
+    }
+    function run() {
+      if (!ready) return;
+      if (still && !hold) {
+        // no movement of its own
+        angle = goal;
+        lean.x = lean.y = speed = 0;
+        return show();
+      }
+      if (id) return;
+      last = performance.now();
+      id = requestAnimationFrame(tick);
+    }
+    // to the side nearest to where it is going
+    function settle(way) {
+      goal = Math.round((angle + way) / 180) * 180;
+      want.x = want.y = 0;
+      run();
+    }
+
+    node.addEventListener("dragstart", function (e) {
+      e.preventDefault();
+    });
+    node.addEventListener("pointerdown", function (e) {
+      moved = false;
+      if (!ready || e.button || hold) return;
+      hold = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        from: angle,
+        at: e.clientX,
+        time: e.timeStamp,
+        on: false,
+      };
+    });
+    node.addEventListener("pointermove", function (e) {
+      if (!ready) return;
+      if (!hold) {
+        if (e.pointerType !== "mouse" || still) return;
+        // it leans towards the mouse
+        var r = node.getBoundingClientRect();
+        want.x = -((e.clientY - r.top) / r.height - 0.5) * 12;
+        want.y = ((e.clientX - r.left) / r.width - 0.5) * 14;
+        return run();
+      }
+      if (e.pointerId !== hold.id) return;
+      var x = e.clientX - hold.x;
+      if (!hold.on) {
+        if (Math.abs(x) < 6) return;
+        hold.on = moved = true;
+        hold.x = e.clientX;
+        hold.from = angle;
+        x = speed = 0;
+        node.setPointerCapture(e.pointerId);
+        node.classList.add("is-held");
+      }
+      // the width of the card is half a turn
+      angle = hold.from + (x / node.offsetWidth) * 180;
+      want.x = clamp((hold.y - e.clientY) * 0.12, -16, 16);
+      want.y = 0;
+      var lasts = Math.max((e.timeStamp - hold.time) / 1000, 0.004);
+      speed = mix(
+        speed,
+        (((e.clientX - hold.at) / node.offsetWidth) * 180) / lasts,
+        0.4,
+      );
+      hold.at = e.clientX;
+      hold.time = e.timeStamp;
+      run();
+    });
+    function drop(e) {
+      if (!hold || e.pointerId !== hold.id) return;
+      var on = hold.on;
+      if (e.timeStamp - hold.time > 90) speed = 0;
+      speed = clamp(speed, -1400, 1400);
+      hold = null;
+      node.classList.remove("is-held");
+      if (on) settle(clamp(speed * 0.16, -170, 170));
+    }
+    // (outside too: the mouse may leave the card before it is held)
+    window.addEventListener("pointerup", drop);
+    window.addEventListener("pointercancel", drop);
+    node.addEventListener("pointerleave", function () {
+      want.x = want.y = 0;
+      run();
+    });
+    node.addEventListener(
+      "click",
+      function (e) {
+        if (moved) {
+          e.preventDefault();
+          e.stopPropagation();
+          moved = false;
+          return;
+        }
+        if (!ready || e.target.closest("a, button")) return;
+        var r = node.getBoundingClientRect();
+        goal += e.clientX < r.left + r.width / 2 ? -180 : 180;
+        run();
+      },
+      true,
+    );
+    // from the keyboard the number is always in sight
+    back.addEventListener("focusin", function () {
+      if (hold || !signed()) return;
+      if (ready) return settle(180);
+      over();
+    });
+    // turned over at once
+    function over() {
+      clearTimeout(timer);
+      coming = null;
+      ready = true;
+      angle = goal = 180;
+      speed = lean.x = lean.y = 0;
+      show();
+    }
+
+    var card = {
+      node: node,
+      back: back,
+      turned: null, // called while it turns
+      angle: function () {
+        return angle;
+      },
+      // the contacts are on the page, or no longer
+      lit: function (on) {
+        clearTimeout(timer);
+        if (!on) {
+          ready = false;
+          cancelAnimationFrame(id);
+          id = 0;
+          hold = coming = null;
+          node.classList.remove("is-held");
+          // once it has gone
+          timer = setTimeout(function () {
+            angle = -12;
+            goal = 180;
+            lean.x = 18;
+            speed = lean.y = want.x = want.y = 0;
+            show();
+          }, 420);
+          return;
+        }
+        if (still || ready) return over();
+        // the time to read the signature
+        timer = setTimeout(function () {
+          coming = 0;
+          last = performance.now();
+          id = requestAnimationFrame(tick);
+        }, 1050);
+      },
+    };
+    show();
+    return card;
   }
 
   // A sentence on the work, out of focus, and a lens of glass that goes over
   // it: under the lens the words are sharp, and once it has passed they stay
   // so. Then come the contacts. The lens follows the mouse; on touch screens
   // a finger drags it, or calls it with a tap. The glass is in js/lens.js.
+  // On phones one thing at a time: once read, the sentence leaves the screen
+  // to the card and the links.
   function contacts() {
     var c = site.info.contact;
+    var phone = window.matchMedia(
+      "(max-width: 759px) and (max-aspect-ratio: 1/1)",
+    );
+    function alone() {
+      return phone.matches && !still;
+    }
 
     var words = c.lead.split(" ").map(function (text) {
       return el("span", { class: "focus__word", text: text });
@@ -916,8 +1150,17 @@ window.renderHomePage = function (kit) {
     var mail = el("a", {
       class: "focus__mail",
       href: "mailto:" + site.email,
-      text: site.email,
     });
+    var letter = svg(
+      "svg",
+      { class: "instagram", viewBox: "0 0 24 24", "aria-hidden": "true" },
+      [
+        svg("rect", { x: 1.5, y: 4, width: 21, height: 16, rx: 3.5 }),
+        svg("path", { d: "M2.6 6.4 12 13.2l9.4-6.8" }),
+      ],
+    );
+    mail.appendChild(letter);
+    mail.appendChild(el("span", { text: site.email }));
     var details = el("div", { class: "focus__details" }, [
       el("div", { class: "focus__links" }, [follow, mail]),
       card.node,
@@ -971,10 +1214,19 @@ window.renderHomePage = function (kit) {
         return style.textTransform === "uppercase" ? text.toUpperCase() : text;
       }
       var range = document.createRange();
+      // on phones, either the sentence or the contacts
+      var lit = node.classList.contains("is-lit");
+      var first = !alone() || !lit;
+      var second = !alone() || lit;
+      // (the sentence may be on its way)
+      var off =
+        lead.getBoundingClientRect().top - origin.top - place(lead).y;
       var walk = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
       while (walk.nextNode()) {
         var text = walk.currentNode;
         if (!text.data.trim() || card.node.contains(text)) continue;
+        var mine = lead.contains(text);
+        if (mine ? !first : !second) continue;
         var style = ink(text.parentNode);
         var rise = ctx.measureText("x").fontBoundingBoxAscent;
         for (var i = 0; i < text.data.length; i++) {
@@ -985,48 +1237,86 @@ window.renderHomePage = function (kit) {
           ctx.fillText(
             shown(text.data[i], style),
             r.left - origin.left,
-            r.top - origin.top + rise,
+            r.top - origin.top + rise - (mine ? off : 0),
           );
         }
       }
-      // the icon: a rounded square, a circle, a dot
-      var at = icon.getBoundingClientRect();
-      ctx.save();
-      ctx.translate(at.left - origin.left, at.top - origin.top);
-      ctx.scale(at.width / 24, at.height / 24);
-      ctx.strokeStyle = ctx.fillStyle = window.getComputedStyle(icon).color;
-      ctx.lineWidth = parseFloat(window.getComputedStyle(icon).strokeWidth) || 1;
-      icon.querySelectorAll("rect, circle").forEach(function (shape) {
-        function n(name) {
-          return parseFloat(shape.getAttribute(name)) || 0;
-        }
-        ctx.beginPath();
-        if (shape.tagName === "rect")
-          ctx.roundRect(n("x"), n("y"), n("width"), n("height"), n("rx"));
-        else ctx.arc(n("cx"), n("cy"), n("r"), 0, 7);
-        if (window.getComputedStyle(shape).fill === "none") ctx.stroke();
-        else ctx.fill();
+      if (!second) return;
+      [icon, letter].forEach(function (drawing) {
+        var at = drawing.getBoundingClientRect();
+        if (!at.width) return;
+        var look = window.getComputedStyle(drawing);
+        ctx.save();
+        ctx.translate(at.left - origin.left, at.top - origin.top);
+        ctx.scale(at.width / 24, at.height / 24);
+        ctx.strokeStyle = ctx.fillStyle = look.color;
+        ctx.lineWidth = parseFloat(look.strokeWidth) || 1;
+        drawing.querySelectorAll("rect, circle, path").forEach(function (shape) {
+          function n(name) {
+            return parseFloat(shape.getAttribute(name)) || 0;
+          }
+          var line = new Path2D(shape.getAttribute("d") || "");
+          if (shape.tagName === "rect")
+            line.roundRect(n("x"), n("y"), n("width"), n("height"), n("rx"));
+          else if (shape.tagName === "circle")
+            line.arc(n("cx"), n("cy"), n("r"), 0, 7);
+          if (window.getComputedStyle(shape).fill === "none") ctx.stroke(line);
+          else ctx.fill(line);
+        });
+        ctx.restore();
       });
-      ctx.restore();
-      // the card, turned over
+      // the card, on the side it shows and as narrow as it looks
       var box = place(card.node);
+      var side = Math.cos((card.angle() * Math.PI) / 180);
+      ctx.save();
+      ctx.translate(box.x + box.w / 2, 0);
+      ctx.scale(Math.max(Math.abs(side), 0.004), 1);
+      ctx.translate(-box.x - box.w / 2, 0);
       ctx.fillStyle = window.getComputedStyle(card.back).backgroundColor;
       ctx.fillRect(box.x, box.y, box.w, box.h);
-      card.back.querySelectorAll("span, a, button").forEach(function (n) {
-        var first = n.firstChild;
-        if (!first || first.nodeType !== 3) return;
-        var look = ink(n);
-        if ("letterSpacing" in ctx) ctx.letterSpacing = look.letterSpacing;
-        var b = place(n);
-        var m = ctx.measureText("x");
-        ctx.fillText(
-          shown(first.data, look),
-          b.x + parseFloat(look.paddingLeft),
-          b.y +
-            b.h / 2 +
-            (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2,
-        );
-      });
+      if (side > 0) {
+        // the signature
+        ctx.fillStyle = window.getComputedStyle(card.back).color;
+        var signs = card.node.querySelectorAll(".sign");
+        var total = 0;
+        signature.words.forEach(function (w) {
+          total += w.box[2];
+        });
+        var unit =
+          parseFloat(window.getComputedStyle(signs[0]).width) /
+          signature.words[0].box[2];
+        var x = box.x + (box.w - total * unit) / 2;
+        signature.words.forEach(function (w) {
+          ctx.save();
+          ctx.translate(x, box.y + box.h / 2);
+          ctx.scale(unit, unit);
+          ctx.translate(-w.box[0], -w.box[1] - w.box[3] / 2);
+          w.letters.forEach(function (one) {
+            ctx.save();
+            ctx.translate(one[1], 0);
+            ctx.fill(new Path2D(signature.letters[one[0]].shape));
+            ctx.restore();
+          });
+          ctx.restore();
+          x += w.box[2] * unit;
+        });
+      } else
+        card.back.querySelectorAll("span, a, button").forEach(function (n) {
+          var first = n.firstChild;
+          if (!first || first.nodeType !== 3 || !n.offsetWidth) return;
+          var look = ink(n);
+          if ("letterSpacing" in ctx) ctx.letterSpacing = look.letterSpacing;
+          var b = place(n);
+          var m = ctx.measureText("x");
+          ctx.fillText(
+            shown(first.data, look),
+            b.x + parseFloat(look.paddingLeft),
+            b.y +
+              b.h / 2 +
+              (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2,
+          );
+        });
+      ctx.restore();
       if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
     }
 
@@ -1036,6 +1326,29 @@ window.renderHomePage = function (kit) {
     if (glass) {
       scene.appendChild(glass.node);
       scene.appendChild(grip);
+      // the copy under the glass follows the card, when the glass is on it
+      var painted = null;
+      var when = 0;
+      card.turned = function () {
+        var angle = card.angle();
+        if (angle === painted || !now) return;
+        var stopped = angle % 180 === 0;
+        var time = performance.now();
+        if (!stopped) {
+          var b = place(card.node);
+          if (
+            time - when < 30 ||
+            now.x < b.x - R ||
+            now.x > b.x + b.w + R ||
+            now.y < b.y - R ||
+            now.y > b.y + b.h + R
+          )
+            return;
+        }
+        painted = angle;
+        when = time;
+        glass.paint(!stopped);
+      };
     }
 
     // The way of the lens: from beyond the right side, along the words, and
@@ -1057,24 +1370,28 @@ window.renderHomePage = function (kit) {
       H = scene.clientHeight;
       if (!W || !H) return;
       var most = clamp(Math.min(W * 0.2, H * 0.185), 58, 210);
-      var rest = clearing(most);
-      if (rest.r < Math.min(most * 0.8, 90)) {
-        // nowhere to be alone: on a corner of the card
-        var box = place(card.node);
-        R = clamp(most * 0.86, 54, 110);
-        var last = place(words[words.length - 1]);
-        rest = {
-          x: Math.min(box.x + box.w - R * 0.6, W - R * 0.9),
-          y: box.y + R - Math.min(box.y - last.y - last.h * 0.9, R * 0.7),
-        };
-      } else R = rest.r;
-      var origin = scene.getBoundingClientRect();
+      var box = place(card.node);
+      var rest;
+      if (alone()) {
+        // above the card, on the right
+        R = clamp((box.y - 56) / 2 - 16, 40, most * 1.08);
+        rest = { x: box.x + box.w - R - 4, y: (box.y + 40) / 2 };
+      } else {
+        rest = clearing(most);
+        R = rest.r;
+        if (R < Math.min(most * 0.8, 90)) {
+          // nowhere to be alone: on a corner of the card
+          var last = place(words[words.length - 1]);
+          R = clamp(most * 0.86, 54, 110);
+          rest = {
+            x: Math.min(box.x + box.w - R * 0.6, W - R * 0.9),
+            y: box.y + R - Math.min(box.y - last.y - last.h * 0.9, R * 0.7),
+          };
+        }
+      }
       stops = words.map(function (n) {
-        var r = n.getBoundingClientRect();
-        return {
-          x: r.left - origin.left + r.width / 2,
-          y: r.top - origin.top + r.height / 2,
-        };
+        var b = place(n);
+        return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
       });
       stops.unshift({ x: W + R * 1.6, y: stops[0].y - R * 0.6 });
       stops.push(rest);
@@ -1161,11 +1478,21 @@ window.renderHomePage = function (kit) {
 
       var n = stops.length - 1;
       var x = clamp(gone / 0.86, 0, 1);
+      var done = x > 0.86;
+      if (alone()) {
+        // it stops on the last word, for the time to read, and is out of the
+        // way when the contacts take the place of the sentence
+        done = gone > 0.76;
+        x = done ? 1 : (clamp(gone / 0.6, 0, 1) * (n - 1)) / n;
+      }
       words.forEach(function (one, i) {
         one.classList.toggle("is-sharp", x * n > i + 0.9);
       });
-      var done = x > 0.86;
-      node.classList.toggle("is-lit", done);
+      if (done !== node.classList.contains("is-lit")) {
+        node.classList.toggle("is-lit", done);
+        card.lit(done);
+        if (glass && alone()) glass.paint();
+      }
       if (!glass) return;
 
       var way = along(x);
@@ -1197,7 +1524,7 @@ window.renderHomePage = function (kit) {
         way.y = mix(way.y, mouse.y, soft(held));
       }
       now = now || way;
-      var speed = drag ? 26 : parked ? 9 : done && held ? 5 : 12;
+      var speed = drag ? 26 : parked ? 9 : done && held ? 5 : done && alone() ? 7 : 12;
       now = still
         ? way
         : { x: ease(now.x, way.x, speed, dt), y: ease(now.y, way.y, speed, dt) };
@@ -1267,7 +1594,7 @@ window.renderHomePage = function (kit) {
         if (e.pointerType === "mouse" || !node.classList.contains("is-lit"))
           return;
         if (!window.matchMedia("(pointer: coarse)").matches) return;
-        if (e.target.closest("a, button, .lens-grip")) return;
+        if (e.target.closest("a, button, .lens-grip, .card")) return;
         parked = point(e);
         push = { x: 0, y: 0 };
         if (still) draw(0, 0);
@@ -1275,7 +1602,9 @@ window.renderHomePage = function (kit) {
     }
     if (!still) {
       scene.addEventListener("pointermove", function (e) {
-        if (e.pointerType === "mouse") mouse = point(e);
+        if (e.pointerType !== "mouse") return;
+        // the card is for the hand: there the lens goes back to its place
+        mouse = card.node.contains(e.target) ? null : point(e);
       });
       scene.addEventListener("pointerleave", function () {
         held = 0;

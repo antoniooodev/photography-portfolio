@@ -57,7 +57,8 @@ window.SITE = {
     //   open     the cover starts from a detail, `from` (left, top, width
     //            and height, in hundredths of the photo)
     //   colour   `before` gives the black-and-white version of each photo
-    //   burst    `shots` go by before the photo, in the same proportions
+    //   burst    `shots` go by before the photo, in the same proportions; on
+    //            upright screens every one is seen whole
     // `wide` and `upright` say what is shown on screens of that shape: the
     // main photo (`cover`), the point of it to look at while it fills the
     // screen (`focus`), and all the `photos`: from left to right on wide
@@ -100,7 +101,7 @@ window.SITE = {
         effect: "burst",
         shots: {
           "01.jpg": ["05.jpg", "12.jpg", "08.jpg", "04.jpg"],
-          "06.jpg": ["11.jpg", "07.jpg", "03.jpg", "10.jpg"],
+          "06.jpg": ["11.jpg", "07.jpg", "10.jpg"],
         },
         wide: {
           cover: "01.jpg",

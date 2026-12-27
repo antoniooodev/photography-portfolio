@@ -817,8 +817,10 @@
     var up = el(
       "button",
       { type: "button", class: "up", "aria-label": "Back to top" },
-      [arrow()],
     );
+    up.innerHTML =
+      '<svg viewBox="0 0 16 30" aria-hidden="true">' +
+      '<path d="M8 29.5V1M1.5 7.5 8 1l6.5 6.5"/></svg>';
     up.addEventListener("click", function () {
       smooth.stop();
       window.scrollTo({ top: 0, behavior: motion ? "smooth" : "instant" });
