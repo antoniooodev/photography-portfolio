@@ -810,10 +810,21 @@
     return number;
   }
 
-  // Small "designed by" line at the bottom of every page.
+  // The end of every page: a small "designed by" line, and an arrow that
+  // goes back to the top.
   function credit(cls) {
     if (!site.credit) return null;
-    return el("p", { class: "credit mono" + (cls ? " " + cls : "") }, [
+    var up = el(
+      "button",
+      { type: "button", class: "up", "aria-label": "Back to top" },
+      [arrow()],
+    );
+    up.addEventListener("click", function () {
+      smooth.stop();
+      window.scrollTo({ top: 0, behavior: motion ? "smooth" : "instant" });
+    });
+    return el("div", { class: "credit mono" + (cls ? " " + cls : "") }, [
+      up,
       el("a", {
         class: "u",
         href: site.credit.url,

@@ -14,7 +14,7 @@ Entering the site, a black screen on which the signature writes itself, stroke b
 
 - **Info.** The name across the page, the portrait, and the bio lighting up word by word while scrolling, with links to the categories; then studies and base. The portrait stays while the text goes by.
 - **Projects.** One scene each, with an effect of its own while scrolling: a photo that opens from a detail, one that goes from black and white to colour (two versions of the same shot), a burst of shots one over the other. Then the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.
-- **Contacts.** A sentence out of focus, and a glass lens that goes over it: under the lens the words are sharp, enlarged and bent as real glass does, and once it has passed they stay in focus. Then come the contacts, and the lens follows the mouse. It is drawn with WebGL (`js/lens.js`); without it, the words come into focus by themselves.
+- **Contacts.** A sentence out of focus, and a glass lens that goes over it: under the lens the words are sharp, enlarged and bent as real glass does, and once it has passed they stay in focus. Then come the contacts: Instagram in large type, the address, and a black business card, signed, that turns over on the phone number, with a button that saves the contact. The lens follows the mouse; on touch screens a finger drags it, or calls it with a tap. It is drawn with WebGL (`js/lens.js`); without it, the words come into focus by themselves.
 
 ![Home page](docs/screenshots/desktop-home.jpg)
 ![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
@@ -49,11 +49,11 @@ A sticky portrait with the name revealed line by line, the bio lighting up word 
 
 ### Mobile
 
-Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the photos open, take their colour and follow one another as they cross the screen, and in the projects index the covers take their colour; the words that change on hover change under the finger; titles lean towards the finger.
+Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the photos open, take their colour and follow one another with the scroll, and in the projects index the covers take their colour; the words that change on hover change under the finger; titles lean towards the finger.
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
-- **Home**: the name on two lines, the portrait, then the projects one under the other, each a block of three whole photos with its title, and the lens over the last sentence.
+- **Home**: the name on two lines, the portrait, then the same scenes as on a computer, with photos chosen for an upright screen: each project fills the screen, plays its effect with the scroll and draws back until its photos are whole, one above the others. At the end the lens moves under the finger.
 - **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects) with the email address and Instagram at its foot.
 - **Overview**: a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole; covers turn to colour as they cross the middle of the screen. Project pages keep portrait pairs side by side and end with a compact version of the next project.
@@ -68,6 +68,7 @@ Phones and wide screens share one design; phones swap the links in the top bar f
 - **Full-screen viewer** on grids and project pages: the photo grows out of its thumbnail and returns there on closing; keyboard (← → Esc) and swipe support.
 - **Top bar on every page**: the name, the city and date, and the links (Menu on phones). It is see-through at the top of the page and white over an opening photo, turns into a solid bar once the page scrolls under it (so text never shows through), and hides while scrolling down, back as soon as the page scrolls up.
 - **Three typefaces**: a serif for titles and reading text, in roman with italics for accents; a quiet sans; a mono for captions and numbers. A script face is kept for the signature on the info page.
+- **Back to the top**: an arrow in a ring at the end of every page.
 - **Icon**: the initials AS, signature style, ivory and ink, as the browser tab icon and the home screen icon on phones (`favicon.ico` and `icons/`). It doesn't appear on the pages themselves.
 - **Photos kept on the page**: no browser menu over a photo (right click, or a long press on a phone), no dragging one out, no saving the page with them. This stops the usual ways of saving an image; screenshots and the browser's developer tools can't be blocked from a web page, and the photo files themselves are public.
 - **Motion**: smooth scrolling with a mouse or trackpad (the page glides to where the wheel sends it; touch screens keep their own scrolling), slow page transitions (view transitions where supported, a fade elsewhere) that give way the moment the page is scrolled, content rising softly into view (a photo only once it has loaded, so no empty frame ever moves), letter-by-letter titles, a hairline showing how far through a project you are, photos drifting at their own pace in the phone column. Photos are never stretched: if a file's proportions differ from the `w` and `h` given in `data.js`, the file wins and the grid lays itself out again. Apart from the home page, where the projects show for a moment without their sky, and the info portrait, which settles from a slight zoom as the page scrolls, effects never zoom or crop them. Everything is switched off for visitors who prefer reduced motion.
@@ -112,7 +113,7 @@ Open **`js/data.js`** and change:
 | `base` | City, country and time zone: the top bar shows the city with today's date, the info page its local time. Place names stay in their original form |
 | `credit` | The small line at the bottom of every page |
 | `categories` | The categories of the overview filter (`slug` is used in the URL) |
-| `home.projects` | The projects on the home page, in order: the main photo (`cover`) and the point of it to look at (`focus`), the photos side by side on wide screens (`photos`), one more for phones (`extra`), and the `effect` (`open`, `colour` or `burst`) with the photos it needs |
+| `home.projects` | The projects on the home page, in order: the `effect` (`open`, `colour` or `burst`) with the photos it needs, and what is shown on `wide` and on `upright` screens: the main photo (`cover`), the point of it to look at (`focus`) and all the `photos` |
 | `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph; on the home page `[word](category)` links a word to a category) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |

@@ -993,6 +993,7 @@ html.menu-open .topbar {
    ========================================================================== */
 
 .credit {
+  position: relative;
   padding: 72px var(--edge) calc(22px + env(safe-area-inset-bottom));
   color: rgba(17, 17, 17, 0.6);
   font-size: 9px;
@@ -1001,6 +1002,14 @@ html.menu-open .topbar {
 }
 .credit a { transition: color 0.4s var(--ease-in-out); }
 .credit a:hover { color: var(--fg); }
+/* back to the top */
+.up { position: absolute; right: var(--edge); bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid currentColor; border-radius: 50%; color: var(--ink); transition: background-color 0.4s var(--ease-out), color 0.4s var(--ease-out); }
+.up .arrow { width: 17px; height: 17px; stroke-width: 1; transform: rotate(-90deg); transition: transform 0.5s var(--ease-out); }
+@media (hover: hover) {
+  .up:hover { background: var(--ink); color: var(--ivory); }
+  .up:hover .arrow { transform: rotate(-90deg) translateX(3px); }
+}
+.up:active { background: var(--ink); color: var(--ivory); }
 
 /* ==========================================================================
    Responsive

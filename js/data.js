@@ -52,43 +52,65 @@ window.SITE = {
       label: "Designed by Antonio Tangaro",
       url: "https://antoniotangaro.dev",
     },
-    // The projects, in order. `cover` is the main photo and `focus` the
-    // point of it to look at while it fills the screen. `photos` are the
-    // ones side by side on wide screens, from left to right, cover
-    // included; `extra` joins them on phones, to pair up with the one that
-    // would be alone. `effect` is what the photos do with the scroll:
+    // The projects, in order. `effect` is what the photos do with the
+    // scroll:
     //   open     the cover starts from a detail, `from` (left, top, width
     //            and height, in hundredths of the photo)
     //   colour   `before` gives the black-and-white version of each photo
     //   burst    `shots` go by before the photo, in the same proportions
+    // `wide` and `upright` say what is shown on screens of that shape: the
+    // main photo (`cover`), the point of it to look at while it fills the
+    // screen (`focus`), and all the `photos`: from left to right on wide
+    // screens; on upright ones the first, which is the cover, stays above
+    // the others.
     projects: [
       {
         project: "pollino",
-        cover: "09.jpg",
-        focus: "40% 50%",
-        photos: ["09.jpg", "08.jpg"],
-        extra: "03.jpg",
         effect: "open",
-        from: "21 40 20 42",
+        wide: {
+          cover: "09.jpg",
+          focus: "40% 50%",
+          from: "21 40 20 42",
+          photos: ["09.jpg", "08.jpg"],
+        },
+        upright: {
+          cover: "08.jpg",
+          focus: "58% 50%",
+          from: "36 38 42 30",
+          photos: ["08.jpg", "09.jpg"],
+        },
       },
       {
         project: "dc-skate",
-        cover: "07.jpg",
-        focus: "50% 38%",
-        photos: ["05.jpg", "07.jpg", "11.jpg"],
         effect: "colour",
         before: { "05.jpg": "04.jpg", "07.jpg": "02.jpg", "11.jpg": "12.jpg" },
+        wide: {
+          cover: "07.jpg",
+          focus: "50% 38%",
+          photos: ["05.jpg", "07.jpg", "11.jpg"],
+        },
+        upright: {
+          cover: "07.jpg",
+          focus: "52% 40%",
+          photos: ["07.jpg", "05.jpg", "11.jpg"],
+        },
       },
       {
         project: "coppa-pizzeria-2026",
-        cover: "01.jpg",
-        focus: "50% 50%",
-        photos: ["06.jpg", "01.jpg"],
-        extra: "07.jpg",
         effect: "burst",
         shots: {
           "01.jpg": ["05.jpg", "12.jpg", "08.jpg", "04.jpg"],
-          "06.jpg": ["11.jpg", "10.jpg"],
+          "06.jpg": ["11.jpg", "07.jpg", "03.jpg", "10.jpg"],
+        },
+        wide: {
+          cover: "01.jpg",
+          focus: "50% 50%",
+          photos: ["06.jpg", "01.jpg"],
+        },
+        upright: {
+          cover: "06.jpg",
+          focus: "46% 50%",
+          photos: ["06.jpg", "01.jpg"],
         },
       },
     ],

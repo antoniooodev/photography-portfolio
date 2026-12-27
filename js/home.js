@@ -20,11 +20,6 @@ window.renderHomePage = function (kit) {
   var app = document.getElementById("app");
   var el = kit.el;
   var still = !kit.motion;
-  // Wide screens hold the portrait in place while the text passes; the
-  // others have one column (same breakpoint as the CSS).
-  var wideQuery = window.matchMedia(
-    "(min-width: 900px) and (min-height: 501px)",
-  );
 
   /* ---------- helpers ---------- */
 
@@ -447,13 +442,11 @@ window.renderHomePage = function (kit) {
 
   /* ---------- the projects ---------- */
 
-  // One scene for each project. On wide screens it stays while its main
-  // photo, as large as the screen, does what is its own (`effect`, below);
-  // then the camera draws back until the photo is whole, in line with
-  // others of the same project, and the title comes in under them. On the
-  // others nothing stays: the photos lie in one block, whole, and do the
-  // same as they cross the screen. The photos and the title lead to the
-  // project page.
+  // One scene for each project. It stays while its main photo, as large as
+  // the screen, does what is its own (`effect`, below); then the camera
+  // draws back until the photo is whole, next to others of the same project
+  // (in one line on wide screens, above them on upright ones), and the title
+  // comes in under them. The photos and the title lead to the project page.
   //
   //   open    the photo starts from a detail and opens to the rest
   //   colour  it starts in black and white, and the colour sweeps over it
@@ -466,15 +459,13 @@ window.renderHomePage = function (kit) {
       return p.slug === entry.project;
     });
     if (!project) return null;
-    var GAP = 12;
     var cat = kit.category(project.category);
     var href = "project.html?p=" + project.slug;
     var lead = LEAD[entry.effect];
     var cover = null;
 
     // A photo of the scene. `set(x)` moves its effect, from 0 to 1.
-    function frame(src, extra) {
-      var main = src === entry.cover;
+    function frame(src) {
       function picture(name) {
         return kit.picture(
           "images/" + project.slug + "/" + name,
@@ -494,15 +485,15 @@ window.renderHomePage = function (kit) {
       var grey = before ? picture(before) : null;
       var node = el(
         "div",
-        {
-          class:
-            "work__photo" +
-            (main ? " work__photo--main" : "") +
-            (extra ? " work__photo--extra" : ""),
-        },
+        { class: "work__photo" },
         layers.concat(grey || []),
       );
-      node.style.setProperty("--ar", (image.w / image.h).toFixed(4));
+      // it loads the copy that fits the size it is given in measure()
+      layers.concat(grey || []).forEach(function (one) {
+        one.addEventListener("photo:load", function () {
+          if (one.room) one.sizes = one.room;
+        });
+      });
 
       var now = null;
       function set(x) {
@@ -529,23 +520,25 @@ window.renderHomePage = function (kit) {
           });
         }
       }
-      var f = {
+      return {
+        src: src,
         node: node,
         img: img,
+        others: layers.slice(0, -1),
         images: layers.concat(grey || []),
         ratio: image.w / image.h,
-        main: main,
         plain: !grey && !others.length,
         set: set,
-        eased: null,
       };
-      if (main) cover = f;
-      return f;
     }
-    var frames = entry.photos.map(function (src) {
-      return frame(src);
-    });
-    var all = frames.concat(entry.extra ? [frame(entry.extra, true)] : []);
+    var all = entry.wide.photos
+      .concat(
+        entry.upright.photos.filter(function (src) {
+          return entry.wide.photos.indexOf(src) < 0;
+        }),
+      )
+      .map(frame);
+    var frames = []; // the ones in the present layout
     var row = el(
       "a",
       { class: "work__row", href: href, tabindex: "-1", "aria-hidden": "true" },
@@ -554,10 +547,11 @@ window.renderHomePage = function (kit) {
       }),
     );
     var lens = el("div", { class: "work__lens" }, [row]);
+    var title = el("h2", { class: "work__title" }, [
+      el("span", { text: project.title }),
+    ]);
     var foot = el("a", { class: "work__foot", href: href }, [
-      el("h2", { class: "work__title" }, [
-        el("span", { text: project.title }),
-      ]),
+      title,
       el("span", { class: "work__side" }, [
         el("span", {
           class: "work__meta mono",
@@ -589,10 +583,6 @@ window.renderHomePage = function (kit) {
       if (e.persisted) cover.node.style.viewTransitionName = "";
     });
 
-    // the detail an opening starts from: left, top, width and height, in
-    // hundredths of the photo
-    var from = (entry.from || "0 0 100 100").split(" ").map(Number);
-
     // Where everything is at the end, and how much closer the camera starts.
     // The row is laid out as large as it is at the start and only ever made
     // smaller, so the photos stay sharp.
@@ -603,117 +593,146 @@ window.renderHomePage = function (kit) {
       var H = scene.clientHeight;
       var key = W + "x" + H + "x" + foot.offsetHeight;
       if (key === size) return;
-      size = key;
-      // large on the screen: the full-size files
-      cover.images.forEach(function (img) {
-        img.sizes = "2400px";
+      var upright = W < H;
+      var small = W < 760;
+      var shape = upright ? entry.upright : entry.wide;
+      var edge = small ? 16 : 24;
+      var gap = small ? 6 : 12;
+      frames = shape.photos.map(function (src) {
+        return all.find(function (f) {
+          return f.src === src;
+        });
       });
-      var edge = 24;
-      var under = foot.offsetTop - 22; // the lower side of the photos
-      var ratios = frames.reduce(function (sum, f) {
-        return sum + f.ratio;
-      }, 0);
+      all.forEach(function (f) {
+        f.node.style.display = frames.indexOf(f) < 0 ? "none" : "block";
+      });
+      cover = frames.find(function (f) {
+        return f.src === shape.cover;
+      });
+      var lines = upright ? [frames.slice(0, 1), frames.slice(1)] : [frames];
+      var ratios = lines.map(function (line) {
+        return line.reduce(function (sum, f) {
+          return sum + f.ratio;
+        }, 0);
+      });
+
+      // as wide as the page, or as high as the room above the title
+      foot.style.left = foot.style.right = title.style.fontSize = "";
       var free = W - edge * 2;
-      var h = Math.min(
-        under - edge,
-        (free - GAP * (frames.length - 1)) / ratios,
-      );
-      // the photos reach both sides: what is left goes between them
-      var gap = (free - h * ratios) / Math.max(frames.length - 1, 1);
-      var x = edge;
-      var at = null;
-      frames.forEach(function (f) {
-        if (f === cover) at = { x: x, w: f.ratio * h };
-        x += f.ratio * h + gap;
+      var wide = free;
+      var under = 0; // the lower side of the photos
+      for (var pass = 0; pass < 2; pass++) {
+        under = foot.offsetTop - (small ? 16 : 22);
+        var room = under - edge - gap * (lines.length - 1);
+        var slope = 0;
+        lines.forEach(function (line, i) {
+          slope += 1 / ratios[i];
+          room += (gap * (line.length - 1)) / ratios[i];
+        });
+        wide = Math.min(free, room / slope);
+        if (!upright) break;
+        // the title starts where the photos do, and is no longer than them
+        foot.style.left = foot.style.right = (W - wide) / 2 + "px";
+        title.style.fontSize = "";
+        var long = (title.firstChild.offsetWidth * 1.03) / wide;
+        if (long > 1)
+          title.style.fontSize =
+            parseFloat(window.getComputedStyle(title).fontSize) / long + "px";
+      }
+      if (!upright) {
+        // on low screens the photos are small: they stay close, in the middle
+        var least = room * ratios[0];
+        var few = Math.max(frames.length - 1, 1);
+        if ((free - Math.min(least, free)) / few > 64) {
+          wide = free = Math.min(least + gap * few, free);
+          edge = (W - free) / 2;
+          foot.style.left = foot.style.right = edge + "px";
+        }
+      }
+      size = W + "x" + H + "x" + foot.offsetHeight;
+
+      var y = 0;
+      lines.forEach(function (line, i) {
+        var h = (wide - gap * (line.length - 1)) / ratios[i];
+        // in one line they reach both sides: what is left goes between them
+        var between = upright
+          ? gap
+          : (free - h * ratios[i]) / Math.max(line.length - 1, 1);
+        var x = 0;
+        line.forEach(function (f) {
+          f.at = { x: x, y: y, w: f.ratio * h, h: h };
+          x += f.ratio * h + between;
+        });
+        y += h + (i < lines.length - 1 ? gap : 0);
       });
-      // on upright screens the scene moves up, towards the middle
-      var lift = Math.max(under - h - H * 0.17, 0) / 2;
+      var high = y;
+      // where there is room to spare the scene moves up, towards the middle
+      var lift = Math.max(under - high - H * (upright ? 0.08 : 0.17), 0) / 2;
       foot.style.transform = "translateY(" + -lift.toFixed(1) + "px)";
-      var y = under - h - lift;
-      var s = Math.max(W / at.w, H / h) * 1.002;
-      var focus = (entry.focus || "50% 50%").split(" ").map(parseFloat);
+
+      var at = cover.at;
+      var s = Math.max(W / at.w, H / at.h) * 1.002;
+      var focus = (shape.focus || "50% 50%").split(" ").map(parseFloat);
       // the point to look at in the middle, without leaving the photo
       var left = clamp(W / 2 - (at.w * s * focus[0]) / 100, W - at.w * s, 0);
-      var top = clamp(H / 2 - (h * s * focus[1]) / 100, H - h * s, 0);
+      var top = clamp(H / 2 - (at.h * s * focus[1]) / 100, H - at.h * s, 0);
+      // the detail an opening starts from: left, top, width and height, in
+      // hundredths of the photo
+      var from = (shape.from || "0 0 100 100").split(" ").map(Number);
       plan = {
         s: s,
-        x1: edge,
-        y1: y,
-        x0: left - (at.x - edge) * s,
-        y0: top,
+        x1: upright ? (W - wide) / 2 : edge,
+        y1: under - high - lift,
+        x0: left - at.x * s,
+        y0: top - at.y * s,
         // the detail on the screen: distances from its four sides
         window: [
-          top + (h * s * from[1]) / 100,
+          top + (at.h * s * from[1]) / 100,
           W - left - (at.w * s * (from[0] + from[2])) / 100,
-          H - top - (h * s * (from[1] + from[3])) / 100,
+          H - top - (at.h * s * (from[1] + from[3])) / 100,
           left + (at.w * s * from[0]) / 100,
         ],
       };
-      row.style.width = free * s + "px";
-      row.style.height = h * s + "px";
+      row.style.width = (upright ? wide : free) * s + "px";
+      row.style.height = high * s + "px";
       frames.forEach(function (f) {
-        f.node.style.width = f.ratio * h * s + "px";
+        ["left", "top", "width", "height"].forEach(function (side, i) {
+          f.node.style[side] = [f.at.x, f.at.y, f.at.w, f.at.h][i] * s + "px";
+        });
+        // The main photo is seen as large as the screen: the full-size file.
+        // On phones the shots that only go by are lighter.
+        var dense = window.devicePixelRatio || 1;
+        f.images.forEach(function (one) {
+          one.room =
+            f !== cover
+              ? Math.ceil(f.at.w) + "px"
+              : small && f.others.indexOf(one) >= 0
+                ? Math.floor(1280 / dense) + "px"
+                : "2400px";
+          if (one.getAttribute("srcset")) one.sizes = one.room;
+        });
+        f.img.style.transformOrigin = "";
+        f.img.style.transform = "";
       });
       cover.img.style.transformOrigin =
         from[0] + from[2] / 2 + "% " + (from[1] + from[3] / 2) + "%";
-    }
-
-    // back to the plain block, when the window gets narrow
-    function release() {
-      if (!size) return;
-      size = "";
-      row.removeAttribute("style");
-      foot.style.transform = "";
       lens.style.clipPath = "";
-      all.forEach(function (f) {
-        f.node.style.width = "";
-      });
     }
 
-    function inset(sides, x, unit) {
+    function inset(sides, x) {
       return x > 0.999
         ? "none"
         : "inset(" +
             sides
               .map(function (v) {
-                return Math.max(v * (1 - x), 0).toFixed(2) + unit;
+                return Math.max(v * (1 - x), 0).toFixed(2) + "px";
               })
               .join(" ") +
             ")";
     }
 
-    var closed = [
-      from[1],
-      100 - from[0] - from[2],
-      100 - from[1] - from[3],
-      from[0],
-    ];
-    function block(dt) {
-      release();
-      var H = window.innerHeight;
-      all.forEach(function (f) {
-        var r = f.node.getBoundingClientRect();
-        if (!r.height || r.bottom < -H * 0.3 || r.top > H * 1.3) return;
-        // 0 as it comes in, 1 when its middle is a little above the centre
-        var middle = (r.top + r.height / 2) / H;
-        var want = still ? 1 : clamp((1 - middle) / 0.56, 0, 1);
-        f.eased =
-          f.eased === null || still ? want : ease(f.eased, want, 9, dt);
-        if (Math.abs(f.eased - want) < 0.0005) f.eased = want;
-        var x = f.eased;
-        f.set(f.main ? x : clamp((x - 0.2) / 0.65, 0, 1));
-        if (!f.plain) return;
-        var e = soft(x);
-        f.node.style.clipPath = f.main
-          ? inset(closed, e, "%")
-          : inset([16, 9, 16, 9], e, "%");
-        f.img.style.transform = "scale(" + (1.14 - 0.14 * e).toFixed(4) + ")";
-      });
-    }
-
     var gone = null;
     function draw(dt) {
-      if (!wideQuery.matches) return block(dt);
       measure();
       var at = node.getBoundingClientRect();
       var length = at.height - scene.clientHeight;
@@ -735,17 +754,16 @@ window.renderHomePage = function (kit) {
         (s / plan.s).toFixed(5) +
         ")";
       frames.forEach(function (f, i) {
-        f.node.style.clipPath = "";
         // the others, as the camera uncovers them
         var side = clamp((b - 0.2 - i * 0.12) / 0.5, 0, 1);
-        f.set(f.main ? a : side);
-        if (f.plain && !f.main)
+        f.set(f === cover ? a : side);
+        if (f.plain && f !== cover)
           f.img.style.transform =
             "scale(" + (1.2 - 0.2 * soft(b)).toFixed(4) + ")";
       });
       if (entry.effect === "open") {
         var e = soft(a);
-        lens.style.clipPath = inset(plan.window, e, "px");
+        lens.style.clipPath = inset(plan.window, e);
         cover.img.style.transform =
           "scale(" + (1.1 - 0.1 * e).toFixed(4) + ")";
       }
@@ -776,45 +794,133 @@ window.renderHomePage = function (kit) {
 
   /* ---------- contacts ---------- */
 
+  // The business card: black, signed; it turns over and shows the number,
+  // which can be called or saved among the contacts. It leans towards the
+  // mouse.
+  function businessCard() {
+    var c = site.info.contact;
+    var parts = site.name.split(" ");
+    var number = site.phone.replace(/[^+\d]/g, "");
+    var save = el("button", { type: "button", class: "card__save" }, [
+      "Save contact",
+      el("span", { class: "card__plus", "aria-hidden": "true" }),
+    ]);
+    save.addEventListener("click", function () {
+      var last = parts.slice(1).join(" ");
+      var file = new Blob(
+        [
+          [
+            "BEGIN:VCARD",
+            "VERSION:3.0",
+            "N:" + last + ";" + parts[0] + ";;;",
+            "FN:" + site.name,
+            "TITLE:" + site.role,
+            "TEL;TYPE=CELL:" + number,
+            "EMAIL:" + site.email,
+            "URL:" + site.instagram.url,
+            "END:VCARD",
+            "",
+          ].join("\r\n"),
+        ],
+        { type: "text/vcard" },
+      );
+      var url = URL.createObjectURL(file);
+      var link = el("a", {
+        href: url,
+        download: site.name.toLowerCase().replace(/\s+/g, "-") + ".vcf",
+      });
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 10000);
+    });
+    var back = el("div", { class: "card__face card__back" }, [
+      el("p", { class: "card__line mono" }, [
+        el("span", { text: site.name }),
+        el("span", { text: site.role }),
+      ]),
+      el("a", {
+        class: "card__number",
+        href: "tel:" + number,
+        text: site.phone,
+        "aria-label": "Call " + site.phone,
+      }),
+      el("p", { class: "card__line mono" }, [
+        el("span", { text: c.note }),
+        save,
+      ]),
+    ]);
+    var body = el("div", { class: "card__body" }, [
+      el("div", { class: "card__face card__front", "aria-hidden": "true" }, [
+        el("div", { class: "card__sign" }, [word(0), word(1)]),
+      ]),
+      back,
+    ]);
+    var node = el("div", { class: "card" }, [body]);
+    var turned = false;
+    body.addEventListener("transitionend", function (e) {
+      if (e.target !== body || e.propertyName !== "transform") return;
+      turned = !!node.closest(".is-lit");
+      if (!turned) node.classList.remove("is-leaning");
+    });
+    if (!still) {
+      node.addEventListener("pointermove", function (e) {
+        if (e.pointerType !== "mouse") return;
+        // once it has turned over
+        if (!turned) return;
+        node.classList.add("is-leaning");
+        var r = node.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5;
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        node.style.setProperty("--lean-x", (-y * 12).toFixed(2) + "deg");
+        node.style.setProperty("--lean-y", (x * 14).toFixed(2) + "deg");
+      });
+      node.addEventListener("pointerleave", function () {
+        node.style.setProperty("--lean-x", "0deg");
+        node.style.setProperty("--lean-y", "0deg");
+      });
+    }
+    return { node: node, back: back };
+  }
+
   // A sentence on the work, out of focus, and a lens of glass that goes over
   // it: under the lens the words are sharp, and once it has passed they stay
-  // so. Then come the contacts, and the lens follows the mouse. The glass is
-  // in js/lens.js.
+  // so. Then come the contacts. The lens follows the mouse; on touch screens
+  // a finger drags it, or calls it with a tap. The glass is in js/lens.js.
   function contacts() {
     var c = site.info.contact;
 
-    var words = c.lead.split(" ").map(function (word) {
-      return el("span", { class: "focus__word", text: word });
+    var words = c.lead.split(" ").map(function (text) {
+      return el("span", { class: "focus__word", text: text });
     });
     var lead = el("p", { class: "focus__lead" });
-    words.forEach(function (word, i) {
+    words.forEach(function (node, i) {
       if (i) lead.appendChild(document.createTextNode(" "));
-      lead.appendChild(word);
+      lead.appendChild(node);
     });
     var icon = kit.instagram();
+    var card = businessCard();
+    var follow = el(
+      "a",
+      {
+        class: "focus__instagram",
+        href: site.instagram.url,
+        target: "_blank",
+        rel: "noopener",
+        "aria-label": "Instagram, " + site.instagram.handle,
+      },
+      [icon, el("span", { text: site.instagram.handle })],
+    );
+    var mail = el("a", {
+      class: "focus__mail",
+      href: "mailto:" + site.email,
+      text: site.email,
+    });
     var details = el("div", { class: "focus__details" }, [
-      el("a", {
-        class: "focus__mail",
-        href: "mailto:" + site.email,
-        text: site.email,
-      }),
-      el("a", {
-        class: "focus__phone",
-        href: "tel:" + site.phone.replace(/[^+\d]/g, ""),
-        text: site.phone,
-      }),
-      el("p", { class: "focus__note mono", text: c.note }),
-      el(
-        "a",
-        {
-          class: "focus__instagram",
-          href: site.instagram.url,
-          target: "_blank",
-          rel: "noopener",
-          "aria-label": "Instagram, " + site.instagram.handle,
-        },
-        [icon],
-      ),
+      el("div", { class: "focus__links" }, [follow, mail]),
+      card.node,
     ]);
     var scene = el("div", { class: "focus__scene" }, [lead, details]);
     var node = el(
@@ -831,18 +937,25 @@ window.renderHomePage = function (kit) {
       ],
     );
 
+    // Where something is in the scene, whatever way it is turned.
+    function place(n) {
+      var x = 0;
+      var y = 0;
+      for (var p = n; p && p !== scene; p = p.offsetParent) {
+        x += p.offsetLeft;
+        y += p.offsetTop;
+      }
+      return { x: x, y: y, w: n.offsetWidth, h: n.offsetHeight };
+    }
+
     // What the lens finds under it: the same words, in the same places.
     function paint(ctx, W, H) {
       var origin = scene.getBoundingClientRect();
       ctx.fillStyle = window.getComputedStyle(scene).backgroundColor;
       ctx.fillRect(0, 0, W, H);
       ctx.textBaseline = "alphabetic";
-      var range = document.createRange();
-      var walk = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-      while (walk.nextNode()) {
-        var text = walk.currentNode;
-        if (!text.data.trim()) continue;
-        var style = window.getComputedStyle(text.parentNode);
+      function ink(n) {
+        var style = window.getComputedStyle(n);
         ctx.font =
           style.fontStyle +
           " " +
@@ -852,7 +965,17 @@ window.renderHomePage = function (kit) {
           " " +
           style.fontFamily;
         ctx.fillStyle = style.color;
-        var upper = style.textTransform === "uppercase";
+        return style;
+      }
+      function shown(text, style) {
+        return style.textTransform === "uppercase" ? text.toUpperCase() : text;
+      }
+      var range = document.createRange();
+      var walk = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        var text = walk.currentNode;
+        if (!text.data.trim() || card.node.contains(text)) continue;
+        var style = ink(text.parentNode);
         var rise = ctx.measureText("x").fontBoundingBoxAscent;
         for (var i = 0; i < text.data.length; i++) {
           if (!text.data[i].trim()) continue;
@@ -860,7 +983,7 @@ window.renderHomePage = function (kit) {
           range.setEnd(text, i + 1);
           var r = range.getBoundingClientRect();
           ctx.fillText(
-            upper ? text.data[i].toUpperCase() : text.data[i],
+            shown(text.data[i], style),
             r.left - origin.left,
             r.top - origin.top + rise,
           );
@@ -885,10 +1008,35 @@ window.renderHomePage = function (kit) {
         else ctx.fill();
       });
       ctx.restore();
+      // the card, turned over
+      var box = place(card.node);
+      ctx.fillStyle = window.getComputedStyle(card.back).backgroundColor;
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+      card.back.querySelectorAll("span, a, button").forEach(function (n) {
+        var first = n.firstChild;
+        if (!first || first.nodeType !== 3) return;
+        var look = ink(n);
+        if ("letterSpacing" in ctx) ctx.letterSpacing = look.letterSpacing;
+        var b = place(n);
+        var m = ctx.measureText("x");
+        ctx.fillText(
+          shown(first.data, look),
+          b.x + parseFloat(look.paddingLeft),
+          b.y +
+            b.h / 2 +
+            (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2,
+        );
+      });
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
     }
 
     var glass = window.createLens ? window.createLens(scene, paint) : null;
-    if (glass) scene.appendChild(glass.node);
+    // on touch screens, what the finger takes hold of
+    var grip = el("div", { class: "lens-grip", "aria-hidden": "true" });
+    if (glass) {
+      scene.appendChild(glass.node);
+      scene.appendChild(grip);
+    }
 
     // The way of the lens: from beyond the right side, along the words, and
     // to its place. `stops` are points of the scene, in px.
@@ -908,11 +1056,21 @@ window.renderHomePage = function (kit) {
       W = scene.clientWidth;
       H = scene.clientHeight;
       if (!W || !H) return;
-      var rest = clearing(clamp(Math.min(W * 0.2, H * 0.185), 66, 210));
-      R = rest.r;
+      var most = clamp(Math.min(W * 0.2, H * 0.185), 58, 210);
+      var rest = clearing(most);
+      if (rest.r < Math.min(most * 0.8, 90)) {
+        // nowhere to be alone: on a corner of the card
+        var box = place(card.node);
+        R = clamp(most * 0.86, 54, 110);
+        var last = place(words[words.length - 1]);
+        rest = {
+          x: Math.min(box.x + box.w - R * 0.6, W - R * 0.9),
+          y: box.y + R - Math.min(box.y - last.y - last.h * 0.9, R * 0.7),
+        };
+      } else R = rest.r;
       var origin = scene.getBoundingClientRect();
-      stops = words.map(function (word) {
-        var r = word.getBoundingClientRect();
+      stops = words.map(function (n) {
+        var r = n.getBoundingClientRect();
         return {
           x: r.left - origin.left + r.width / 2,
           y: r.top - origin.top + r.height / 2,
@@ -920,27 +1078,22 @@ window.renderHomePage = function (kit) {
       });
       stops.unshift({ x: W + R * 1.6, y: stops[0].y - R * 0.6 });
       stops.push(rest);
+      grip.style.width = grip.style.height = R * 2 + "px";
+      parked = null;
       if (glass) glass.fit(R);
       if (still) draw(0, 0);
     }
 
     // Where the lens comes to rest: the widest empty place, the one most to
-    // the right, then the lowest, if there are several. It is as large as the place allows.
+    // the right, then the lowest, if there are several. It is as large as
+    // the place allows.
     function clearing(most) {
-      var origin = scene.getBoundingClientRect();
-      var boxes = words
-        .concat(Array.prototype.slice.call(details.children))
-        .map(function (n) {
-          var b = n.getBoundingClientRect();
-          // the letters leave the upper part of their line empty
-          var air = words.indexOf(n) < 0 ? 0 : b.height * 0.14;
-          return {
-            left: b.left - origin.left,
-            right: b.right - origin.left,
-            top: b.top - origin.top + air,
-            bottom: b.bottom - origin.top,
-          };
-        });
+      var boxes = words.concat(follow, mail, card.node).map(function (n) {
+        var b = place(n);
+        // the letters leave the upper part of their line empty
+        var air = words.indexOf(n) < 0 ? 0 : b.h * 0.14;
+        return { left: b.x, right: b.x + b.w, top: b.y + air, bottom: b.y + b.h };
+      });
       var best = { x: 0, y: 0, r: 0 };
       for (var x = W - 40; x > 40; x -= 10) {
         for (var y = H - 90; y > 40; y -= 10) {
@@ -960,7 +1113,6 @@ window.renderHomePage = function (kit) {
           if (free > best.r + 3) best = { x: x, y: y, r: free };
         }
       }
-      best.r = Math.max(best.r, 46);
       return best;
     }
 
@@ -988,10 +1140,13 @@ window.renderHomePage = function (kit) {
     }
 
     var gone = null;
-    var place = null;
+    var now = null; // where the lens is
     var mouse = null;
     var held = 0; // how much it follows the mouse, 0 to 1
-    function draw(dt, now) {
+    var parked = null; // where a finger has left it
+    var drag = null;
+    var push = { x: 0, y: 0 }; // its speed when let go, px a second
+    function draw(dt, time) {
       if (!stops.length) return;
       var at = node.getBoundingClientRect();
       var early = H * 0.35;
@@ -1006,37 +1161,121 @@ window.renderHomePage = function (kit) {
 
       var n = stops.length - 1;
       var x = clamp(gone / 0.86, 0, 1);
-      words.forEach(function (word, i) {
-        word.classList.toggle("is-sharp", x * n > i + 0.9);
+      words.forEach(function (one, i) {
+        one.classList.toggle("is-sharp", x * n > i + 0.9);
       });
-      var done = x > 0.93;
+      var done = x > 0.86;
       node.classList.toggle("is-lit", done);
       if (!glass) return;
 
       var way = along(x);
       // at rest it never lies quite still
       if (!still) {
-        way.x += Math.sin(now * 0.5) * R * 0.07 * x;
-        way.y += Math.cos(now * 0.37) * R * 0.06 * x;
+        way.x += Math.sin(time * 0.5) * R * 0.07 * x;
+        way.y += Math.cos(time * 0.37) * R * 0.06 * x;
+      }
+      if (!done && !drag) parked = null;
+      if (parked) {
+        if (!drag) {
+          // it slides on a little, and comes back from the sides
+          parked.x += push.x * dt;
+          parked.y += push.y * dt;
+          ["x", "y"].forEach(function (k) {
+            push[k] *= Math.exp(-3.2 * dt);
+            var end = k === "x" ? W : H;
+            if (parked[k] < R * 0.7 || parked[k] > end - R * 0.7) {
+              push[k] *= -0.45;
+              parked[k] = clamp(parked[k], R * 0.7, end - R * 0.7);
+            }
+          });
+        }
+        way = { x: parked.x, y: parked.y };
       }
       held = clamp(held + (mouse && done ? dt : -dt) / 0.9, 0, 1);
       if (mouse && held) {
         way.x = mix(way.x, mouse.x, soft(held));
         way.y = mix(way.y, mouse.y, soft(held));
       }
-      place = place || way;
-      var speed = done && held ? 5 : 12;
-      place = still
+      now = now || way;
+      var speed = drag ? 26 : parked ? 9 : done && held ? 5 : 12;
+      now = still
         ? way
-        : { x: ease(place.x, way.x, speed, dt), y: ease(place.y, way.y, speed, dt) };
-      glass.move(place.x, place.y);
+        : { x: ease(now.x, way.x, speed, dt), y: ease(now.y, way.y, speed, dt) };
+      glass.move(now.x, now.y);
+      grip.style.transform =
+        "translate(" +
+        (now.x - R).toFixed(1) +
+        "px, " +
+        (now.y - R).toFixed(1) +
+        "px)";
     }
 
+    function point(e) {
+      var r = scene.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    if (glass) {
+      grip.addEventListener("pointerdown", function (e) {
+        var p = point(e);
+        now = now || p;
+        drag = {
+          id: e.pointerId,
+          dx: now.x - p.x,
+          dy: now.y - p.y,
+          far: 0,
+          from: p,
+          last: p,
+          time: e.timeStamp,
+        };
+        parked = { x: now.x, y: now.y };
+        push = { x: 0, y: 0 };
+        grip.setPointerCapture(e.pointerId);
+      });
+      grip.addEventListener("pointermove", function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var p = point(e);
+        var lasts = Math.max((e.timeStamp - drag.time) / 1000, 0.004);
+        push.x = mix(push.x, (p.x - drag.last.x) / lasts, 0.4);
+        push.y = mix(push.y, (p.y - drag.last.y) / lasts, 0.4);
+        drag.last = p;
+        drag.time = e.timeStamp;
+        drag.far = Math.max(
+          drag.far,
+          Math.hypot(p.x - drag.from.x, p.y - drag.from.y),
+        );
+        parked = { x: p.x + drag.dx, y: p.y + drag.dy };
+        if (still) draw(0, 0);
+      });
+      var drop = function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var tap = drag.far < 7 && e.type === "pointerup";
+        if (e.timeStamp - drag.time > 90) push = { x: 0, y: 0 };
+        drag = null;
+        if (!tap) return;
+        // a tap goes through the glass, to the link under it
+        push = { x: 0, y: 0 };
+        grip.style.visibility = "hidden";
+        var under = document.elementFromPoint(e.clientX, e.clientY);
+        grip.style.visibility = "";
+        var link = under && under.closest("a, button");
+        if (link) link.click();
+      };
+      grip.addEventListener("pointerup", drop);
+      grip.addEventListener("pointercancel", drop);
+      // a tap elsewhere calls it there
+      scene.addEventListener("click", function (e) {
+        if (e.pointerType === "mouse" || !node.classList.contains("is-lit"))
+          return;
+        if (!window.matchMedia("(pointer: coarse)").matches) return;
+        if (e.target.closest("a, button, .lens-grip")) return;
+        parked = point(e);
+        push = { x: 0, y: 0 };
+        if (still) draw(0, 0);
+      });
+    }
     if (!still) {
       scene.addEventListener("pointermove", function (e) {
-        if (e.pointerType !== "mouse") return;
-        var r = scene.getBoundingClientRect();
-        mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
+        if (e.pointerType === "mouse") mouse = point(e);
       });
       scene.addEventListener("pointerleave", function () {
         held = 0;
