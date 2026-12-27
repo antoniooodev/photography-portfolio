@@ -22,15 +22,7 @@ window.SITE = {
   // Where the photographer is based: shown in the top bar with today's
   // date, and on the info page with the local time. Place names stay in
   // their original form.
-  // `latitude` and `longitude` give the time of the sunset at the end of the
-  // home page.
-  base: {
-    city: "Napoli",
-    country: "Italia",
-    timeZone: "Europe/Rome",
-    latitude: 40.85,
-    longitude: 14.27,
-  },
+  base: { city: "Napoli", country: "Italia", timeZone: "Europe/Rome" },
   email: "alessandro.sillettawork@gmail.com",
   phone: "+39 320 1128 303",
   instagram: {
@@ -60,11 +52,15 @@ window.SITE = {
       label: "Designed by Antonio Tangaro",
       url: "https://antoniotangaro.dev",
     },
-    // The projects, in order. `cover` is the photo each one starts from (in
-    // colour) and `focus` the point of it to look at while it fills the
-    // screen. `photos` are the ones side by side on wide screens, from left
-    // to right, cover included; `extra` joins them on phones, to pair up
-    // with the one that would be alone.
+    // The projects, in order. `cover` is the main photo and `focus` the
+    // point of it to look at while it fills the screen. `photos` are the
+    // ones side by side on wide screens, from left to right, cover
+    // included; `extra` joins them on phones, to pair up with the one that
+    // would be alone. `effect` is what the photos do with the scroll:
+    //   open     the cover starts from a detail, `from` (left, top, width
+    //            and height, in hundredths of the photo)
+    //   colour   `before` gives the black-and-white version of each photo
+    //   burst    `shots` go by before the photo, in the same proportions
     projects: [
       {
         project: "pollino",
@@ -72,12 +68,16 @@ window.SITE = {
         focus: "40% 50%",
         photos: ["09.jpg", "08.jpg"],
         extra: "03.jpg",
+        effect: "open",
+        from: "21 40 20 42",
       },
       {
         project: "dc-skate",
         cover: "07.jpg",
         focus: "50% 38%",
-        photos: ["08.jpg", "07.jpg", "11.jpg"],
+        photos: ["05.jpg", "07.jpg", "11.jpg"],
+        effect: "colour",
+        before: { "05.jpg": "04.jpg", "07.jpg": "02.jpg", "11.jpg": "12.jpg" },
       },
       {
         project: "coppa-pizzeria-2026",
@@ -85,6 +85,11 @@ window.SITE = {
         focus: "50% 50%",
         photos: ["06.jpg", "01.jpg"],
         extra: "07.jpg",
+        effect: "burst",
+        shots: {
+          "01.jpg": ["05.jpg", "12.jpg", "08.jpg", "04.jpg"],
+          "06.jpg": ["11.jpg", "10.jpg"],
+        },
       },
     ],
   },

@@ -13,8 +13,8 @@ A minimal, editorial portfolio for photographers. Plain HTML, CSS and JavaScript
 Entering the site, a black screen on which the signature writes itself, stroke by stroke, as a pen would, and then runs off as it came; the black closes into the frame of the portrait, where the light comes up. It lasts about six seconds; a click, a tap, a key or a scroll hurries it. It doesn't play when coming back from another page of the site, nor for visitors who prefer reduced motion.
 
 - **Info.** The name across the page, the portrait, and the bio lighting up word by word while scrolling, with links to the categories; then studies and base. The portrait stays while the text goes by.
-- **Projects.** One scene each. It starts inside the project's main photo, which fills the screen; while scrolling, the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.
-- **Contacts.** The day ends with the page: the paper becomes a sky, the sun comes down to the horizon, and the email address rises from the ground letter by letter, against the light. The sun leans towards the mouse; at the top, the time the sun sets that day in the photographer's city.
+- **Projects.** One scene each, with an effect of its own while scrolling: a photo that opens from a detail, one that goes from black and white to colour (two versions of the same shot), a burst of shots one over the other. Then the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.
+- **Contacts.** A sentence out of focus, and a glass lens that goes over it: under the lens the words are sharp, enlarged and bent as real glass does, and once it has passed they stay in focus. Then come the contacts, and the lens follows the mouse. It is drawn with WebGL (`js/lens.js`); without it, the words come into focus by themselves.
 
 ![Home page](docs/screenshots/desktop-home.jpg)
 ![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
@@ -49,11 +49,11 @@ A sticky portrait with the name revealed line by line, the bio lighting up word 
 
 ### Mobile
 
-Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the main photo of each project draws back with the scroll, and in the projects index the covers take their colour; the words that change on hover change under the finger; titles lean towards the finger.
+Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the photos open, take their colour and follow one another as they cross the screen, and in the projects index the covers take their colour; the words that change on hover change under the finger; titles lean towards the finger.
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
-- **Home**: the name on two lines, the portrait, then the projects one under the other, each a block of three whole photos with its title, and the sunset with the email address on three lines.
+- **Home**: the name on two lines, the portrait, then the projects one under the other, each a block of three whole photos with its title, and the lens over the last sentence.
 - **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects) with the email address and Instagram at its foot.
 - **Overview**: a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole; covers turn to colour as they cross the middle of the screen. Project pages keep portrait pairs side by side and end with a compact version of the next project.
@@ -109,10 +109,10 @@ Open **`js/data.js`** and change:
 |---|---|
 | `name` | Your name. The signature on the home page is drawn from `js/signature.js` (see below) |
 | `role`, `email`, `phone`, `instagram` (`handle` and `url`) | Shown in the top bar, the menu and the info page |
-| `base` | City, country and time zone: the top bar shows the city with today's date, the info page its local time, and the home page, from `latitude` and `longitude`, the time of the sunset. Place names stay in their original form |
+| `base` | City, country and time zone: the top bar shows the city with today's date, the info page its local time. Place names stay in their original form |
 | `credit` | The small line at the bottom of every page |
 | `categories` | The categories of the overview filter (`slug` is used in the URL) |
-| `home.projects` | The projects on the home page, in order: the photo each starts from (`cover`, in colour) and the point of it to look at (`focus`), the photos side by side on wide screens (`photos`), and one more for phones (`extra`) |
+| `home.projects` | The projects on the home page, in order: the main photo (`cover`) and the point of it to look at (`focus`), the photos side by side on wide screens (`photos`), one more for phones (`extra`), and the `effect` (`open`, `colour` or `burst`) with the photos it needs |
 | `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph; on the home page `[word](category)` links a word to a category) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |
@@ -198,6 +198,7 @@ photography-portfolio/
 │   ├── data.js           All content: edit this file
 │   ├── main.js           Renders the pages and handles the interactions
 │   ├── home.js           The home page
+│   ├── lens.js           The glass lens of the contacts
 │   └── signature.js      The signature, as strokes of a pen
 ├── scripts/
 │   ├── resize.sh         Makes the lighter WebP copies of the photos
