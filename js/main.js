@@ -1438,9 +1438,7 @@
     window.renderHomePage({
       motion: motion,
       el: el,
-      pad: pad,
       category: category,
-      photosIn: photosIn,
       picture: picture,
       arrow: arrow,
       instagram: instagram,
@@ -1449,7 +1447,6 @@
       setTitle: setTitle,
       nextFrame: nextFrame,
       reveal: reveal,
-      createViewer: createViewer,
       topbar: topbar,
       navigation: navigation,
       stopScroll: function () {
@@ -2497,7 +2494,7 @@
   // click, or a long press on a phone), no dragging one out, no saving the
   // page with them. The CSS also keeps the pointer off the photos.
   var PHOTO_AREAS =
-    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .stage, .info__portrait, .shot__frame, .panel__media, .end__view";
+    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .info__portrait, .work__row";
   document.addEventListener("contextmenu", function (e) {
     if (e.target.closest && e.target.closest(PHOTO_AREAS)) e.preventDefault();
   });

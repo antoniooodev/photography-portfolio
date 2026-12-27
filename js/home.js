@@ -1,12 +1,10 @@
 /*
- * The home page: who the photographer is, the best shots, the projects and
- * the contacts.
+ * The home page: who the photographer is, the projects and the contacts.
  *
- * One idea runs through it, the frame. It is the black screen on which the
- * signature writes itself; it closes into the portrait; it opens again onto
- * the view the portrait was taken in; then every shot starts from a detail
- * and opens to what was out of frame, and so do the projects. At the end
- * the camera draws back through an arch, and the contacts are on its walls.
+ * One gesture runs through it, the camera that draws back. The black screen
+ * on which the signature writes itself closes into the portrait; every
+ * project starts inside a photo and ends with it whole, next to others. At
+ * the end the sun sets on the page, and the contacts stand on the horizon.
  *
  * js/main.js calls it with the functions all pages share (`kit`). The texts
  * and the choice of the photos are in js/data.js, the signature in
@@ -21,7 +19,6 @@ window.renderHomePage = function (kit) {
   var root = document.documentElement;
   var app = document.getElementById("app");
   var el = kit.el;
-  var pad = kit.pad;
   var still = !kit.motion;
   // Wide screens hold the portrait in place while the text passes; the
   // others have one column (same breakpoint as the CSS).
@@ -87,23 +84,6 @@ window.renderHomePage = function (kit) {
 
   function mix(a, b, x) {
     return a + (b - a) * x;
-  }
-
-  // The photo at `path` ("archive/06.jpg"), as listed in js/data.js.
-  function photo(path) {
-    var item = kit.photosIn().find(function (p) {
-      return p.folder + "/" + p.image.src === path;
-    });
-    var cat = kit.category(
-      item.project ? item.project.category : item.image.category,
-    );
-    return {
-      url: "images/" + path,
-      image: item.image,
-      ratio: item.image.w / item.image.h,
-      place: item.image.place || (item.project ? item.project.title : ""),
-      category: cat,
-    };
   }
 
   // A text as words that light up while the page scrolls. In the text
@@ -465,693 +445,412 @@ window.renderHomePage = function (kit) {
     window.addEventListener("resize", fit);
   }
 
-  // The frame of the portrait. While the text passes it stays, and opens to
-  // the whole portrait; then it closes to the part of the landscape he
-  // stands in front of, he goes, and it widens until it fills the screen.
-  // The photo it opens onto was taken from the same shore: the two are laid
-  // one over the other so that the mountains coincide and never move.
-  //
-  // Everything is measured in widths of the portrait: `seen` is the part of
-  // the landscape in the frame.
-  function stage(parts, portrait) {
-    var over = home.view.over;
-    var view = photo(home.view.src);
-    var tall = portrait.h / portrait.w;
-    var ground = {
-      x: over.left,
-      y: over.top,
-      w: over.width,
-      h: over.width / view.ratio,
-    };
-    var landscape = el("img", { alt: view.place });
-    var man = el("img", { alt: "Portrait of " + site.name });
-    // full size, and only where they are shown
-    function load() {
-      if (!wideQuery.matches || man.src) return;
-      man.src = portrait.src;
-      landscape.src = view.url;
-    }
-    load();
-    wideQuery.addEventListener("change", load);
-    var frame = el("div", { class: "stage__frame" }, [landscape, man]);
-    var node = el("div", { class: "stage" }, [frame]);
+  /* ---------- the projects ---------- */
 
-    // the part of a landscape that fills a frame of these proportions
-    function cover(area, shape, focus) {
-      var w = Math.min(area.w, area.h * shape);
-      var h = w / shape;
-      return {
-        w: w,
-        x: area.x + (area.w - w) / 2 + w / 2,
-        y: area.y + (area.h - h) * focus + h / 2,
-      };
-    }
-    function between(a, b, x) {
-      var r = {};
-      Object.keys(a).forEach(function (k) {
-        r[k] = mix(a[k], b[k], x);
+  // One scene for each project. On wide screens it starts inside its main
+  // photo, which fills the screen; the camera draws back until the photo is
+  // whole, in line with others of the same project, and the title comes in
+  // under them. On the others the photos lie in one block, whole, and the
+  // main one draws back a little inside its frame as it goes by. The photos
+  // and the title lead to the project page.
+  function work(entry) {
+    var project = site.projects.find(function (p) {
+      return p.slug === entry.project;
+    });
+    if (!project) return null;
+    var GAP = 12;
+    var cat = kit.category(project.category);
+    var href = "project.html?p=" + project.slug;
+    var cover = null;
+    var img = null;
+
+    function frame(src, extra) {
+      var image = project.images.find(function (i) {
+        return i.src === src;
       });
-      return r;
-    }
-
-    var passed = null; // how far the text has gone, 0 to 1
-    var opened = null; // how open the frame is, 0 to 1
-    var gone = 0; // he goes in his own time, so he is never left half gone
-    var rect = null;
-
-    function draw(dt) {
-      if (!wideQuery.matches) return;
-      var W = root.clientWidth;
-      var H = window.innerHeight;
-      var edge = 24;
-      var y = -parts.node.getBoundingClientRect().top;
-      var room = parts.room;
-      // where the frame is at first, and once the name has gone
-      var small = {
-        x: room.offsetLeft,
-        y: room.offsetTop,
-        w: room.offsetWidth,
-        h: Math.min(H - room.offsetTop - edge, room.offsetWidth * tall),
-      };
-      var high = Math.min(H - edge * 2, small.w * tall);
-      var whole = { x: edge, y: (H - high) / 2, w: high / tall, h: high };
-      // the text ends, then the frame opens for the length of a screen
-      var end = parts.text.offsetHeight - H * 0.62;
-      var length = H * 1.25;
-      var height = Math.round(end + length + H) + "px";
-      if (parts.node.style.height !== height) parts.node.style.height = height;
-
-      var a = clamp(y / small.y, 0, 1);
-      var b = clamp((y - end) / length, 0, 1);
-      if (still) b = y > end + length / 2 ? 1 : 0;
-      passed = passed === null || still ? a : ease(passed, a, 14, dt);
-      opened = opened === null || still ? b : ease(opened, b, 9, dt);
-
-      // first the frame closes on the landscape, then it opens
-      var close = soft(opened / 0.3);
-      var go = soft((opened - 0.3) / 0.7);
-      var strip = ground.h * 0.98; // as high as the landscape reaches
-      var half = { x: edge, y: edge, w: whole.w, h: whole.w * strip };
-      half.y = Math.max(edge, (H - half.h) / 2);
-      rect = between(small, whole, soft(passed));
-      var seen = cover({ x: 0, y: 0, w: 1, h: tall }, rect.w / rect.h, 0.28);
-      if (close > 0) {
-        rect = between(rect, half, close);
-        seen = between(seen, { w: 1, x: 0.5, y: ground.y + ground.h / 2 }, close);
-      }
-      if (go > 0) {
-        rect = between(rect, { x: 0, y: 0, w: W, h: H }, go);
-        seen = between(seen, cover(ground, W / H, 0.5), go);
-      }
-      var k = rect.w / seen.w; // pixels for one width of the portrait
-      var left = rect.x - (seen.x - seen.w / 2) * k;
-      var top = rect.y + rect.h / 2 - seen.y * k;
-
-      frame.style.clipPath =
-        "inset(" +
-        [rect.y, W - rect.x - rect.w, H - rect.y - rect.h, rect.x]
-          .map(function (v) {
-            return Math.max(v, 0).toFixed(2) + "px";
-          })
-          .join(" ") +
-        ")";
-      put(man, left, top, k);
-      put(landscape, left + ground.x * k, top + ground.y * k, ground.w * k);
-      var leaves = opened > 0.27;
-      gone = still
-        ? +leaves
-        : clamp(gone + (leaves ? dt : -dt) / 0.7, 0, 1);
-      var away = Math.max(soft(gone), soft((opened - 0.34) / 0.12));
-      man.style.opacity = (1 - away).toFixed(3);
-      landscape.style.visibility = away > 0 ? "visible" : "hidden";
-      node.classList.toggle("is-open", opened > 0.97);
-    }
-    // the photos are laid out large and only ever made smaller
-    var BASE = 1600;
-    function put(photo, x, y, w) {
-      photo.style.transform =
-        "translate(" +
-        x.toFixed(2) +
-        "px, " +
-        y.toFixed(2) +
-        "px) scale(" +
-        (w / BASE).toFixed(5) +
-        ")";
-    }
-
-    draw(0);
-    whileVisible(parts.node, draw);
-    window.addEventListener("resize", function () {
-      if (!wideQuery.matches) parts.node.style.height = "";
-    });
-    return {
-      node: node,
-      photo: view,
-      source: landscape,
-      ready: function () {
-        var img = wideQuery.matches ? man : parts.room.querySelector("img");
-        return img.complete && img.naturalWidth > 0;
-      },
-      rect: function () {
-        if (!wideQuery.matches) return parts.room.getBoundingClientRect();
-        return {
-          left: rect.x,
-          top: rect.y,
-          right: rect.x + rect.w,
-          bottom: rect.y + rect.h,
-        };
-      },
-    };
-  }
-
-  /* ---------- the best shots ---------- */
-
-  // A photo that starts from a detail and opens to the whole of it as it
-  // reaches the middle of the screen. The photo itself never moves on the
-  // page: it is the frame that opens.
-  function shot(p, options, onOpen) {
-    var from = (options.from || "0 0 100 100").split(" ").map(Number);
-    var closed = [
-      from[1],
-      100 - from[0] - from[2],
-      100 - from[1] - from[3],
-      from[0],
-    ];
-    var img = kit.picture(p.url, p.place || p.category.title, p.image);
-    img.style.transformOrigin =
-      from[0] + from[2] / 2 + "% " + (from[1] + from[3] / 2) + "%";
-    var frame = el("button", {
-      type: "button",
-      class: "shot__frame",
-      "aria-label": "Open " + (p.place || "this photo") + " full screen",
-    }, [img]);
-    var node = el("figure", { class: "shot shot--" + options.at }, [
-      frame,
-      caption(p, options.number),
-    ]);
-    node.style.setProperty("--ar", p.ratio.toFixed(4));
-    frame.addEventListener("click", function () {
-      onOpen(frame);
-    });
-    var zoom = options.zoom || 1;
-    if (still) {
-      img.style.transform = "scale(" + zoom + ")";
-      node.classList.add("is-open");
-      return { node: node, source: img };
-    }
-
-    var open = null;
-    whileVisible(frame, function (dt) {
-      var r = frame.getBoundingClientRect();
-      var middle = (r.top + r.height / 2) / window.innerHeight;
-      var want = clamp((1.06 - middle) / 0.46, 0, 1);
-      open = open === null ? want : ease(open, want, 9, dt);
-      if (Math.abs(open - want) < 0.0005) open = want;
-      var e = soft(open);
-      frame.style.clipPath =
-        e > 0.999
-          ? "none"
-          : "inset(" +
-            closed
-              .map(function (v) {
-                return (v * (1 - e)).toFixed(3) + "%";
-              })
-              .join(" ") +
-            ")";
-      img.style.transform =
-        "scale(" + (zoom + 0.08 * (1 - e)).toFixed(4) + ")";
-      node.classList.toggle("is-open", open > 0.86);
-    });
-    return { node: node, source: img };
-  }
-
-  function caption(p, number) {
-    return el("figcaption", { class: "shot__caption mono" }, [
-      el("span", { text: p.place || p.category.title }),
-      el("span", { text: number }),
-    ]);
-  }
-
-  function shots(first) {
-    var list = [{ photo: first.photo, source: first.source }].concat(
-      home.shots.map(function (s) {
-        return { photo: photo(s.src), options: s };
-      }),
-    );
-    var viewer = null;
-    function openAt(n, trigger) {
-      viewer = viewer || kit.createViewer("Best shots");
-      viewer.open(
-        list.map(function (s) {
-          return {
-            url: s.photo.url,
-            alt: s.photo.place || s.photo.category.title,
-            w: s.photo.image.w,
-            h: s.photo.image.h,
-            caption: s.photo.place,
-            link: {
-              href: "work.html?c=" + s.photo.category.slug,
-              text: s.photo.category.title,
-            },
-            source: s.source,
-          };
-        }),
-        n,
-        trigger,
-      );
-    }
-    function number(n) {
-      return pad(n + 1) + " / " + pad(list.length);
-    }
-
-    // on wide screens the first shot is the one the portrait opens onto; on
-    // the others it opens from a detail, as the rest
-    var lead = shot(
-      first.photo,
-      { at: "lead", from: "34 44 34 26", number: number(0) },
-      function (trigger) {
-        openAt(0, trigger);
-      },
-    );
-    var nodes = [lead.node];
-    list.slice(1).forEach(function (s, i) {
-      var made = shot(
-        s.photo,
-        Object.assign({ number: number(i + 1) }, s.options),
-        function (trigger) {
-          openAt(i + 1, trigger);
+      var url = "images/" + project.slug + "/" + src;
+      var main = src === entry.cover;
+      var shown = kit.picture(url, "", image);
+      var node = el(
+        "div",
+        {
+          class:
+            "work__photo" +
+            (main ? " work__photo--main" : "") +
+            (extra ? " work__photo--extra" : ""),
         },
+        [shown],
       );
-      s.source = made.source;
-      nodes.push(made.node);
-    });
-    function choose() {
-      list[0].source = wideQuery.matches ? null : lead.source;
+      node.style.setProperty("--ar", (image.w / image.h).toFixed(4));
+      if (main) {
+        cover = node;
+        img = shown;
+      }
+      return { node: node, ratio: image.w / image.h };
     }
-    choose();
-    wideQuery.addEventListener("change", choose);
-    first.node.addEventListener("click", function () {
-      openAt(0, first.node);
+    var frames = entry.photos.map(function (src) {
+      return frame(src);
     });
-
-    return el("section", { class: "shots", "aria-label": "Best shots" }, [
-      el("div", { class: "shots__grid" }, nodes),
-      el("a", { class: "all reveal", href: "work.html" }, [
-        el("span", {}, ["See every ", el("em", { text: "photo" })]),
-        el("sup", { class: "mono", text: pad(kit.photosIn().length) }),
-        kit.arrow(),
+    var row = el(
+      "a",
+      { class: "work__row", href: href, tabindex: "-1", "aria-hidden": "true" },
+      frames
+        .concat(entry.extra ? [frame(entry.extra, true)] : [])
+        .map(function (f) {
+          return f.node;
+        }),
+    );
+    var foot = el("a", { class: "work__foot", href: href }, [
+      el("h2", { class: "work__title" }, [
+        el("span", { text: project.title }),
+      ]),
+      el("span", { class: "work__side" }, [
+        el("span", {
+          class: "work__meta mono",
+          text: [
+            cat && cat.title,
+            project.year,
+            project.images.length + " photos",
+          ]
+            .filter(Boolean)
+            .join(" — "),
+        }),
+        el("span", { class: "work__go" }, ["View project", kit.arrow()]),
       ]),
     ]);
-  }
+    var scene = el("div", { class: "work__scene" }, [row, foot]);
+    var node = el("article", { class: "work" }, [scene]);
 
-  /* ---------- projects ---------- */
-
-  // Side by side, each shows a part of its photo, in black and white; the
-  // one under the pointer opens to the whole of it, in colour, and the
-  // others make room. On phones they are one under the other, whole, and
-  // take their colour in the middle of the screen.
-  function projects() {
-    var cards = home.projects
-      .map(function (entry) {
-        var project = site.projects.find(function (p) {
-          return p.slug === entry.project;
-        });
-        if (!project) return null;
-        var cat = kit.category(project.category);
-        var image = project.images.find(function (i) {
-          return i.src === entry.cover;
-        });
-        var img = kit.picture(
-          "images/" + project.slug + "/" + entry.cover,
-          "",
-          image,
-        );
-        img.style.objectPosition = entry.focus || "50% 50%";
-        // on phones it is whole
-        img.style.setProperty("--ar", image.w + " / " + image.h);
-        return el(
-          "a",
-          { class: "panel", href: "project.html?p=" + project.slug },
-          [
-            el("div", { class: "panel__media" }, [img]),
-            el("p", { class: "panel__title", text: project.title }),
-            el("p", {
-              class: "panel__meta mono",
-              text: [
-                cat && cat.title,
-                project.year,
-                project.images.length + " photos",
-              ]
-                .filter(Boolean)
-                .join(" — "),
-            }),
-          ],
-        );
-      })
-      .filter(Boolean);
-
-    function open(card) {
-      cards.forEach(function (c) {
-        c.classList.toggle("is-open", c === card);
-      });
-    }
-    cards.forEach(function (card) {
-      card.addEventListener("pointerenter", function (e) {
-        if (e.pointerType !== "touch") open(card);
-      });
-      card.addEventListener("focus", function () {
-        if (card.matches(":focus-visible")) open(card);
-      });
-      // a click opens it first, then its cover grows into the project page
-      card.addEventListener("click", function (e) {
+    // the main photo grows into the opening of the project page
+    [row, foot].forEach(function (link) {
+      link.addEventListener("click", function (e) {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
           return;
         e.preventDefault();
-        var wait = card.classList.contains("is-open") ? 0 : 620;
-        open(card);
-        card.querySelector(".panel__media").style.viewTransitionName =
-          "project-cover";
-        setTimeout(
-          function () {
-            kit.navigate(card.href);
-          },
-          still ? 0 : wait,
-        );
+        cover.style.viewTransitionName = "project-cover";
+        kit.navigate(href);
       });
     });
     window.addEventListener("pageshow", function (e) {
-      if (!e.persisted) return;
-      cards.forEach(function (c) {
-        c.querySelector(".panel__media").style.viewTransitionName = "";
-      });
+      if (e.persisted) cover.style.viewTransitionName = "";
     });
 
-    // they arrive alike, then the first one opens
-    var row = el("div", { class: "panels" }, cards);
-    new IntersectionObserver(
-      function (entries, watch) {
-        if (!entries[0].isIntersecting) return;
-        watch.disconnect();
-        row.classList.add("is-in");
-        setTimeout(
-          function () {
-            if (!row.querySelector(".is-open")) open(cards[0]);
-          },
-          still ? 0 : 500,
-        );
-      },
-      { threshold: 0.35 },
-    ).observe(row);
-    var middle = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (e) {
-          e.target.classList.toggle("is-focus", e.isIntersecting);
+    // Where everything is at the end, and how much closer the camera starts.
+    // The row is laid out as large as it is at the start and only ever made
+    // smaller, so the photos stay sharp.
+    var plan = null;
+    var size = "";
+    function measure() {
+      var W = scene.clientWidth;
+      var H = scene.clientHeight;
+      var key = W + "x" + H + "x" + foot.offsetHeight;
+      if (key === size) return;
+      size = key;
+      // large on the screen: the full-size file
+      if (img.getAttribute("srcset")) img.sizes = "2400px";
+      var edge = 24;
+      var under = foot.offsetTop - 22; // the lower side of the photos
+      var ratios = frames.reduce(function (sum, f) {
+        return sum + f.ratio;
+      }, 0);
+      var free = W - edge * 2;
+      var h = Math.min(
+        under - edge,
+        (free - GAP * (frames.length - 1)) / ratios,
+      );
+      // the photos reach both sides: what is left goes between them
+      var gap = (free - h * ratios) / Math.max(frames.length - 1, 1);
+      var x = edge;
+      var at = null;
+      frames.forEach(function (f) {
+        if (f.node === cover) at = { x: x, w: f.ratio * h };
+        x += f.ratio * h + gap;
+      });
+      // on upright screens the scene moves up, towards the middle
+      var lift = Math.max(under - h - H * 0.17, 0) / 2;
+      foot.style.transform = "translateY(" + -lift.toFixed(1) + "px)";
+      var y = under - h - lift;
+      var s = Math.max(W / at.w, H / h) * 1.002;
+      var focus = (entry.focus || "50% 50%").split(" ").map(parseFloat);
+      plan = {
+        s: s,
+        x1: edge,
+        y1: y,
+        // the point to look at in the middle, without leaving the photo
+        x0:
+          clamp(W / 2 - (at.w * s * focus[0]) / 100, W - at.w * s, 0) -
+          (at.x - edge) * s,
+        y0: clamp(H / 2 - (h * s * focus[1]) / 100, H - h * s, 0),
+      };
+      row.style.width = free * s + "px";
+      row.style.height = h * s + "px";
+      frames.forEach(function (f) {
+        f.node.style.width = f.ratio * h * s + "px";
+      });
+    }
+
+    var gone = null;
+    function draw(dt) {
+      var want;
+      if (!wideQuery.matches) {
+        if (size) {
+          size = "";
+          row.removeAttribute("style");
+          foot.style.transform = "";
+          frames.forEach(function (f) {
+            f.node.style.width = "";
+          });
+        }
+        if (still) return;
+        var r = cover.getBoundingClientRect();
+        var H = window.innerHeight;
+        want = clamp((H - r.top) / (H * 0.45 + r.height / 2), 0, 1);
+        gone = gone === null ? want : ease(gone, want, 9, dt);
+        img.style.transform =
+          "scale(" + (1.22 - 0.22 * soft(gone)).toFixed(4) + ")";
+        return;
+      }
+      measure();
+      img.style.transform = "";
+      var at = node.getBoundingClientRect();
+      var length = at.height - scene.clientHeight;
+      want = still ? 1 : clamp((-at.top / length - 0.06) / 0.74, 0, 1);
+      gone = gone === null || still ? want : ease(gone, want, 9, dt);
+      if (Math.abs(gone - want) < 0.0004) gone = want;
+      var s = Math.pow(plan.s, 1 - soft(gone));
+      var t = (s - 1) / (plan.s - 1);
+      row.style.transform =
+        "translate(" +
+        mix(plan.x1, plan.x0, t).toFixed(2) +
+        "px, " +
+        mix(plan.y1, plan.y0, t).toFixed(2) +
+        "px) scale(" +
+        (s / plan.s).toFixed(5) +
+        ")";
+      node.classList.toggle("is-whole", gone > 0.82);
+    }
+    if (still) window.addEventListener("resize", draw);
+    else whileVisible(node, draw);
+    return { node: node, draw: draw };
+  }
+
+  function works() {
+    var list = home.projects.map(work).filter(Boolean);
+    return {
+      node: el(
+        "section",
+        { class: "works", "aria-label": "Projects" },
+        list.map(function (w) {
+          return w.node;
+        }),
+      ),
+      draw: function () {
+        list.forEach(function (w) {
+          w.draw(0);
         });
       },
-      { rootMargin: "-42% 0px -42% 0px" },
-    );
-    cards.forEach(function (card) {
-      middle.observe(card);
-    });
-
-    return el(
-      "section",
-      { class: "works", "aria-labelledby": "works-title" },
-      [
-        el("div", { class: "works__head reveal" }, [
-          el("h2", { id: "works-title" }, [
-            "Projects",
-            el("sup", { class: "mono", text: pad(site.projects.length) }),
-          ]),
-          el("a", {
-            class: "u mono",
-            href: "projects.html",
-            text: "All projects",
-          }),
-        ]),
-        row,
-      ],
-    );
+    };
   }
 
   /* ---------- contacts ---------- */
 
-  // The page ends inside a photo: people under an arch, looking at the sea.
-  // The paper of the page turns into the sky of the photo; the camera draws
-  // back through the arch until its walls close all around, black as the
-  // section itself; then the contacts light up on the walls. A sentence is
-  // written along the arch, letter after letter.
-  //
-  // `home.ending.arch` says where the arch is, in a photo 1500 wide: the
-  // centre and the radius of its curve, and the line below which it is dark.
+  // The time the sun sets today, seen from `base` (its latitude and
+  // longitude), to the minute or so.
+  function sunset(base) {
+    var RAD = Math.PI / 180;
+    var today = new Date();
+    var start = Date.UTC(today.getUTCFullYear(), 0, 0);
+    var day = Math.floor((today - start) / 864e5);
+    var g = ((2 * Math.PI) / 365) * (day - 0.5);
+    var minutes = // the sundial and the clock
+      229.18 *
+      (0.000075 +
+        0.001868 * Math.cos(g) -
+        0.032077 * Math.sin(g) -
+        0.014615 * Math.cos(2 * g) -
+        0.040849 * Math.sin(2 * g));
+    var tilt =
+      0.006918 -
+      0.399912 * Math.cos(g) +
+      0.070257 * Math.sin(g) -
+      0.006758 * Math.cos(2 * g) +
+      0.000907 * Math.sin(2 * g);
+    var lat = base.latitude * RAD;
+    var half =
+      Math.acos(
+        Math.cos(90.833 * RAD) / (Math.cos(lat) * Math.cos(tilt)) -
+          Math.tan(lat) * Math.tan(tilt),
+      ) / RAD;
+    var at = 720 - 4 * (base.longitude - half) - minutes;
+    return new Date(
+      Date.UTC(
+        today.getUTCFullYear(),
+        today.getUTCMonth(),
+        today.getUTCDate(),
+      ) +
+        at * 6e4,
+    );
+  }
+
+  // The day ends with the page. The paper becomes a sky, the sun comes down
+  // to the horizon, and the address rises from the ground against the
+  // light. The sun leans towards the mouse.
   function contacts() {
     var c = site.info.contact;
     var base = site.base;
-    var arch = home.ending.arch;
-    var RING = 34; // from the arch to the foot of the letters
-    var LETTERS = 60; // room for them above that
-    var shown = photo(home.ending.src);
-    var tall = 1500 / shown.ratio;
+    var clock = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: base.timeZone,
+    });
 
-    var time = el("span");
-    function tick() {
-      time.textContent =
-        base.city +
-        ", " +
-        new Intl.DateTimeFormat("en-GB", {
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone: base.timeZone,
-        }).format(new Date());
-    }
-    tick();
-    setInterval(tick, 30000);
-
-    // the sentence, on the curve
-    var r = arch.r + RING;
-    var letters = [];
-    var line = svg("textPath", {
-      href: "#arch-line",
-      startOffset: "50%",
-      "text-anchor": "middle",
-    });
-    c.lead.split("").forEach(function (letter) {
-      var t = svg("tspan");
-      t.textContent = letter;
-      line.appendChild(t);
-      if (letter.trim()) letters.push(t);
-    });
-    var sentence = svg("text", { class: "end__sentence" });
-    sentence.appendChild(line);
-    var curve = svg("path", {
-      id: "arch-line",
-      fill: "none",
-      d:
-        "M" + (arch.x - r) + " " + arch.y +
-        "A" + r + " " + r + " 0 0 1 " + (arch.x + r) + " " + arch.y,
-    });
-    var ring = svg("svg", {
-      class: "end__ring",
-      viewBox: "0 0 1500 " + tall,
-      "aria-hidden": "true",
-    });
-    ring.appendChild(curve);
-    ring.appendChild(sentence);
-
-    var img = el("img", {
-      src: shown.url,
-      alt: "People under an arch, looking at the sea",
-      loading: "lazy",
-      decoding: "async",
-    });
-    var view = el("div", { class: "end__view" }, [img, ring]);
-    view.style.height = tall + "px";
-    var paper = el("div", { class: "end__paper" });
-    // hides the upper edge of the scene while it comes in
-    var edge = el("div", { class: "end__edge" });
-
+    var sun = el("div", { class: "dusk__sun" });
+    var sky = el("div", { class: "dusk__sky" });
     var mail = el("a", {
-      class: "end__mail",
+      class: "dusk__mail",
       href: "mailto:" + site.email,
       "aria-label": site.email,
     });
-    // the address may break only at the @
+    // on narrow screens it breaks before the dot and the @
     var cut = site.email.indexOf("@");
-    [site.email.slice(0, cut), site.email.slice(cut)].forEach(function (part) {
-      mail.appendChild(el("span", { text: part, "aria-hidden": "true" }));
-    });
-    var walls = el("div", { class: "end__walls" }, [
-      el("a", {
-        class: "end__phone",
-        href: "tel:" + site.phone.replace(/[^+\d]/g, ""),
-        text: site.phone,
-      }),
-      el(
-        "a",
-        {
-          class: "end__instagram",
-          href: site.instagram.url,
-          target: "_blank",
-          rel: "noopener",
-          "aria-label": "Instagram, " + site.instagram.handle,
-        },
-        [kit.instagram()],
-      ),
-    ]);
-    var plan = el("div", { class: "end__plan" }, [
-      el("p", { class: "end__corners mono" }, [
-        time,
-        el("span", { text: c.note }),
+    site.email
+      .slice(0, cut)
+      .split(/(?=[.])/)
+      .concat(site.email.slice(cut))
+      .forEach(function (part) {
+        mail.appendChild(
+          el(
+            "span",
+            { class: "dusk__line", "aria-hidden": "true" },
+            part.split("").map(function (letter) {
+              return el("span", { text: letter });
+            }),
+          ),
+        );
+      });
+    var scene = el("div", { class: "dusk__scene" }, [
+      sky,
+      sun,
+      el("div", { class: "dusk__air" }, [
+        el("p", { class: "dusk__lead", text: c.lead }),
+        el("p", { class: "dusk__time mono" }, [
+          el("span", {
+            text: "Sunset in " + base.city + " today, " + clock.format(sunset(base)),
+          }),
+          el("span", { text: c.note }),
+        ]),
       ]),
-      walls,
       mail,
+      el("div", { class: "dusk__ground" }, [
+        el("a", {
+          class: "dusk__phone",
+          href: "tel:" + site.phone.replace(/[^+\d]/g, ""),
+          text: site.phone,
+        }),
+        el(
+          "a",
+          {
+            class: "dusk__instagram",
+            href: site.instagram.url,
+            target: "_blank",
+            rel: "noopener",
+            "aria-label": "Instagram, " + site.instagram.handle,
+          },
+          [kit.instagram()],
+        ),
+      ]),
     ]);
-    var scene = el("div", { class: "end__scene" }, [view, paper, edge, plan]);
     var node = el(
       "section",
-      {
-        class: "end",
-        id: "contact",
-        tabindex: "-1",
-        "aria-labelledby": "end-title",
-      },
+      { class: "dusk", id: "contact", tabindex: "-1", "aria-labelledby": "end-title" },
       [
-        el("h2", {
-          class: "visually-hidden",
-          id: "end-title",
-          text: "Contact",
-        }),
-        el("p", { class: "visually-hidden", text: c.lead }),
+        el("h2", { class: "visually-hidden", id: "end-title", text: "Contact" }),
         scene,
       ],
     );
 
-    // where the camera starts (the sky fills the screen) and where it stops
-    var first = null;
-    var last = null;
-    var fixed = null; // the point of the screen that never moves
+    var letters = Array.prototype.map.call(
+      mail.querySelectorAll(".dusk__line > span"),
+      function (letter) {
+        return { node: letter, late: 0 };
+      },
+    );
 
+    // the address fills the width, on one line or on three
     function fit() {
-      var W = scene.clientWidth;
-      var H = scene.clientHeight;
-      if (!W || !H) return;
-      // the address fills the width, though never too tall
       mail.style.fontSize = "100px";
-      var widths = Array.prototype.map.call(mail.children, function (part) {
-        return part.getBoundingClientRect().width;
+      var widths = Array.prototype.map.call(mail.children, function (line) {
+        return line.getBoundingClientRect().width;
       });
-      var two = window.getComputedStyle(mail).flexDirection === "column";
-      var widest = two
-        ? Math.max(widths[0], widths[1])
-        : widths[0] + widths[1];
-      mail.style.fontSize =
-        Math.min((mail.clientWidth / widest) * 98.5, H * 0.2) + "px";
-      // and the sentence its curve
-      sentence.style.fontSize = "60px";
-      var long = sentence.getComputedTextLength();
-      if (long)
-        sentence.style.fontSize = (60 * Math.PI * r * 0.93) / long + "px";
-
-      // the arch takes the room above the address
-      var top = plan.offsetTop;
-      var beside = window.getComputedStyle(walls).position === "absolute";
-      var foot = top + (beside ? mail : walls).offsetTop - (beside ? 6 : 20);
-      var head = arch.y - r - LETTERS;
-      var roof = top + (beside ? 30 : 40);
-      var s = Math.min(
-        (foot - roof) / (arch.dark - head),
-        (W - 12) / ((r + LETTERS) * 2),
-        beside ? (W * 0.68) / (arch.r * 2) : Infinity,
-      );
-      var spare = foot - roof - (arch.dark - head) * s;
-      last = {
-        s: s,
-        x: W / 2 - arch.x * s,
-        y: roof + spare * 0.7 - head * s,
-      };
-      plan.style.setProperty(
-        "--wall",
-        (last.y + arch.dark * s - top).toFixed(1) + "px",
-      );
-
-      // the widest part of the sky with the proportions of the screen:
-      // its lower corners lie on the horizon, the upper ones on the curve
-      var low = arch.y + 20;
-      var high = 0;
-      for (var h = 40; h < arch.r; h += 5) {
-        var up = arch.y - (low - h);
-        if (Math.sqrt(arch.r * arch.r - up * up) * 2 < (h * W) / H) break;
-        high = h;
-      }
-      var s0 = (H / high) * 1.04;
-      first = {
-        s: s0,
-        x: W / 2 - arch.x * s0,
-        y: H / 2 - (low - high / 2) * s0,
-      };
-      fixed = {
-        x: (first.s * last.x - last.s * first.x) / (first.s - last.s),
-        y: (first.s * last.y - last.s * first.y) / (first.s - last.s),
-        px: (last.x - first.x) / (first.s - last.s),
-        py: (last.y - first.y) / (first.s - last.s),
-      };
+      var stacked = window.getComputedStyle(mail).flexDirection === "column";
+      var widest = stacked
+        ? Math.max.apply(null, widths)
+        : widths.reduce(function (a, b) {
+            return a + b;
+          }, 0);
+      var room =
+        scene.clientWidth -
+        2 * parseFloat(window.getComputedStyle(mail).paddingLeft);
+      if (widest)
+        mail.style.fontSize =
+          Math.min((room / widest) * 98, scene.clientHeight * 0.2) + "px";
+      // the letters rise one after the other, from the middle to the sides
+      var half = scene.clientWidth / 2;
+      letters.forEach(function (l) {
+        var x = l.node.offsetLeft + l.node.offsetWidth / 2;
+        // (on three lines they stay closer together, or they would tangle)
+        l.late = Math.min(Math.abs(x / half - 1), 1) * (stacked ? 0.03 : 0.2);
+      });
       if (still) draw(0);
     }
 
-    var gone = null; // how far the camera has gone, 0 to 1
-    var lit = 0;
-    var lean = { x: 0, y: 0, tx: 0, ty: 0 };
+    var gone = null;
+    var lean = 0;
+    var towards = 0;
     function draw(dt) {
-      if (!last) return;
       var H = scene.clientHeight;
       var at = node.getBoundingClientRect();
-      var early = H * 0.25;
       var want = clamp(
-        (early - at.top) / (at.height - H + early - H * 0.08),
+        (H * 0.45 - at.top) / (at.height - H + H * 0.45 - H * 0.06),
         0,
         1,
       );
       if (still) want = 1;
-      gone = gone === null || still ? want : ease(gone, want, 9, dt);
+      gone = gone === null || still ? want : ease(gone, want, 8, dt);
       if (Math.abs(gone - want) < 0.0004) gone = want;
 
-      var e = soft(gone / 0.8);
-      var s = first.s * Math.pow(last.s / first.s, e);
-      lean.x = ease(lean.x, lean.tx * e, 4, dt);
-      lean.y = ease(lean.y, lean.ty * e, 4, dt);
-      view.style.transform =
-        "translate(" +
-        (fixed.x - fixed.px * s + lean.x).toFixed(2) +
-        "px, " +
-        (fixed.y - fixed.py * s + lean.y).toFixed(2) +
-        "px) scale(" +
-        s.toFixed(5) +
-        ")";
-      paper.style.opacity = (1 - soft(gone / 0.36)).toFixed(3);
-      edge.style.opacity = clamp(1 + at.top / (H * 0.22), 0, 1).toFixed(3);
-
-      var n = Math.round(clamp((gone - 0.64) / 0.3, 0, 1) * letters.length);
-      while (lit < n) letters[lit++].classList.add("is-lit");
-      while (lit > n) letters[--lit].classList.remove("is-lit");
-      node.classList.toggle("is-lit", gone > 0.78);
-      root.classList.toggle("is-ending", gone > 0.5); // the top bar leaves
+      var down = soft(gone / 0.86);
+      var size = sun.offsetWidth;
+      lean = ease(lean, towards, 2.4, dt);
+      // white in a white sky at first: it shows as the sky darkens around
+      // it, and ends with a part of it below the horizon
+      var high = mail.offsetHeight;
+      var horizon = mail.offsetTop + high;
+      var y = mix(H * 0.04, horizon - size * 0.8, down);
+      sun.style.transform =
+        "translate(" + (lean * down).toFixed(2) + "px, " + y.toFixed(2) + "px)";
+      sun.style.opacity = soft(gone / 0.3).toFixed(3);
+      sky.style.opacity = soft(gone / 0.8).toFixed(3);
+      letters.forEach(function (l) {
+        var up = soft((gone - 0.36 - l.late) / 0.36);
+        l.node.style.transform =
+          "translateY(" + ((1 - up) * high * 1.02).toFixed(2) + "px)";
+      });
+      node.classList.toggle("is-lit", gone > 0.7);
+      root.classList.toggle("is-dusk", at.top < 1);
     }
 
-    // the camera gives a little towards the mouse
-    if (!still)
-      scene.addEventListener("pointermove", function (e) {
-        if (e.pointerType !== "mouse") return;
-        lean.tx = (0.5 - e.clientX / scene.clientWidth) * 22;
-        lean.ty = (0.5 - e.clientY / scene.clientHeight) * 14;
-      });
     if (!still) {
+      scene.addEventListener("pointermove", function (e) {
+        if (e.pointerType === "mouse")
+          towards = (e.clientX / scene.clientWidth - 0.5) * scene.clientWidth * 0.5;
+      });
       whileVisible(node, draw);
-      // left in one jump (Home key, a link): the top bar comes back, and
-      // the shot starts over next time
+      // left in one jump (Home key, a link)
       new IntersectionObserver(function (entries) {
         if (entries[entries.length - 1].isIntersecting) return;
         gone = null;
-        root.classList.remove("is-ending");
+        root.classList.remove("is-dusk");
       }).observe(node);
     }
     return { node: node, fit: fit };
@@ -1165,19 +864,15 @@ window.renderHomePage = function (kit) {
 
   var first = info();
   app.appendChild(first.node);
-  var held = stage(first, site.info.portrait);
-  first.node.insertBefore(held.node, first.text);
-  // one column: the portrait sits in its place, whole
-  first.room.appendChild(
-    kit.picture(
-      site.info.portrait.src,
-      "Portrait of " + site.name,
-      site.info.portrait,
-      true,
-    ),
+  var portrait = kit.picture(
+    site.info.portrait.src,
+    "Portrait of " + site.name,
+    site.info.portrait,
+    true,
   );
-  app.appendChild(shots(held));
-  app.appendChild(projects());
+  first.room.appendChild(portrait);
+  var scenes = works();
+  app.appendChild(scenes.node);
   var last = contacts();
   app.appendChild(last.node);
 
@@ -1185,6 +880,7 @@ window.renderHomePage = function (kit) {
   last.fit();
   if (document.fonts) document.fonts.ready.then(last.fit);
   window.addEventListener("resize", last.fit);
+  scenes.draw();
   kit.reveal(app.querySelectorAll(".reveal"));
   kit.lightUp(first.words, 0.78);
 
@@ -1194,7 +890,16 @@ window.renderHomePage = function (kit) {
   function arrive() {
     first.node.classList.add("is-in");
   }
-  if (plays) opening(held.rect, held.ready, arrive);
+  if (plays)
+    opening(
+      function () {
+        return first.room.getBoundingClientRect();
+      },
+      function () {
+        return portrait.complete && portrait.naturalWidth > 0;
+      },
+      arrive,
+    );
   else kit.nextFrame(arrive);
 
   // Contact, in the links of this page, scrolls down to the contacts.

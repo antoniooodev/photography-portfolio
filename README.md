@@ -13,9 +13,8 @@ A minimal, editorial portfolio for photographers. Plain HTML, CSS and JavaScript
 Entering the site, a black screen on which the signature writes itself, stroke by stroke, as a pen would, and then runs off as it came; the black closes into the frame of the portrait, where the light comes up. It lasts about six seconds; a click, a tap, a key or a scroll hurries it. It doesn't play when coming back from another page of the site, nor for visitors who prefer reduced motion.
 
 - **Info.** The name across the page, the portrait, and the bio lighting up word by word while scrolling, with links to the categories; then studies and base. The portrait stays while the text goes by.
-- **Best shots.** The frame of the portrait closes on the landscape, the figure goes, and it opens to the whole screen: another photo, taken from the same shore, with the mountains in exactly the same place. The other shots follow, each starting from a detail and opening to the whole photo as it reaches the middle of the screen. A click opens them full screen.
-- **Projects.** Side by side: the one under the pointer opens to its whole photo, in colour, while the others make room in black and white.
-- **Contacts.** The page ends inside a photo: the paper turns into its sky, the camera draws back through an arch, and the contacts light up on the black walls, with a sentence written along the curve.
+- **Projects.** One scene each. It starts inside the project's main photo, which fills the screen; while scrolling, the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.
+- **Contacts.** The day ends with the page: the paper becomes a sky, the sun comes down to the horizon, and the email address rises from the ground letter by letter, against the light. The sun leans towards the mouse; at the top, the time the sun sets that day in the photographer's city.
 
 ![Home page](docs/screenshots/desktop-home.jpg)
 ![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
@@ -50,11 +49,11 @@ A sticky portrait with the name revealed line by line, the bio lighting up word 
 
 ### Mobile
 
-Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the shots open and the projects take their colour with the scroll; the words that change on hover change under the finger; titles lean towards the finger.
+Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the main photo of each project draws back with the scroll, and in the projects index the covers take their colour; the words that change on hover change under the finger; titles lean towards the finger.
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
-- **Home**: the name on two lines, the portrait, then the same parts in one column, landscapes from edge to edge and upright photos to one side.
+- **Home**: the name on two lines, the portrait, then the projects one under the other, each a block of three whole photos with its title, and the sunset with the email address on three lines.
 - **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects) with the email address and Instagram at its foot.
 - **Overview**: a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole; covers turn to colour as they cross the middle of the screen. Project pages keep portrait pairs side by side and end with a compact version of the next project.
@@ -110,13 +109,10 @@ Open **`js/data.js`** and change:
 |---|---|
 | `name` | Your name. The signature on the home page is drawn from `js/signature.js` (see below) |
 | `role`, `email`, `phone`, `instagram` (`handle` and `url`) | Shown in the top bar, the menu and the info page |
-| `base` | City, country and time zone: the top bar shows the city with today's date, the info page its local time. Place names stay in their original form |
+| `base` | City, country and time zone: the top bar shows the city with today's date, the info page its local time, and the home page, from `latitude` and `longitude`, the time of the sunset. Place names stay in their original form |
 | `credit` | The small line at the bottom of every page |
 | `categories` | The categories of the overview filter (`slug` is used in the URL) |
-| `home.view` | The photo the portrait opens onto, and where it falls when the two landscapes coincide (its width, left and top, in widths of the portrait) |
-| `home.shots` | The best shots, in order: the photo, its place on wide screens and the detail it starts from |
-| `home.projects` | The projects on the home page, each with the photo it shows there (best in colour) and the part of it to keep in view where it is cropped |
-| `home.ending` | The photo the page ends in, and where its arch is |
+| `home.projects` | The projects on the home page, in order: the photo each starts from (`cover`, in colour) and the point of it to look at (`focus`), the photos side by side on wide screens (`photos`), and one more for phones (`extra`) |
 | `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph; on the home page `[word](category)` links a word to a category) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |

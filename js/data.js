@@ -22,7 +22,15 @@ window.SITE = {
   // Where the photographer is based: shown in the top bar with today's
   // date, and on the info page with the local time. Place names stay in
   // their original form.
-  base: { city: "Napoli", country: "Italia", timeZone: "Europe/Rome" },
+  // `latitude` and `longitude` give the time of the sunset at the end of the
+  // home page.
+  base: {
+    city: "Napoli",
+    country: "Italia",
+    timeZone: "Europe/Rome",
+    latitude: 40.85,
+    longitude: 14.27,
+  },
   email: "alessandro.sillettawork@gmail.com",
   phone: "+39 320 1128 303",
   instagram: {
@@ -45,49 +53,40 @@ window.SITE = {
   ],
 
   // The home page: the opening, who the photographer is (from `info`,
-  // below), the best shots, the projects and the contacts.
+  // below), the projects and the contacts.
   home: {
     // Under the signature while it writes itself.
     credit: {
       label: "Designed by Antonio Tangaro",
       url: "https://antoniotangaro.dev",
     },
-    // The portrait opens onto this photo, taken in the same place: `over`
-    // is where it falls when the two landscapes coincide (its width, its
-    // left and its top, in widths of the portrait).
-    view: {
-      src: "archive/06.jpg",
-      over: { width: 1.5337, left: -0.37, top: 0.0109 },
-    },
-    // The best shots, in order. Each starts from a detail, `from` (left,
-    // top, width and height of the detail, in hundredths of the photo),
-    // and opens to the whole photo as it reaches the middle of the screen.
-    // `at` is its place on wide screens: full, or two side by side (wide
-    // and tall, first and second, left and right). `zoom` leaves out the
-    // white edge of a scan.
-    shots: [
-      { src: "archive/25.jpg", at: "wide", from: "60 8 34 84" },
-      { src: "archive/05.jpg", at: "tall", from: "0 58 100 30" },
-      { src: "archive/13.jpg", at: "full", from: "4 28 50 30" },
-      { src: "archive/68.jpg", at: "first", from: "36 58 34 30" },
-      { src: "archive/69.jpg", at: "second", from: "24 28 58 22", zoom: 1.035 },
-      { src: "archive/14.jpg", at: "full", from: "26 38 36 32" },
-      { src: "archive/50.jpg", at: "left", from: "20 30 60 30" },
-      { src: "archive/35.jpg", at: "right", from: "46 36 34 28" },
-    ],
-    // The projects, each with the photo it shows here, best in colour, and
-    // the part of it to keep in view where it is cropped.
+    // The projects, in order. `cover` is the photo each one starts from (in
+    // colour) and `focus` the point of it to look at while it fills the
+    // screen. `photos` are the ones side by side on wide screens, from left
+    // to right, cover included; `extra` joins them on phones, to pair up
+    // with the one that would be alone.
     projects: [
-      { project: "pollino", cover: "09.jpg", focus: "30% 50%" },
-      { project: "dc-skate", cover: "07.jpg", focus: "56% 21%" },
-      { project: "coppa-pizzeria-2026", cover: "01.jpg", focus: "34% 50%" },
+      {
+        project: "pollino",
+        cover: "09.jpg",
+        focus: "40% 50%",
+        photos: ["09.jpg", "08.jpg"],
+        extra: "03.jpg",
+      },
+      {
+        project: "dc-skate",
+        cover: "07.jpg",
+        focus: "50% 38%",
+        photos: ["08.jpg", "07.jpg", "11.jpg"],
+      },
+      {
+        project: "coppa-pizzeria-2026",
+        cover: "01.jpg",
+        focus: "50% 50%",
+        photos: ["06.jpg", "01.jpg"],
+        extra: "07.jpg",
+      },
     ],
-    // The photo the page ends in, with the contacts on its black walls.
-    // `arch`: centre, radius and lower edge of the arch, in a photo 1500 wide.
-    ending: {
-      src: "archive/11.jpg",
-      arch: { x: 743, y: 602, r: 448, dark: 842 },
-    },
   },
 
   info: {
@@ -143,7 +142,7 @@ window.SITE = {
       credits: [],
       // Black and white, with a short passage in colour where the view opens up at the top.
       images: [
-        { src: "01.jpg", w: 2400, h: 1802, focus: "32% 50%" },
+        { src: "14.jpg", w: 2400, h: 1802, focus: "64% 62%" },
         { src: "02.jpg", w: 1802, h: 2400 },
         { src: "03.jpg", w: 1802, h: 2400 },
         { src: "04.jpg", w: 2400, h: 1802 },
@@ -156,7 +155,6 @@ window.SITE = {
         { src: "11.jpg", w: 1802, h: 2400 },
         { src: "12.jpg", w: 1802, h: 2400 },
         { src: "13.jpg", w: 2400, h: 1802 },
-        { src: "14.jpg", w: 2400, h: 1802 },
       ],
     },
     {
