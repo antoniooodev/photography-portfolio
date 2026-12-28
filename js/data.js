@@ -2,8 +2,7 @@
  * Site content: edit this file to change names, texts, categories,
  * projects and images.
  *
- * Photos live in images/<project-slug>/ for projects and in images/archive/
- * for single images. For each image `w` and `h` are its size in pixels (only
+ * Photos live in images/<project-slug>/. For each image `w` and `h` are its size in pixels (only
  * the proportions matter): they keep the layout from jumping while photos
  * load and decide how an image is laid out on a project page.
  *
@@ -58,7 +57,11 @@ window.SITE = {
     //            and height, in hundredths of the photo)
     //   colour   `before` gives the black-and-white version of each photo
     //   burst    `shots` go by before the photo, in the same proportions; on
-    //            upright screens every one is seen whole
+    //            upright screens, or everywhere with `whole`, every one is
+    //            seen whole
+    //   light    it is in the dark, and a light goes over it
+    //   travel   the camera goes along the photos up to the cover (on
+    //            upright screens, across the cover)
     // `wide` and `upright` say what is shown on screens of that shape: the
     // main photo (`cover`), the point of it to look at while it fills the
     // screen (`focus`), and all the `photos`: from left to right on wide
@@ -66,19 +69,33 @@ window.SITE = {
     // the others.
     projects: [
       {
-        project: "pollino",
+        project: "vesuvio",
         effect: "open",
         wide: {
-          cover: "09.jpg",
-          focus: "40% 50%",
-          from: "21 40 20 42",
-          photos: ["09.jpg", "08.jpg"],
+          cover: "02.jpg",
+          focus: "50% 42%",
+          from: "36 32 30 20",
+          photos: ["01.jpg", "02.jpg", "03.jpg"],
         },
         upright: {
-          cover: "08.jpg",
-          focus: "58% 50%",
-          from: "36 38 42 30",
-          photos: ["08.jpg", "09.jpg"],
+          cover: "02.jpg",
+          focus: "50% 45%",
+          from: "30 34 40 22",
+          photos: ["02.jpg", "01.jpg", "03.jpg"],
+        },
+      },
+      {
+        project: "bellezza-dannata",
+        effect: "light",
+        wide: {
+          cover: "01.jpg",
+          focus: "50% 58%",
+          photos: ["05.jpg", "01.jpg", "08.jpg"],
+        },
+        upright: {
+          cover: "10.jpg",
+          focus: "42% 50%",
+          photos: ["10.jpg", "05.jpg", "01.jpg"],
         },
       },
       {
@@ -94,6 +111,52 @@ window.SITE = {
           cover: "07.jpg",
           focus: "52% 40%",
           photos: ["07.jpg", "05.jpg", "11.jpg"],
+        },
+      },
+      {
+        project: "dolomiti",
+        effect: "travel",
+        wide: {
+          cover: "02.jpg",
+          focus: "50% 62%",
+          photos: ["03.jpg", "02.jpg"],
+        },
+        upright: {
+          cover: "02.jpg",
+          focus: "36% 50%",
+          photos: ["02.jpg", "08.jpg", "06.jpg"],
+        },
+      },
+      {
+        project: "scambia-rue-diego",
+        effect: "burst",
+        whole: true,
+        shots: {
+          "19.jpg": ["11.jpg", "16.jpg", "17.jpg", "18.jpg", "14.jpg"],
+        },
+        wide: {
+          cover: "19.jpg",
+          photos: ["05.jpg", "19.jpg", "03.jpg"],
+        },
+        upright: {
+          cover: "19.jpg",
+          photos: ["19.jpg", "05.jpg", "03.jpg"],
+        },
+      },
+      {
+        project: "pollino",
+        effect: "open",
+        wide: {
+          cover: "09.jpg",
+          focus: "40% 50%",
+          from: "21 40 20 42",
+          photos: ["09.jpg", "08.jpg"],
+        },
+        upright: {
+          cover: "08.jpg",
+          focus: "58% 50%",
+          from: "36 38 42 30",
+          photos: ["08.jpg", "09.jpg"],
         },
       },
       {
@@ -156,8 +219,82 @@ window.SITE = {
   },
 
   // Newest first. The first image is the full-screen opening of the project
-  // page; `cover` is the colour photo shown in the projects index.
+  // page; `cover` is the colour photo shown in the projects index (with
+  // `mono`, a black-and-white one). A project with `film` opens on a trailer.
   projects: [
+    {
+      slug: "vesuvio",
+      title: "Vesuvio",
+      category: "nature",
+      year: 2026,
+      location: "Vesuvio",
+      cover: "03.jpg",
+      description:
+        "On the slopes of the volcano on a grey day: black sand, wet leaves and those who go up there on foot or by bike.",
+      credits: [],
+      images: [
+        { src: "02.jpg", w: 2400, h: 3200, focus: "50% 42%" },
+        { src: "01.jpg", w: 1448, h: 1086 },
+        { src: "03.jpg", w: 1086, h: 1448 },
+        { src: "05.jpg", w: 1122, h: 1402 },
+        { src: "04.jpg", w: 1122, h: 1402 },
+      ],
+    },
+    {
+      slug: "saudade",
+      title: "Saudade",
+      category: "people",
+      year: 2026,
+      cover: "02.jpg",
+      // A film: the trailer is the centre of the page (images/saudade/, in two
+      // sizes, with a still), and the project is not in the overview.
+      film: {
+        kind: "Short film",
+        trailer: "trailer-1920.mp4",
+        small: "trailer-1280.mp4",
+        still: "still.jpg",
+        length: "0:37",
+      },
+      description:
+        "A young woman, a film camera, and the road between an old village and the towers of the city.",
+      credits: [
+        ["Director", "Alessandro Silletta"],
+        ["With", "Martina Di Marcoberardino, Rosa Cintore, Gioia Pirraglia"],
+        ["Cinematography", "Martin Amendola"],
+        ["Camera", "Diana Del Piano"],
+        ["Grip", "Francesco Galluccio"],
+        ["Award", "AOVA Best Short Movie 2025–2026"],
+      ],
+      // The two covers of the film.
+      images: [
+        { src: "01.jpg", w: 1920, h: 1080 },
+        { src: "02.jpg", w: 1080, h: 1350 },
+      ],
+    },
+    {
+      slug: "bellezza-dannata",
+      title: "Bellezza dannata",
+      category: "people",
+      year: 2026,
+      cover: "10.jpg",
+      mono: true,
+      description:
+        "Black lace, a flight of stone steps and one hard light that comes and goes along the wall.",
+      credits: [],
+      // All in black and white: in the projects index the cover lights up.
+      images: [
+        { src: "01.jpg", w: 2400, h: 1835, focus: "68% 58%" },
+        { src: "02.jpg", w: 1920, h: 2400 },
+        { src: "03.jpg", w: 1920, h: 2400 },
+        { src: "04.jpg", w: 1920, h: 2400 },
+        { src: "05.jpg", w: 1922, h: 2400 },
+        { src: "07.jpg", w: 2400, h: 1922 },
+        { src: "06.jpg", w: 1922, h: 2400 },
+        { src: "08.jpg", w: 1922, h: 2400 },
+        { src: "09.jpg", w: 1923, h: 2400 },
+        { src: "10.jpg", w: 1922, h: 2400 },
+      ],
+    },
     {
       slug: "pollino",
       title: "Pollino",
@@ -240,400 +377,122 @@ window.SITE = {
         { src: "13.jpg", w: 2400, h: 1351 },
       ],
     },
+    {
+      slug: "dolomiti",
+      title: "Dolomiti",
+      category: "nature",
+      year: 2025,
+      location: "Dolomiti",
+      cover: "02.jpg",
+      description:
+        "Autumn in the Dolomites: a lake between the walls of rock, the high meadows gone yellow, the clouds coming down.",
+      credits: [],
+      images: [
+        { src: "02.jpg", w: 2400, h: 1600, focus: "38% 62%" },
+        { src: "03.jpg", w: 2400, h: 1600 },
+        { src: "06.jpg", w: 1600, h: 2400 },
+        { src: "08.jpg", w: 1600, h: 2400 },
+        { src: "01.jpg", w: 2400, h: 1600 },
+        { src: "11.jpg", w: 1024, h: 1536 },
+        { src: "12.jpg", w: 1024, h: 1536 },
+        { src: "04.jpg", w: 2400, h: 1600 },
+        { src: "05.jpg", w: 2400, h: 1600 },
+        { src: "07.jpg", w: 1600, h: 2400 },
+        { src: "09.jpg", w: 1600, h: 2400 },
+        { src: "10.jpg", w: 2400, h: 1600 },
+      ],
+    },
+    {
+      slug: "scambia-rue-diego",
+      title: "Scambia rue Diego",
+      category: "street",
+      year: 2025,
+      location: "Napoli",
+      cover: "05.jpg",
+      description:
+        "Courtyards, scooters and faces between the blocks: colour by day, flash and black and white by night.",
+      credits: [],
+      // Colour first, then the night in black and white.
+      images: [
+        { src: "05.jpg", w: 2400, h: 3600, focus: "50% 47%" },
+        { src: "03.jpg", w: 1600, h: 2400 },
+        { src: "04.jpg", w: 1697, h: 2400 },
+        { src: "06.jpg", w: 1600, h: 2400 },
+        { src: "07.jpg", w: 1520, h: 2400 },
+        { src: "08.jpg", w: 1440, h: 1800 },
+        { src: "09.jpg", w: 1881, h: 2400 },
+        { src: "10.jpg", w: 1706, h: 2400, solo: true },
+        { src: "02.jpg", w: 1545, h: 1024 },
+        { src: "11.jpg", w: 1024, h: 1545 },
+        { src: "13.jpg", w: 890, h: 1366 },
+        { src: "16.jpg", w: 1023, h: 1545 },
+        { src: "17.jpg", w: 1023, h: 1545 },
+        { src: "01.jpg", w: 1545, h: 1024 },
+        { src: "14.jpg", w: 1023, h: 1545 },
+        { src: "15.jpg", w: 982, h: 1296 },
+        { src: "18.jpg", w: 1023, h: 1545 },
+        { src: "19.jpg", w: 1023, h: 1545 },
+        { src: "20.jpg", w: 1023, h: 1545 },
+      ],
+    },
   ],
 
-  // Single images that are not part of a project, in images/archive/. They
-  // appear in the category grids, woven between the project images: within
-  // each category the order alternates colour and black and white, light and
-  // dark, so that neighbouring photos set each other off.
-  archive: [
-    // Nature
-    {
-      src: "01.jpg",
-      w: 2400,
-      h: 1600,
-      category: "nature",
-      place: "Passo di Giau, Dolomiti",
+  // The page behind the scenes, in images/bts/: photos, and clips without
+  // sound (a clip is an .mp4 with its first frame next to it, as a .jpg).
+  // `take` puts a clip of a shoot next to the photo that came out of it.
+  // `upright` is the point kept in view on upright screens. Each chapter is a title, a sentence and a wall of photos and clips.
+  bts: {
+    title: "Behind the scenes",
+    opening: { src: "beach.mp4", w: 1920, h: 1080, focus: "50% 60%", upright: "88% 50%" },
+    lead: "Before a picture there is all the rest: carrying, setting up, waiting for the light, starting over.",
+    note: "Photos and clips from sets, shoots and days outdoors.",
+    take: {
+      clip: { src: "stairs.mp4", w: 1080, h: 1920 },
+      project: "bellezza-dannata",
+      photo: "08.jpg",
     },
-    {
-      src: "02.jpg",
-      w: 2400,
-      h: 1600,
-      category: "nature",
-      place: "Camigliatello Silano, Calabria",
-    },
-    {
-      src: "03.jpg",
-      w: 1600,
-      h: 2400,
-      category: "nature",
-      place: "Passo di Giau, Dolomiti",
-    },
-    {
-      src: "04.jpg",
-      w: 1600,
-      h: 2400,
-      category: "nature",
-      place: "Sila, Calabria",
-    },
-    {
-      src: "05.jpg",
-      w: 1600,
-      h: 2400,
-      category: "nature",
-      place: "Passo di Giau, Dolomiti",
-    },
-    {
-      src: "06.jpg",
-      w: 2400,
-      h: 1600,
-      category: "nature",
-      place: "Lago di Braies, Dolomiti",
-    },
-    { src: "07.jpg", w: 2400, h: 1600, category: "nature", place: "Dolomiti" },
-    {
-      src: "08.jpg",
-      w: 1600,
-      h: 2400,
-      category: "nature",
-      place: "Passo di Giau, Dolomiti",
-    },
-    {
-      src: "09.jpg",
-      w: 1596,
-      h: 2400,
-      category: "nature",
-      place: "Lorica, Calabria",
-    },
-    { src: "10.jpg", w: 1600, h: 2400, category: "nature" },
-    { src: "11.jpg", w: 2160, h: 1440, category: "nature" },
-    {
-      src: "12.jpg",
-      w: 2400,
-      h: 1600,
-      category: "nature",
-      place: "Passo di Giau, Dolomiti",
-    },
-    {
-      src: "13.jpg",
-      w: 2400,
-      h: 1600,
-      category: "nature",
-      place: "Passo di Giau, Dolomiti",
-    },
-    { src: "14.jpg", w: 1616, h: 1080, category: "nature" },
-    {
-      src: "15.jpg",
-      w: 1023,
-      h: 1545,
-      category: "nature",
-      place: "Sila, Calabria",
-    },
-    {
-      src: "16.jpg",
-      w: 1600,
-      h: 2400,
-      category: "nature",
-      place: "Camigliatello Silano, Calabria",
-    },
-    {
-      src: "17.jpg",
-      w: 2400,
-      h: 1592,
-      category: "nature",
-      place: "Sila, Calabria",
-    },
-    {
-      src: "18.jpg",
-      w: 1600,
-      h: 2400,
-      category: "nature",
-      place: "Passo di Giau, Dolomiti",
-    },
-    {
-      src: "19.jpg",
-      w: 1517,
-      h: 1006,
-      category: "nature",
-      place: "Sila, Calabria",
-    },
-    {
-      src: "20.jpg",
-      w: 2400,
-      h: 1600,
-      category: "nature",
-      place: "Camigliatello Silano, Calabria",
-    },
-    { src: "21.jpg", w: 1616, h: 1080, category: "nature" },
-    {
-      src: "22.jpg",
-      w: 1600,
-      h: 2400,
-      category: "nature",
-      place: "Lago di Braies, Dolomiti",
-    },
-    {
-      src: "23.jpg",
-      w: 1545,
-      h: 1024,
-      category: "nature",
-      place: "Sila, Calabria",
-    },
-
-    // Sport
-    {
-      src: "24.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "25.jpg",
-      w: 2160,
-      h: 1620,
-      category: "sport",
-      place: "Centro Direzionale, Napoli",
-    },
-    {
-      src: "26.jpg",
-      w: 1440,
-      h: 963,
-      category: "sport",
-      place: "Laghi Nabi, Castel Volturno",
-    },
-    {
-      src: "27.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "28.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "29.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "30.jpg",
-      w: 2400,
-      h: 1600,
-      category: "sport",
-      place: "Laghi Nabi, Castel Volturno",
-    },
-    {
-      src: "31.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    { src: "32.jpg", w: 1600, h: 2400, category: "sport" },
-    {
-      src: "33.jpg",
-      w: 2160,
-      h: 1620,
-      category: "sport",
-      place: "Centro Direzionale, Napoli",
-    },
-    {
-      src: "34.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "35.jpg",
-      w: 1600,
-      h: 2400,
-      category: "sport",
-      place: "Centro Direzionale, Napoli",
-    },
-    {
-      src: "36.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "37.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "38.jpg",
-      w: 1024,
-      h: 1536,
-      category: "sport",
-      place: "Lorica, Calabria",
-    },
-    {
-      src: "39.jpg",
-      w: 1717,
-      h: 2288,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "40.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "41.jpg",
-      w: 1801,
-      h: 2400,
-      category: "sport",
-      place: "Bouldering Championship, Torre Annunziata",
-    },
-    {
-      src: "42.jpg",
-      w: 1600,
-      h: 2400,
-      category: "sport",
-      place: "Centro Direzionale, Napoli",
-    },
-
-    // Street
-    {
-      src: "43.jpg",
-      w: 1023,
-      h: 1545,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    { src: "44.jpg", w: 1600, h: 2400, category: "street" },
-    {
-      src: "45.jpg",
-      w: 1024,
-      h: 1545,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    {
-      src: "46.jpg",
-      w: 1600,
-      h: 2400,
-      category: "street",
-      place: "Agnano, Napoli",
-    },
-    {
-      src: "47.jpg",
-      w: 1545,
-      h: 1024,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    { src: "48.jpg", w: 1520, h: 2400, category: "street" },
-    {
-      src: "49.jpg",
-      w: 1023,
-      h: 1545,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    { src: "50.jpg", w: 1600, h: 2400, category: "street", place: "Napoli" },
-    {
-      src: "51.jpg",
-      w: 1600,
-      h: 2400,
-      category: "street",
-      place: "Centro Direzionale, Napoli",
-    },
-    { src: "52.jpg", w: 1697, h: 2400, category: "street" },
-    {
-      src: "53.jpg",
-      w: 1712,
-      h: 2400,
-      category: "street",
-      place: "Centro Direzionale, Napoli",
-    },
-    {
-      src: "54.jpg",
-      w: 1023,
-      h: 1545,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    {
-      src: "55.jpg",
-      w: 890,
-      h: 1366,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    {
-      src: "56.jpg",
-      w: 2400,
-      h: 1600,
-      category: "street",
-      place: "Agnano, Napoli",
-    },
-    { src: "57.jpg", w: 1024, h: 1545, category: "street", place: "Napoli" },
-    { src: "58.jpg", w: 1920, h: 2400, category: "street" },
-    {
-      src: "59.jpg",
-      w: 1023,
-      h: 1545,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    { src: "60.jpg", w: 1600, h: 2400, category: "street" },
-    {
-      src: "61.jpg",
-      w: 769,
-      h: 1062,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    {
-      src: "62.jpg",
-      w: 1545,
-      h: 1024,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-    { src: "63.jpg", w: 1713, h: 2400, category: "street", place: "Napoli" },
-    {
-      src: "64.jpg",
-      w: 1023,
-      h: 1545,
-      category: "street",
-      place: "Scampia, Napoli",
-    },
-
-    // People
-    {
-      src: "65.jpg",
-      w: 1706,
-      h: 2400,
-      category: "people",
-      place: "Scampia, Napoli",
-    },
-    { src: "66.jpg", w: 1811, h: 2400, category: "people", place: "Napoli" },
-    { src: "67.jpg", w: 1080, h: 1616, category: "people", place: "Napoli" },
-    {
-      src: "68.jpg",
-      w: 1881,
-      h: 2400,
-      category: "people",
-      place: "Scampia, Napoli",
-    },
-    { src: "69.jpg", w: 1794, h: 2400, category: "people", place: "Napoli" },
-  ],
+    chapters: [
+      {
+        title: "On set",
+        text: "Rails, clapperboards, monitors: rooms where a scene is built piece by piece before anyone sees it.",
+        items: [
+          { src: "01.jpg", w: 2400, h: 1600 },
+          { src: "steadicam.mp4", w: 720, h: 1280 },
+          { src: "monitor.mp4", w: 1280, h: 720 },
+          { src: "03.jpg", w: 1600, h: 2400 },
+          { src: "shelf.mp4", w: 720, h: 1280 },
+          { src: "02.jpg", w: 2400, h: 1600 },
+          { src: "slate.mp4", w: 720, h: 1280 },
+          { src: "04.jpg", w: 1600, h: 2400 },
+          { src: "house.mp4", w: 1280, h: 720 },
+          { src: "hut.mp4", w: 720, h: 1280 },
+          { src: "06.jpg", w: 2400, h: 1800 },
+          { src: "blast.mp4", w: 720, h: 1280 },
+        ],
+      },
+      {
+        title: "In the open",
+        text: "A backpack, a camera and whatever weather the day brings.",
+        items: [
+          { src: "path.mp4", w: 720, h: 1280 },
+          { src: "08.jpg", w: 1616, h: 1080 },
+          { src: "grass.mp4", w: 720, h: 1280 },
+          { src: "ridge.mp4", w: 1280, h: 720 },
+          { src: "yellow.mp4", w: 720, h: 1280 },
+          { src: "07.jpg", w: 2400, h: 1800 },
+        ],
+      },
+      {
+        title: "Among people",
+        text: "Kitchens, garages, crowds: staying in the middle of things until the picture comes.",
+        items: [
+          { src: "crowd.mp4", w: 720, h: 1280 },
+          { src: "05.jpg", w: 1800, h: 2400 },
+          { src: "garage.mp4", w: 1280, h: 720 },
+          { src: "festival.mp4", w: 720, h: 1280 },
+          { src: "stage.mp4", w: 720, h: 1280 },
+        ],
+      },
+    ],
+  },
 };

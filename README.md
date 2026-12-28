@@ -13,12 +13,11 @@ A minimal, editorial portfolio for photographers. Plain HTML, CSS and JavaScript
 Entering the site, a black screen on which the signature writes itself, stroke by stroke, as a pen would, and then runs off as it came; the black closes into the frame of the portrait, where the light comes up. It lasts about six seconds; a click, a tap, a key or a scroll hurries it. It doesn't play when coming back from another page of the site, nor for visitors who prefer reduced motion.
 
 - **Info.** The name across the page, the portrait, and the bio lighting up word by word while scrolling, with links to the categories; then studies and base. The portrait stays while the text goes by.
-- **Projects.** One scene each, with an effect of its own while scrolling: a photo that opens from a detail, one that goes from black and white to colour (two versions of the same shot), a burst of shots one over the other. Then the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.
+- **Projects.** One scene each, with an effect of its own while scrolling: a photo that opens from a detail, one that goes from black and white to colour (two versions of the same shot), one that a light uncovers from the dark, a camera that goes along two photos, a burst of shots one over the other. Then the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.
 - **Contacts.** A sentence out of focus, and a glass lens that goes over it: under the lens the words are sharp, enlarged and bent as real glass does, and once it has passed they stay in focus. Then come the contacts: Instagram in large type, the address, and a black business card, signed, that turns over on the phone number, with a button that saves the contact; it can be turned by hand, with the mouse or a finger. The lens follows the mouse; on touch screens a finger drags it, or calls it with a tap. It is drawn with WebGL (`js/lens.js`); without it, the words come into focus by themselves.
 
 ![Home page](docs/screenshots/desktop-home.jpg)
 ![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
-![Home page, photos from the archive](docs/screenshots/desktop-home-archive.jpg)
 
 ### Overview
 
@@ -28,7 +27,7 @@ A large heading with the number of photos, then every photo, with a filter by ca
 
 ### Projects
 
-Colour covers stay black and white until hovered, clicked or tapped; on opening, the cover grows into the project's first photo.
+Colour covers stay black and white until hovered, clicked or tapped (the cover of a project all in black and white lights up instead); on opening, the cover grows into the project's first photo.
 
 ![Projects index](docs/screenshots/desktop-projects.jpg)
 
@@ -39,6 +38,14 @@ A full-screen opening photo, then landscapes full width and portraits in pairs; 
 ![Project opening](docs/screenshots/desktop-project.jpg)
 ![Project gallery](docs/screenshots/desktop-project-gallery.jpg)
 ![Next project](docs/screenshots/desktop-project-next.jpg)
+
+### Film
+
+A project can be a film. Its page is dark, with the trailer in the middle: it runs without sound, and its light spreads on the black around it. A click starts it from the beginning with the sound, the screen grows to fill the window and the rest of the page goes dark; Escape, a scroll or the end of the trailer bring the page back. Under it, a few words, the credits and the covers.
+
+### Behind the scenes
+
+A page of its own for photos and clips of the work: a clip as large as the screen, then a wall for each chapter, which the camera goes along while the page scrolls. Clips have no sound and run only while they are in view. In the middle, the clip of a shoot makes room for the photo that came out of it.
 
 ### Info
 
@@ -100,7 +107,7 @@ The pages load their content with JavaScript, so open them through a small local
 python3 scripts/serve.py
 ```
 
-Then open http://localhost:8000. It also prints this computer's address on the local network, to open the site from a phone on the same Wi-Fi. Unlike a plain `python3 -m http.server`, it tells the browser not to keep copies of the files, so a reload always shows the latest changes. Any other static server works too (`npx serve .`, or the **Live Server** extension in VS Code), but a browser may then keep showing older CSS or JavaScript until a hard reload.
+Then open http://localhost:8000. It also prints this computer's address on the local network, to open the site from a phone on the same Wi-Fi. Unlike a plain `python3 -m http.server`, it tells the browser not to keep copies of the files, so a reload always shows the latest changes, and it streams video, which Safari needs. Any other static server works too (`npx serve .`, or the **Live Server** extension in VS Code), but a browser may then keep showing older CSS or JavaScript until a hard reload.
 
 ### 3. Make it yours
 
@@ -113,12 +120,12 @@ Open **`js/data.js`** and change:
 | `base` | City, country and time zone: the top bar shows the city with today's date, the info page its local time. Place names stay in their original form |
 | `credit` | The small line at the bottom of every page |
 | `categories` | The categories of the overview filter (`slug` is used in the URL) |
-| `home.projects` | The projects on the home page, in order: the `effect` (`open`, `colour` or `burst`) with the photos it needs, and what is shown on `wide` and on `upright` screens: the main photo (`cover`), the point of it to look at (`focus`) and all the `photos` |
+| `home.projects` | The projects on the home page, in order: the `effect` (`open`, `colour`, `light`, `travel` or `burst`) with the photos it needs, and what is shown on `wide` and on `upright` screens: the main photo (`cover`), the point of it to look at (`focus`) and all the `photos` |
 | `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph; on the home page `[word](category)` links a word to a category) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |
 | `projects` | Your projects (see below) |
-| `archive` | Single photos that belong to a category but not to a project (see below) |
+| `bts` | The page behind the scenes: its texts, the opening clip, the clip next to its photo (`take`) and the photos and clips of each chapter |
 
 **Adding a project:**
 
@@ -150,7 +157,9 @@ The first photo is the full-screen opening of the project page; `cover` picks th
 - `focus`: the point kept in view when a photo is cropped to fill the screen (the project opening, the info portrait), as a CSS `object-position` such as `"35% 50%"`.
 - `solo: true`: shows a portrait alone and centred instead of pairing it with the next one.
 
-**Adding single photos:** put them in `images/archive/` and list them in `archive`, each with its category: `{ src: "01.jpg", w: 1600, h: 2400, category: "people", place: "Napoli" }`. They have no project page and appear in the category grids; `place`, optional, is shown when the photo is enlarged.
+**Adding a film:** a project with `film: { kind, trailer, small, still, length }` opens on its trailer: two sizes of it (H.264 `.mp4`, without black bands, made for streaming with ffmpeg's `-movflags +faststart`), a still and its length. `images` are its covers. It is in the projects index and not in the overview.
+
+**Clips behind the scenes** go in `images/bts/`, about ten seconds each, without sound, 720 pixels wide, with their first frame next to them (`clip.mp4`, `clip.jpg`).
 
 **After adding photos**, make their lighter copies: `./scripts/resize.sh` (macOS; needs `cwebp`: `brew install webp`). It writes a WebP 640 and one 1280 pixels wide for every photo into `640/` and `1280/` next to it, converting only new or changed photos. For this, give `w` and `h` as the photo's size in pixels; a photo without copies still shows, from the original.
 
@@ -159,7 +168,7 @@ The first photo is the full-screen opening of the project page; `cover` picks th
 **Sequencing:** the order in `data.js` is the order on the site, so it is worth choosing rather than leaving alphabetical. The current content follows a few editorial rules:
 
 - **Project pages** open on a strong landscape that survives a full-screen crop and close on a quiet image. Full-width photos and pairs alternate to give the scroll a rhythm; pairs join photos of the same tone (black and white with black and white) and similar light, or set a black-and-white frame next to its colour version where the story turns from one to the other.
-- **Category grids** weave the projects and the archive together one photo at a time. A project contributes its photos at even positions first and then odd ones, so the two halves of a pair never sit next to each other in the grid. The archive is ordered so that neighbours contrast: colour next to black and white, light next to dark, and similar shots of the same scene kept out of the same row.
+- **Category grids** weave the projects together one photo at a time. A project contributes its photos at even positions first and then odd ones, so the two halves of a pair never sit next to each other in the grid.
 
 **Changing the look:** colours, fonts and spacing are CSS custom properties at the top of `css/style.css` (`--ivory`, `--ink`, `--font-display`, `--font-sans`, `--font-mono`, `--edge`, `--bar`, …). The fonts are [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif), [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) and [DM Mono](https://fonts.google.com/specimen/DM+Mono), loaded from Google Fonts in each HTML file; [Ms Madi](https://fonts.google.com/specimen/Ms+Madi), for the signature, only in `info.html`. The icon was drawn from the same typeface: to change it, replace `favicon.ico` and the files in `icons/`.
 
@@ -173,7 +182,7 @@ The first photo is the full-screen opening of the project page; `cover` picks th
 
 **Keeping the photos out of the repository.** `images/` is ignored by git, so the photos never enter the history of the code. The workflow fetches them from a second, private repository when it publishes:
 
-1. Create a private repository and push to it the contents of `images/`: the project folders, `archive/` and `info/`, with their `640/` and `1280/` copies (not `drive/`).
+1. Create a private repository and push to it the contents of `images/`: the project folders, `bts/` and `info/`, with their `640/` and `1280/` copies (not `drive/`).
 2. Create a fine-grained personal access token with read-only access to that repository's *Contents*, and add it to this repository as the secret `PHOTOS_TOKEN` (**Settings → Secrets and variables → Actions**).
 3. In the same place, add the variable `PHOTOS_REPOSITORY` with the private repository's name, as `owner/name`.
 
@@ -189,16 +198,19 @@ photography-portfolio/
 ├── work.html             Category grids (work.html?c=<category>), all photos without ?c=
 ├── projects.html         Projects index
 ├── project.html          Single project (project.html?p=<project-slug>)
+├── bts.html              Behind the scenes
 ├── info.html             Bio, contacts, studies and places (not in the menu)
 ├── favicon.ico           Tab icon (AS, signature style)
 ├── icons/                The same icon as PNG, and for the home screen of phones
 ├── css/
 │   ├── style.css         Styles of every page; design tokens at the top
-│   └── home.css          Styles of the home page
+│   ├── home.css          Styles of the home page
+│   └── bts.css           Styles of the page behind the scenes
 ├── js/
 │   ├── data.js           All content: edit this file
 │   ├── main.js           Renders the pages and handles the interactions
 │   ├── home.js           The home page
+│   ├── bts.js            The page behind the scenes
 │   ├── lens.js           The glass lens of the contacts
 │   └── signature.js      The signature, as strokes of a pen
 ├── scripts/
@@ -206,7 +218,7 @@ photography-portfolio/
 │   └── serve.py          Local server for working on the site
 ├── images/               Not in the repository (see Publish)
 │   ├── <project-slug>/   One folder per project: 01.jpg, 02.jpg, … (and 640/, 1280/ copies)
-│   ├── archive/          Single photos shown in the category grids
+│   ├── bts/              Photos and clips from behind the scenes
 │   └── info/
 │       └── portrait.jpg  Portrait on the info page
 ├── .github/workflows/

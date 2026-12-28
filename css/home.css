@@ -90,14 +90,16 @@ html.has-opening:not(.is-arriving) .topbar { opacity: 0; }
    places the row of photos; it is laid out large and made smaller)
    ========================================================================== */
 
-.work { position: relative; height: 310vh; height: 310lvh; }
-.work--burst { height: 440vh; height: 440lvh; }
+.work { position: relative; height: 280vh; height: 280lvh; }
+.work--burst { height: 390vh; height: 390lvh; }
 .work__scene { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg); }
 .work__lens { position: absolute; inset: 0; }
 .work__row { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; will-change: transform; }
 .work__photo { position: absolute; overflow: hidden; background: var(--veil); }
 /* one over the other: other shots, or the same one in black and white */
 .work__photo img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+/* a photo in the dark: a shade three times as wide goes off it */
+.work__dark { position: absolute; left: 0; top: -1px; bottom: -1px; width: 300%; background: linear-gradient(102deg, rgba(8, 8, 7, 0) 38%, rgba(8, 8, 7, 0.95) 60%); will-change: transform; }
 /* a burst on upright screens: whole photos, each in the place of the last */
 .work__photo.is-stack img { opacity: 0; transform: scale(0.94); transition: opacity 0.28s var(--ease-out), transform 0.7s var(--ease-out); }
 .work__photo.is-stack img.is-on { opacity: 1; transform: none; }

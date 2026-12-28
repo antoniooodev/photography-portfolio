@@ -142,45 +142,38 @@
   }
 
   // Every photo of a category, or of all categories without a slug, as
-  // { folder, image, project, index }. Each project is a source, and so are
-  // the archive images of each category. The sources are woven together one
-  // photo at a time, so a single story never fills the screen.
+  // { folder, image, project, index }. The projects are woven together one
+  // photo at a time, so a single story never fills the screen. Films stay on
+  // their own page.
   //
-  // Archive photos keep the order they have in data.js. A project's photos
-  // are taken at even positions first, then odd ones: the two halves of a
-  // pair on the project page are always neighbours in the list, and this
-  // keeps them apart in the grid, where they would read as a repetition.
+  // A project's photos are taken at even positions first, then odd ones: the
+  // two halves of a pair on the project page are always neighbours in the
+  // list, and this keeps them apart in the grid, where they would read as a
+  // repetition.
   function photosIn(slug) {
-    var sources = projectsIn(slug).map(function (project) {
-      var photos = project.images.map(function (image, i) {
-        return {
-          folder: project.slug,
-          image: image,
-          project: project,
-          index: i,
-        };
+    var sources = projectsIn(slug)
+      .filter(function (project) {
+        return !project.film;
+      })
+      .map(function (project) {
+        var photos = project.images.map(function (image, i) {
+          return {
+            folder: project.slug,
+            image: image,
+            project: project,
+            index: i,
+          };
+        });
+        return photos
+          .filter(function (p) {
+            return p.index % 2 === 0;
+          })
+          .concat(
+            photos.filter(function (p) {
+              return p.index % 2 === 1;
+            }),
+          );
       });
-      return photos
-        .filter(function (p) {
-          return p.index % 2 === 0;
-        })
-        .concat(
-          photos.filter(function (p) {
-            return p.index % 2 === 1;
-          }),
-        );
-    });
-    site.categories.forEach(function (c) {
-      if (slug && c.slug !== slug) return;
-      var images = (site.archive || []).filter(function (image) {
-        return image.category === c.slug;
-      });
-      sources.push(
-        images.map(function (image, i) {
-          return { folder: "archive", image: image, project: null, index: i };
-        }),
-      );
-    });
 
     var woven = [];
     var longest = sources.reduce(function (max, s) {
@@ -837,8 +830,8 @@
     ]);
   }
 
-  // Main navigation: Home, Overview, Projects and Contact, which is the end
-  // of the home page. Wide screens: links on the right of the top bar.
+  // Main navigation: Home, Overview, Projects, Behind the scenes and Contact,
+  // which is the end of the home page. Wide screens: links on the right of the top bar.
   // Phones: Menu in the top bar unrolls a full-screen, numbered index with
   // the contacts. Returns close(), to put the index away.
   function navigation(current) {
@@ -856,6 +849,7 @@
         key: "projects",
         count: site.projects.length,
       },
+      { href: "bts.html", label: site.bts.title, key: "bts" },
       { href: "index.html#contact", label: "Contact", key: "contact" },
     ];
 
@@ -1468,6 +1462,22 @@
     });
   }
 
+  // So does the page behind the scenes, js/bts.js.
+  function renderBts() {
+    window.renderBtsPage({
+      motion: motion,
+      el: el,
+      letters: letters,
+      picture: picture,
+      arrow: arrow,
+      setTitle: setTitle,
+      nextFrame: nextFrame,
+      reveal: reveal,
+      topbar: topbar,
+      navigation: navigation,
+    });
+  }
+
   /* ---------- work: image grid of a category ---------- */
 
   // Wide screens: justified rows. Every photo in a row has the same height
@@ -1803,7 +1813,10 @@
       ]);
       var card = el(
         "a",
-        { class: "card reveal", href: "project.html?p=" + project.slug },
+        {
+          class: "card reveal" + (project.mono ? " card--mono" : ""),
+          href: "project.html?p=" + project.slug,
+        },
         [
           media,
           // phones: number, then category, year and number of photos
@@ -1813,8 +1826,7 @@
               text:
                 [c && c.title, project.year].filter(Boolean).join(", ") +
                 " — " +
-                project.images.length +
-                " Images",
+                sizeOf(project),
             }),
           ]),
           el("p", { class: "card__meta" }, [
@@ -1968,6 +1980,233 @@
     link.addEventListener("touchcancel", rest);
   }
 
+  // The number of photos of a project, or what kind of film it is.
+  function sizeOf(project) {
+    return project.film ? project.film.kind : project.images.length + " Images";
+  }
+
+  // The opening of a film: a dark room with the trailer in the middle. It
+  // runs without sound while it is in view, and its light spreads on the
+  // black around it. A click starts it from the beginning with the sound:
+  // the screen grows to fill the window and everything else goes dark.
+  // Scrolling away, Escape or the end of the trailer bring the room back.
+  function screening(project) {
+    var film = project.film;
+    var folder = "images/" + project.slug + "/";
+    root.classList.add("is-dark");
+    var colour = document.querySelector('meta[name="theme-color"]');
+    if (colour) colour.content = "#0b0b0a";
+
+    var video = el("video", {
+      class: "film__video",
+      poster: folder + film.still,
+      preload: "metadata",
+      playsinline: "",
+      loop: "",
+      "aria-label": project.title + ", trailer",
+    });
+    video.muted = true;
+    var large = window.innerWidth * (window.devicePixelRatio || 1) > 1500;
+    video.src = folder + (large && window.innerWidth > 700 ? film.trailer : film.small);
+
+    var glow = el("canvas", { class: "film__glow", width: 32, height: 16, "aria-hidden": "true" });
+    var start = el("button", {
+      type: "button",
+      class: "film__start",
+      "aria-label": "Play the trailer of " + project.title + " with sound",
+    });
+    var toggle = el("button", { type: "button", class: "film__toggle", text: "Pause" });
+    var sound = el("button", { type: "button", class: "film__sound", text: "Mute" });
+    var full = el("button", { type: "button", class: "film__full", text: "Full screen" });
+    var close = el("button", { type: "button", class: "film__close", text: "Close" });
+    var time = el("span", { class: "film__time", text: "0:00" });
+    var line = el("input", {
+      type: "range",
+      class: "film__line",
+      min: 0,
+      max: 1000,
+      value: 0,
+      step: 1,
+      "aria-label": "Position in the trailer",
+    });
+    var controls = el("div", { class: "film__controls mono" }, [
+      toggle,
+      time,
+      line,
+      sound,
+      full,
+      close,
+    ]);
+    var play = el("button", { type: "button", class: "film__play" }, [
+      el("span", { text: "Play trailer" }),
+      el("span", { class: "film__length mono", text: film.length }),
+    ]);
+    var screen = el("div", { class: "film__screen" }, [video, start]);
+    var foot = el("div", { class: "film__foot" }, [
+      letters("h1", "film__title", project.title),
+      el("div", { class: "film__side" }, [
+        el("span", {
+          class: "film__meta mono",
+          text: film.kind + " — " + project.year,
+        }),
+        play,
+      ]),
+    ]);
+    var node = el("section", { class: "film", "aria-label": "Trailer" }, [
+      el("div", { class: "film__room" }, [glow, screen]),
+      foot,
+      controls,
+    ]);
+
+    var on = false; // with sound, large
+    var visible = true;
+
+    // refused (a phone saving power, for instance), the still is there
+    function run() {
+      var promise = video.play();
+      if (promise) promise.catch(function () {});
+    }
+    // The screen as large as the window, from where it is on the page.
+    function grow() {
+      if (!on) {
+        screen.style.transform = "";
+        return;
+      }
+      var was = screen.style.transform;
+      screen.style.transition = "none";
+      screen.style.transform = "none";
+      var r = screen.getBoundingClientRect();
+      screen.style.transform = was;
+      screen.getBoundingClientRect();
+      screen.style.transition = "";
+      var W = document.documentElement.clientWidth;
+      var H = node.clientHeight;
+      var top = node.getBoundingClientRect().top;
+      var s = Math.min(W / r.width, H / r.height);
+      screen.style.transform =
+        "translate(" +
+        (W / 2 - r.left - r.width / 2).toFixed(1) +
+        "px, " +
+        (H / 2 - (r.top - top) - r.height / 2).toFixed(1) +
+        "px) scale(" +
+        s.toFixed(4) +
+        ")";
+    }
+    function set(value) {
+      if (value === on) return;
+      on = value;
+      node.classList.toggle("is-playing", on);
+      root.classList.toggle("is-screening", on);
+      video.loop = !on;
+      video.muted = !on;
+      sound.textContent = "Mute";
+      grow();
+      if (on) {
+        video.currentTime = 0;
+        smooth.stop();
+        window.scrollTo({ top: 0, behavior: motion ? "smooth" : "instant" });
+        run();
+        toggle.focus({ preventScroll: true });
+        wake();
+      } else {
+        if (motion && visible) run();
+        else video.pause();
+        play.focus({ preventScroll: true });
+      }
+    }
+    [start, play].forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (!on) set(true);
+        else if (video.paused) run();
+        else video.pause();
+      });
+    });
+    close.addEventListener("click", function () {
+      set(false);
+    });
+    toggle.addEventListener("click", function () {
+      if (video.paused) run();
+      else video.pause();
+    });
+    sound.addEventListener("click", function () {
+      video.muted = !video.muted;
+      sound.textContent = video.muted ? "Unmute" : "Mute";
+    });
+    full.addEventListener("click", function () {
+      if (video.requestFullscreen) video.requestFullscreen();
+      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    });
+    line.addEventListener("input", function () {
+      if (video.duration) video.currentTime = (line.value / 1000) * video.duration;
+    });
+    video.addEventListener("ended", function () {
+      set(false);
+    });
+    ["play", "pause"].forEach(function (name) {
+      video.addEventListener(name, function () {
+        toggle.textContent = video.paused ? "Play" : "Pause";
+        node.classList.toggle("is-paused", video.paused);
+      });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (!on) return;
+      if (e.key === "Escape" && !document.fullscreenElement) set(false);
+    });
+    window.addEventListener("resize", grow);
+
+    // The controls go away while the trailer is watched.
+    var idle = 0;
+    function wake() {
+      node.classList.remove("is-idle");
+      clearTimeout(idle);
+      idle = setTimeout(function () {
+        if (on && !video.paused) node.classList.add("is-idle");
+      }, 2600);
+    }
+    ["pointermove", "pointerdown", "keydown", "focusin"].forEach(function (name) {
+      node.addEventListener(name, wake);
+    });
+    video.addEventListener("pause", wake);
+
+    // Scrolled away, it goes back to silence; out of view, it stops.
+    onScroll(function () {
+      if (on && window.scrollY > node.clientHeight * 0.35) set(false);
+    });
+    if ("IntersectionObserver" in window)
+      new IntersectionObserver(function (entries) {
+        visible = entries[entries.length - 1].isIntersecting;
+        if (!visible) video.pause();
+        else if (motion && !on) run();
+      }).observe(screen);
+
+    // The light of the film on the walls, a few times a second.
+    var paint = glow.getContext("2d");
+    var last = 0;
+    function shine(now) {
+      if (visible && now - last > 90 && video.readyState > 1) {
+        last = now;
+        paint.globalAlpha = 0.3; // each frame melts into the one before
+        paint.drawImage(video, 0, 0, 32, 16);
+        node.classList.add("is-lit");
+      }
+      if (!video.paused) {
+        time.textContent =
+          Math.floor(video.currentTime / 60) +
+          ":" +
+          pad(Math.floor(video.currentTime % 60));
+        if (document.activeElement !== line || !line.matches(":active"))
+          line.value = (video.currentTime / (video.duration || 1)) * 1000;
+        line.style.setProperty(
+          "--at",
+          ((video.currentTime / (video.duration || 1)) * 100).toFixed(2) + "%",
+        );
+      }
+      requestAnimationFrame(shine);
+    }
+    requestAnimationFrame(shine);
+    return node;
+  }
+
   function renderProject() {
     var position = site.projects.findIndex(function (p) {
       return p.slug === params.get("p");
@@ -2030,16 +2269,17 @@
         el("span", { class: "p-hero__meta mono", "aria-hidden": "true" }, [
           c ? el("span", { text: c.title }) : null,
           el("span", { text: String(project.year) }),
-          el("span", { text: images.length + " Images" }),
+          el("span", { text: sizeOf(project) }),
         ]),
       ],
     );
     hero.addEventListener("click", function () {
       openAt(0, hero);
     });
+    if (project.film) hero = screening(project);
 
     var details = [
-      ["Category", c && c.title],
+      ["Category", project.film ? project.film.kind : c && c.title],
       ["Year", project.year],
       ["Location", project.location],
       ["Client", project.client],
@@ -2070,7 +2310,16 @@
     // same height so neither is cropped; a portrait marked `solo`, or without
     // a portrait to pair with, is centred on its own.
     var gallery = el("section", { class: "p-gallery", "aria-label": "Images" });
-    for (var i = 1; i < images.length; i++) {
+    if (project.film) {
+      // the covers, whole and of the same height, side by side
+      var covers = images.map(function (image, n) {
+        var button = frame(n, "frame");
+        button.style.flexGrow = String(ratio(image));
+        return button;
+      });
+      gallery.appendChild(el("div", { class: "p-pair p-covers" }, covers));
+    }
+    for (var i = project.film ? images.length : 1; i < images.length; i++) {
       var image = images[i];
       var partner = images[i + 1];
       if (!isPortrait(image)) {
@@ -2176,8 +2425,7 @@
           ", " +
           next.year +
           " — " +
-          pad(next.images.length) +
-          " images",
+          sizeOf(next),
       }),
       el("span", { class: "p-next__go" }, [arrow()]),
     ]);
@@ -2212,7 +2460,7 @@
     reveal(gallery.querySelectorAll(".reveal"));
     nextMotion(nextLink, track, nextFoot);
 
-    topbar({ media: hero });
+    topbar(project.film ? null : { media: hero });
     navigation("projects");
 
     // How far through the project, as a hairline along the top.
@@ -2507,7 +2755,7 @@
   // click, or a long press on a phone), no dragging one out, no saving the
   // page with them. The CSS also keeps the pointer off the photos.
   var PHOTO_AREAS =
-    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .info__portrait, .work__row";
+    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .info__portrait, .work__row, video, .bts";
   document.addEventListener("contextmenu", function (e) {
     if (e.target.closest && e.target.closest(PHOTO_AREAS)) e.preventDefault();
   });
@@ -2529,6 +2777,7 @@
       projects: renderProjects,
       project: renderProject,
       info: renderInfo,
+      bts: renderBts,
     })[page] || renderHome
   )();
 

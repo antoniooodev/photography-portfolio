@@ -45,7 +45,10 @@ jobs:
           mkdir _site
           cp -R *.html favicon.ico css js icons _site/
           if [ -d images ]; then cp -R images _site/; fi
-          rm -rf _site/images/.git _site/images/drive
+          # Kept with the photos, not on the site: the originals, the single
+          # photos that are in no project, a photo taken out of its project.
+          rm -rf _site/images/.git _site/images/drive _site/images/archive
+          rm -f _site/images/pollino/01.* _site/images/pollino/*/01.*
           # The links to the CSS and JavaScript carry the commit, so browsers
           # holding older copies fetch the new ones.
           sed -i -E "s/\?v=[0-9a-z]+\"/?v=${GITHUB_SHA::8}\"/g" _site/*.html

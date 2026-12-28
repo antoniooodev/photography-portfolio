@@ -452,8 +452,12 @@ window.renderHomePage = function (kit) {
   //   colour  it starts in black and white, and the colour sweeps over it
   //           (two versions of the same shot)
   //   burst   other shots go by, one over the other, before it (on upright
-  //           screens nothing is cut: each is whole, as wide as the screen)
-  var LEAD = { open: 0.32, colour: 0.32, burst: 0.56 }; // part of the scene
+  //           screens, or everywhere if the entry says `whole`, nothing is
+  //           cut: each is whole, as large as the screen allows)
+  //   light   it is in the dark, and a light goes over it
+  //   travel  the camera goes along the photos up to the main one; on
+  //           upright screens, from one side of it to the other
+  var LEAD = { open: 0.32, colour: 0.32, burst: 0.56, light: 0.36, travel: 0.42 }; // part of the scene
 
   function work(entry) {
     var project = site.projects.find(function (p) {
@@ -558,6 +562,8 @@ window.renderHomePage = function (kit) {
       )
       .map(frame);
     var frames = []; // the ones in the present layout
+    var dark =
+      entry.effect === "light" ? el("div", { class: "work__dark" }) : null;
     var row = el(
       "a",
       { class: "work__row", href: href, tabindex: "-1", "aria-hidden": "true" },
@@ -691,7 +697,7 @@ window.renderHomePage = function (kit) {
       foot.style.transform = "translateY(" + -lift.toFixed(1) + "px)";
 
       var at = cover.at;
-      stack = upright && entry.effect === "burst";
+      stack = (upright || entry.whole) && entry.effect === "burst";
       // (what is seen of the scene while the bars of a phone are there)
       var seen = foot.offsetTop + foot.offsetHeight + (small ? 16 : 22);
       var s = stack
@@ -705,6 +711,14 @@ window.renderHomePage = function (kit) {
         left = (W - at.w * s) / 2;
         top = (seen - at.h * s) / 2;
       }
+      // where the camera starts from, when it goes along the photos
+      var travel = 0;
+      if (entry.effect === "travel") {
+        var first = frames[0].at;
+        travel = upright
+          ? W - at.w * s - left // the far side of the cover
+          : W / 2 - (first.x + first.w / 2) * s - (left - at.x * s);
+      }
       // the detail an opening starts from: left, top, width and height, in
       // hundredths of the photo
       var from = (shape.from || "0 0 100 100").split(" ").map(Number);
@@ -714,6 +728,7 @@ window.renderHomePage = function (kit) {
         y1: under - high - lift,
         x0: left - at.x * s,
         y0: top - at.y * s,
+        travel: travel,
         // the detail on the screen: distances from its four sides
         window: [
           top + (at.h * s * from[1]) / 100,
@@ -733,7 +748,7 @@ window.renderHomePage = function (kit) {
         var dense = window.devicePixelRatio || 1;
         f.images.forEach(function (one) {
           one.room =
-            f !== cover
+            f !== cover && entry.effect !== "travel"
               ? Math.ceil(f.at.w) + "px"
               : small && f.others.indexOf(one) >= 0
                 ? Math.floor(1280 / dense) + "px"
@@ -744,6 +759,7 @@ window.renderHomePage = function (kit) {
         f.img.style.transform = "";
         f.node.style.opacity = "";
       });
+      if (dark) cover.node.appendChild(dark);
       cover.img.style.transformOrigin =
         from[0] + from[2] / 2 + "% " + (from[1] + from[3] / 2) + "%";
       lens.style.clipPath = "";
@@ -777,7 +793,7 @@ window.renderHomePage = function (kit) {
       var t = (s - 1) / (plan.s - 1);
       row.style.transform =
         "translate(" +
-        mix(plan.x1, plan.x0, t).toFixed(2) +
+        (mix(plan.x1, plan.x0, t) + plan.travel * (1 - soft(a))).toFixed(2) +
         "px, " +
         mix(plan.y1, plan.y0, t).toFixed(2) +
         "px) scale(" +
@@ -791,7 +807,7 @@ window.renderHomePage = function (kit) {
           // the screen is not full: they come in with the camera
           if (f !== cover) f.node.style.opacity = soft((b - 0.15) / 0.5);
         } else f.set(f === cover ? a : side, false);
-        if (f.plain && f !== cover)
+        if (f.plain && f !== cover && entry.effect !== "travel")
           f.img.style.transform =
             "scale(" + (1.2 - 0.2 * soft(b)).toFixed(4) + ")";
       });
@@ -800,6 +816,12 @@ window.renderHomePage = function (kit) {
         lens.style.clipPath = inset(plan.window, e);
         cover.img.style.transform =
           "scale(" + (1.1 - 0.1 * e).toFixed(4) + ")";
+      }
+      if (dark) {
+        // from the right end of the shade, all dark, to its clear left end
+        dark.style.transform =
+          "translateX(" + (-66 * (1 - soft(a))).toFixed(3) + "%)";
+        dark.style.visibility = a < 1 ? "visible" : "hidden";
       }
       node.classList.toggle("is-whole", b > 0.82);
     }
