@@ -176,7 +176,6 @@ window.renderHomePage = function (kit) {
               return svg("path", {
                 class: "sign__pen",
                 d: s.path,
-                "data-length": hidden,
                 "stroke-width": s.thick,
                 style: {
                   strokeDasharray: s.length * 1.02 + " " + (s.length * 3 + 400),
@@ -218,11 +217,12 @@ window.renderHomePage = function (kit) {
 
   var START = 0.55; // the pen touches the page
   var LIFT = 0.12; // between one word and the next
-  var REST = 0.5; // the finished signature, before it goes
-  var GONE = 0.95; // the ink leaves, in the order it came
+  var BREATH = 0.2; // the finished signature, before the role
+  var ROLE = 2.1; // the role comes in, and the two stay together
+  var GONE = 0.8; // they dissolve (as .night.is-leaving in home.css)
 
-  // On a black screen the signature writes itself, and leaves; then the
-  // black closes into the frame of the portrait, `frame()`, where the light
+  // On a black screen the signature writes itself, then the role comes in
+  // under it; the two dissolve together, and the black closes into the frame of the portrait, `frame()`, where the light
   // comes up. A click, a tap, a key or a scroll hurries it.
   function opening(frame, ready, arrive) {
     var second = START + signature.words[0].seconds + LIFT;
@@ -241,7 +241,7 @@ window.renderHomePage = function (kit) {
       word(0, START),
       word(1, second),
     ]);
-    // what he does, on the screen from the first moment
+    // what the photographer does, once the signature is written
     var role = el(
       "p",
       { class: "night__role", "aria-label": site.role },
@@ -270,32 +270,18 @@ window.renderHomePage = function (kit) {
       timer = setTimeout(then, seconds * 1000);
     }
 
-    // the ink goes, stroke after stroke, as it came
-    function unwrite() {
+    var told = 0; // when the role came in
+    function tell() {
+      told = performance.now();
+      night.classList.add("is-telling");
+      wait(hurried ? 1 : ROLE, dissolve);
+    }
+    function dissolve() {
       if (leaving) return;
       leaving = true;
-      var total = written - START;
       night.classList.add("is-leaving");
-      sign.querySelectorAll(".sign__pen").forEach(function (pen) {
-        var from = parseFloat(pen.style.animationDelay) - START;
-        var lasts = parseFloat(pen.style.animationDuration);
-        pen.style.strokeDashoffset = 0;
-        pen.style.animation = "none";
-        pen.animate(
-          [
-            { strokeDashoffset: "0" },
-            { strokeDashoffset: "-" + pen.getAttribute("data-length") },
-          ],
-          {
-            delay: (from / total) * GONE * pace * 1000,
-            duration: Math.max((lasts / total) * GONE * pace * 1000, 120),
-            easing: "ease-in-out",
-            fill: "both",
-          },
-        );
-      });
       patience = performance.now() + 3000;
-      wait((GONE - 0.1) * pace, close);
+      wait((GONE - 0.25) * pace, close);
     }
 
     // the dark waits for the portrait, though not for long
@@ -349,12 +335,15 @@ window.renderHomePage = function (kit) {
       if (e.key && /^(Tab|Shift|Control|Alt|Meta)$/.test(e.key)) return;
       hurried = true;
       pace = 0.6;
+      // the role is there: time to read it, no more
+      if (told)
+        return wait(Math.max(0.8 - (performance.now() - told) / 1000, 0), dissolve);
       var left = written - (performance.now() - began) / 1000;
       if (left > 0.3)
         sign.getAnimations({ subtree: true }).forEach(function (a) {
           a.updatePlaybackRate(left / 0.4);
         });
-      wait(left > 0.3 ? 0.5 : 0, unwrite);
+      wait(left > 0.3 ? 0.45 : 0, tell);
     }
     function hold(e) {
       if (e.cancelable) e.preventDefault();
@@ -364,7 +353,7 @@ window.renderHomePage = function (kit) {
     kit.nextFrame(function () {
       began = performance.now();
       night.classList.add("is-writing");
-      wait(written + REST, unwrite);
+      wait(written + BREATH, tell);
       night.addEventListener("click", hurry);
       window.addEventListener("keydown", hurry);
       ["wheel", "touchmove"].forEach(function (name) {

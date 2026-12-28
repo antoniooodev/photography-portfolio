@@ -10,7 +10,7 @@ A minimal, editorial portfolio for photographers. Plain HTML, CSS and JavaScript
 
 ### Home
 
-Entering the site, a black screen that says at once what the photographer does, on which the signature writes itself, stroke by stroke, as a pen would, and then runs off as it came; the black closes into the frame of the portrait, where the light comes up. It lasts about six seconds; a click, a tap, a key or a scroll hurries it. It doesn't play when coming back from another page of the site, nor for visitors who prefer reduced motion.
+Entering the site, a black screen on which the signature writes itself, stroke by stroke, as a pen would; then the role comes in under it, and the two dissolve together while the black closes into the frame of the portrait, where the light comes up. It lasts about eight seconds; a click, a tap, a key or a scroll hurries it. It doesn't play when coming back from another page of the site, nor for visitors who prefer reduced motion.
 
 - **Info.** The name across the page, the portrait, and the bio lighting up word by word while scrolling, with links to the categories; then studies and base. The portrait stays while the text goes by.
 - **Projects.** One scene each, with an effect of its own while scrolling: a photo that opens from a detail, one that goes from black and white to colour (two versions of the same shot), one that a light uncovers from the dark, a camera that goes along two photos, a burst of shots one over the other. Then the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.

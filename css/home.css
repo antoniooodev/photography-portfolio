@@ -19,19 +19,19 @@ html.has-opening:not(.is-arriving) .topbar { opacity: 0; }
 .night { position: fixed; z-index: 80; inset: 0; overflow: hidden; background: #050505; color: var(--ivory); touch-action: none; }
 .night__title { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-52%); }
 .night__sign { display: flex; justify-content: center; }
-/* what he does, from the first moment: one line, two on phones */
+/* the role, after the signature: one line, two on phones */
 .night__role { display: flex; justify-content: center; gap: 0.05em; margin-top: min(5vh, 3.4vw); font-family: var(--font-display); font-size: clamp(44px, 6.6vw, 132px); letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
 .night__line { overflow: hidden; padding: 0 0.04em 0.12em; }
-.night__line > span { display: block; animation: rise-in 0.9s var(--ease-glide) both; transition: transform 0.7s var(--ease-in-out); }
-.night__line + .night__line > span { animation-delay: 0.08s; }
-.night.is-leaving .night__line > span { transform: translateY(-108%); transition-delay: 0.45s; }
+.night__line > span { display: block; transform: translateY(112%); transition: transform 1s var(--ease-glide); }
+.night__line + .night__line > span { transition-delay: 0.1s; }
+.night.is-telling .night__line > span { transform: none; }
+.night.is-leaving .night__title { opacity: 0; transition: opacity 0.8s var(--ease-in-out); }
 /* --units is the width of the word in the units it is drawn in (JS) */
 .sign { flex: none; width: calc(var(--units) * 0.0125%); height: auto; overflow: visible; }
 .sign__shape { fill: currentColor; opacity: 0; }
 .sign__pen { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .is-writing .sign__pen { animation: pen cubic-bezier(0.35, 0.15, 0.6, 0.9) both; }
 .is-writing .sign__shape { animation: appear 0.3s linear both; }
-.night.is-leaving .sign__shape { animation: none; }
 @keyframes pen { to { stroke-dashoffset: 0; } }
 @keyframes appear { to { opacity: 1; } }
 
@@ -48,7 +48,7 @@ html.has-opening:not(.is-arriving) .topbar { opacity: 0; }
   transition: opacity 0.45s var(--ease-in-out), color 0.4s var(--ease-in-out);
 }
 .is-writing .night__credit { opacity: 1; transition-delay: 0.9s, 0s; }
-.night.is-leaving .night__credit { opacity: 0; transition-delay: 0.4s, 0s; pointer-events: none; }
+.night.is-leaving .night__credit { opacity: 0; transition-delay: 0s; pointer-events: none; }
 .night__credit:hover, .night__credit:focus-visible { color: var(--ivory); }
 
 /* ==========================================================================
