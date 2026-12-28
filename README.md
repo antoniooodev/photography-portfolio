@@ -13,11 +13,12 @@ A minimal, editorial portfolio for photographers. Plain HTML, CSS and JavaScript
 Entering the site, a black screen on which the signature writes itself, stroke by stroke, as a pen would; then the role comes in under it, and the two dissolve together while the black closes into the frame of the portrait, where the light comes up. It lasts about eight seconds; a click, a tap, a key or a scroll hurries it. It doesn't play when coming back from another page of the site, nor for visitors who prefer reduced motion.
 
 - **Info.** The name across the page, the portrait, and the bio lighting up word by word while scrolling, with links to the categories; then studies and base. The portrait stays while the text goes by.
-- **Projects.** One scene each, with an effect of its own while scrolling: a photo that opens from a detail, one that goes from black and white to colour (two versions of the same shot), one that a light uncovers from the dark, a camera that goes along two photos, a burst of shots one over the other. Then the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.
+- **Projects.** One scene each, with an effect of its own while scrolling: a photo that opens from a detail, one that a light uncovers from the dark, a camera that goes along two photos, a burst of shots one over the other. Then the camera draws back until the photo is whole, in line with others of the same project, and the title comes in under them. The photos and the title lead to the project page.
 - **Contacts.** A sentence out of focus, and a glass lens that goes over it: under the lens the words are sharp, enlarged and bent as real glass does, and once it has passed they stay in focus. Then come the contacts: Instagram in large type, the address, and a black business card, signed, that turns over on the phone number, with a button that saves the contact; it can be turned by hand, with the mouse or a finger. The lens follows the mouse; on touch screens a finger drags it, or calls it with a tap. It is drawn with WebGL (`js/lens.js`); without it, the words come into focus by themselves.
 
 ![Home page](docs/screenshots/desktop-home.jpg)
-![Home page, the projects index](docs/screenshots/desktop-home-hover.jpg)
+![Home page, a project](docs/screenshots/desktop-home-project.jpg)
+![Home page, contacts](docs/screenshots/desktop-home-contacts.jpg)
 
 ### Overview
 
@@ -43,9 +44,13 @@ It opens on the photo it was reached from: as large as the screen if that cuts l
 
 A project can be a film. Its page is dark, with the trailer in the middle: it runs without sound, and its light spreads on the black around it. A click starts it from the beginning with the sound, the screen grows to fill the window and the rest of the page goes dark; Escape, a scroll or the end of the trailer bring the page back. Under it, a few words, the credits and the covers.
 
+![A film, its trailer](docs/screenshots/desktop-film.jpg)
+
 ### Behind the scenes
 
 A page of its own for photos and clips of the work. It opens on upright clips, side by side on a wide screen and one after the other, cut like a film, on a phone. Then comes a wall for each chapter, which the camera goes along while the page scrolls, with short notes in its empty parts, as large as their place allows, that light up word by word. Clips are loaded ahead, run over and over while they are in view, and are started again if anything stops them; those that have a sound carry a button for it, one at a time. In the middle, the clip of a shoot makes room for the photo that came out of it.
+
+![Behind the scenes](docs/screenshots/desktop-bts.jpg)
 
 ### Two languages
 
@@ -60,7 +65,7 @@ A sticky portrait with the name revealed line by line, the bio lighting up word 
 
 ### Mobile
 
-Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the photos open, take their colour and follow one another with the scroll; the words that change on hover change under the finger; titles lean towards the finger.
+Phones get their own layouts, built so that nothing overlaps at any screen height, and every effect a mouse brings out on a computer has its counterpart there: on the home page the photos open and follow one another with the scroll; the words that change on hover change under the finger; titles lean towards the finger.
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
@@ -70,7 +75,7 @@ Phones and wide screens share one design; phones swap the links in the top bar f
 - **Projects**: one under the other, each cover whole. Project pages keep portrait pairs side by side and end with a compact version of the next project.
 - **Viewer**: swipe sideways to move between photos, pull a photo up or down to close it.
 
-![The site on a phone: home, overview, project, projects index, info and menu](docs/screenshots/mobile.jpg)
+![The site on a phone: home, a project on the home page, overview, project, behind the scenes and contacts](docs/screenshots/mobile.jpg)
 
 ## Features
 
@@ -124,11 +129,12 @@ Open **`js/data.js`** and change:
 | `base` | City, country and time zone: the top bar shows the city with today's date, the info page its local time. Place names stay in their original form |
 | `credit` | The small line at the bottom of every page |
 | `categories` | The categories of the overview filter (`slug` is used in the URL) |
-| `home.projects` | The projects on the home page, in order: the `effect` (`open`, `colour`, `light`, `travel` or `burst`) with the photos it needs, and what is shown on `wide` and on `upright` screens: the main photo (`cover`), the point of it to look at (`focus`) and all the `photos` |
+| `home.projects` | The projects on the home page, in order: the `effect` (`open`, `light`, `travel` or `burst`) with the photos it needs, and what is shown on `wide` and on `upright` screens: the main photo (`cover`), the point of it to look at (`focus`) and all the `photos` |
 | `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph; on the home page `[word](category)` links a word to a category) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |
 | `projects` | Your projects (see below) |
+| `singles` | Photos that belong to no project, in `images/overview/`: they are only in the overview, in series, each photo with its `category` |
 | `bts` | The page behind the scenes: its texts, the opening clips, the clip next to its photo (`take`) and the photos, clips and notes of each chapter |
 
 **Adding a project:**
@@ -144,7 +150,7 @@ Open **`js/data.js`** and change:
   client: "Client Name",
   year: 2026,
   location: "Napoli",              // optional, shown with the details
-  cover: "02.jpg",                 // colour photo for the projects index
+  cover: "02.jpg",                 // photo for the projects index
   description: "One or two sentences about the project.",
   credits: [["Styling", "Name"], ["Model", "Name"]],
   images: [
@@ -171,7 +177,7 @@ Open **`js/data.js`** and change:
 
 **Sequencing:** the order in `data.js` is the order on the site, so it is worth choosing rather than leaving alphabetical. The current content follows a few editorial rules:
 
-- **Project pages** close on a quiet image. Full-width photos and pairs alternate to give the scroll a rhythm; pairs join photos of the same tone (black and white with black and white) and similar light, or set a black-and-white frame next to its colour version where the story turns from one to the other.
+- **Project pages** close on a quiet image. Full-width photos and pairs alternate to give the scroll a rhythm; pairs join photos of the same tone (black and white with black and white) and similar light.
 - **Category grids** weave the projects together one photo at a time. A project contributes its photos at even positions first and then odd ones, so the two halves of a pair never sit next to each other in the grid.
 
 **Changing the look:** colours, fonts and spacing are CSS custom properties at the top of `css/style.css` (`--ivory`, `--ink`, `--font-display`, `--font-sans`, `--font-mono`, `--edge`, `--bar`, …). The fonts are [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif), [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) and [DM Mono](https://fonts.google.com/specimen/DM+Mono), loaded from Google Fonts in each HTML file; [Ms Madi](https://fonts.google.com/specimen/Ms+Madi), for the signature, only in `info.html`. The icon was drawn from the same typeface: to change it, replace `favicon.ico` and the files in `icons/`.

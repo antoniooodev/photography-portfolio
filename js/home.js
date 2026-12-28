@@ -452,15 +452,13 @@ window.renderHomePage = function (kit) {
   // comes in under them. The photos and the title lead to the project page.
   //
   //   open    the photo starts from a detail and opens to the rest
-  //   colour  it starts in black and white, and the colour sweeps over it
-  //           (two versions of the same shot)
   //   burst   other shots go by, one over the other, before it (on upright
   //           screens, or everywhere if the entry says `whole`, nothing is
   //           cut: each is whole, as large as the screen allows)
   //   light   it is in the dark, and a light goes over it
   //   travel  the camera goes along the photos up to the main one; on
   //           upright screens, from one side of it to the other
-  var LEAD = { open: 0.32, colour: 0.32, burst: 0.56, light: 0.36, travel: 0.42 }; // part of the scene
+  var LEAD = { open: 0.32, burst: 0.56, light: 0.36, travel: 0.42 }; // part of the scene
 
   function work(entry) {
     var project = site.projects.find(function (p) {
@@ -486,17 +484,15 @@ window.renderHomePage = function (kit) {
         return i.src === src;
       });
       var img = picture(src);
-      var before = entry.before && entry.before[src]; // in black and white
       var others = (entry.shots && entry.shots[src]) || [];
       var layers = others.map(picture).concat(img);
-      var grey = before ? picture(before) : null;
       var node = el(
         "div",
         { class: "work__photo" },
-        layers.concat(grey || []),
+        layers,
       );
       // it loads the copy that fits the size it is given in measure()
-      layers.concat(grey || []).forEach(function (one) {
+      layers.forEach(function (one) {
         one.addEventListener("photo:load", function () {
           if (one.room) one.sizes = one.room;
         });
@@ -524,11 +520,6 @@ window.renderHomePage = function (kit) {
           });
           return;
         }
-        if (grey) {
-          grey.style.clipPath =
-            "inset(0 0 0 " + (soft(x) * 100).toFixed(3) + "%)";
-          grey.style.visibility = x < 1 ? "visible" : "hidden";
-        }
         if (others.length) {
           // each comes up from below and pushes the one before it
           var at = x * others.length;
@@ -550,9 +541,9 @@ window.renderHomePage = function (kit) {
         node: node,
         img: img,
         others: layers.slice(0, -1),
-        images: layers.concat(grey || []),
+        images: layers,
         ratio: image.w / image.h,
-        plain: !grey && !others.length,
+        plain: !others.length,
         set: set,
       };
     }

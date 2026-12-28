@@ -49,6 +49,7 @@ jobs:
           # photos that are in no project, those taken out of their page.
           rm -rf _site/images/.git _site/images/drive _site/images/archive
           rm -f _site/images/pollino/01.* _site/images/pollino/*/01.*
+          rm -f _site/images/dc-skate/{01,02,03,04,12,13,14,15}.* _site/images/dc-skate/*/{01,02,03,04,12,13,14,15}.*
           rm -f _site/images/bts/{05,stage,beach}.* _site/images/bts/*/{05,stage,beach}.*
           # The links to the CSS and JavaScript carry the commit, so browsers
           # holding older copies fetch the new ones.

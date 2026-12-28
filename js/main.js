@@ -155,7 +155,8 @@
   }
 
   // Every photo of a category, or of all categories without a slug, as
-  // { folder, image, project, index }. The projects are woven together one
+  // { folder, image, title, project, index }; those of `site.singles` have no
+  // project. The projects are woven together one
   // photo at a time, so a single story never fills the screen. Films stay on
   // their own page.
   //
@@ -173,6 +174,7 @@
           return {
             folder: project.slug,
             image: image,
+            title: project.title,
             project: project,
             index: i,
           };
@@ -196,6 +198,18 @@
             }),
           );
       });
+
+    // the single photos, a series after every other project
+    site.singles.forEach(function (series, n) {
+      var photos = series.images
+        .filter(function (image) {
+          return !slug || image.category === slug;
+        })
+        .map(function (image, i) {
+          return { folder: "overview", image: image, title: series.title, index: i };
+        });
+      sources.splice(Math.min(n * 3 + 2, sources.length), 0, photos);
+    });
 
     var woven = [];
     var longest = sources.reduce(function (max, s) {
@@ -1566,15 +1580,12 @@
       ratios = [];
       var portraits = 0;
       photosIn(slug).forEach(function (item, n) {
-        var name = item.project
-          ? item.project.title
-          : category(item.image.category).title;
-        var place = item.image.place;
+        var name = item.title;
         var url = src(item.folder, item.image);
         var known = made[url];
         var img = known
           ? known.img
-          : picture(url, name + (place ? ", " + place : ""), item.image, n < 10);
+          : picture(url, name, item.image, n < 10);
         img.room = Math.ceil(600 * Math.min(ratio(item.image), 1.5)) + "px";
         var side = isPortrait(item.image)
           ? portraits++ % 2
@@ -1588,14 +1599,14 @@
             class: "tile reveal",
             "data-side": side,
             "aria-label":
-              say("Open {} full screen", name + (place ? ", " + place : "")),
+              say("Open {} full screen", name),
           },
           [
             img,
             el("span", { class: "tile__caption mono", "aria-hidden": "true" }, [
               el("span", { text: String(n + 1).padStart(3, "0") }),
               el("span", {
-                text: item.project ? item.project.title : place || name,
+                text: name,
               }),
             ]),
           ],
@@ -1610,7 +1621,7 @@
           alt: img.alt,
           w: item.image.w,
           h: item.image.h,
-          caption: item.project ? "" : place,
+          caption: item.project ? "" : name,
           link: item.project
             ? {
                 href: projectHref(item.project, item.image.src),

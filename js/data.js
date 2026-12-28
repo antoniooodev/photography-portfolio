@@ -11,7 +11,6 @@
  *                     the screen (project opening, info portrait)
  *   solo: true        on a project page, show a portrait alone and centred
  *                     instead of pairing it with the next one
- *   place: "Sila"     where the photo was taken, shown with the enlarged photo
  *
  * Texts are in two languages, { en: "...", it: "..." }; a plain string is the
  * same in both (see js/lang.js).
@@ -58,7 +57,6 @@ window.SITE = {
     // scroll:
     //   open     the cover starts from a detail, `from` (left, top, width
     //            and height, in hundredths of the photo)
-    //   colour   `before` gives the black-and-white version of each photo
     //   burst    `shots` go by before the photo, in the same proportions; on
     //            upright screens, or everywhere with `whole`, every one is
     //            seen whole
@@ -103,16 +101,17 @@ window.SITE = {
       },
       {
         project: "dc-skate",
-        effect: "colour",
-        before: { "05.jpg": "04.jpg", "07.jpg": "02.jpg", "11.jpg": "12.jpg" },
+        effect: "open",
         wide: {
           cover: "07.jpg",
-          focus: "50% 38%",
+          focus: "50% 33%",
+          from: "33 20 38 42",
           photos: ["05.jpg", "07.jpg", "11.jpg"],
         },
         upright: {
           cover: "07.jpg",
           focus: "52% 40%",
+          from: "31 15 44 46",
           photos: ["07.jpg", "05.jpg", "11.jpg"],
         },
       },
@@ -381,23 +380,14 @@ window.SITE = {
  it: "Una sessione di skate tra le torri del Centro Direzionale, dal controluce duro del pomeriggio all’ultimo colore della sera.",
  },
       credits: [],
-      // Black and white, a turn into colour (BW / colour diptych), colour, back to black and white.
       images: [
-        { src: "01.jpg", w: 2400, h: 1600, focus: "64% 50%" },
-        { src: "02.jpg", w: 1920, h: 2400 },
-        { src: "03.jpg", w: 1600, h: 2400 },
-        { src: "04.jpg", w: 1920, h: 2400 },
         { src: "05.jpg", w: 1920, h: 2400 },
         { src: "06.jpg", w: 1600, h: 2400 },
         { src: "07.jpg", w: 1920, h: 2400 },
-        { src: "08.jpg", w: 1920, h: 2400, solo: true },
+        { src: "08.jpg", w: 1920, h: 2400 },
+        { src: "11.jpg", w: 1920, h: 2400 },
         { src: "09.jpg", w: 1920, h: 2400 },
         { src: "10.jpg", w: 1920, h: 2400 },
-        { src: "11.jpg", w: 1920, h: 2400 },
-        { src: "12.jpg", w: 1920, h: 2400 },
-        { src: "13.jpg", w: 1920, h: 2400 },
-        { src: "14.jpg", w: 1920, h: 2400 },
-        { src: "15.jpg", w: 2400, h: 1600 },
       ],
     },
     {
@@ -491,6 +481,48 @@ window.SITE = {
         { src: "18.jpg", w: 1023, h: 1545 },
         { src: "19.jpg", w: 1023, h: 1545 },
         { src: "20.jpg", w: 1023, h: 1545 },
+      ],
+    },
+  ],
+
+  // Photos that belong to no project, in images/overview/: they are only on
+  // the overview page, woven in with the others. Each has its own category.
+  singles: [
+    {
+      title: "Camigliatello",
+      images: [
+        { src: "04.jpg", w: 2400, h: 1600, category: "nature" },
+        { src: "01.jpg", w: 2400, h: 1600, category: "nature" },
+        { src: "02.jpg", w: 2400, h: 1600, category: "people" },
+        { src: "03.jpg", w: 2400, h: 1600, category: "nature" },
+      ],
+    },
+    {
+      title: "Camping",
+      images: [
+        { src: "09.jpg", w: 1023, h: 1545, category: "people" },
+        { src: "06.jpg", w: 1545, h: 1024, category: "people" },
+        { src: "08.jpg", w: 1517, h: 1006, category: "people" },
+        { src: "05.jpg", w: 1023, h: 678, category: "people" },
+        { src: "07.jpg", w: 1545, h: 1024, category: "people" },
+      ],
+    },
+    {
+      title: { en: "Climbing", it: "Arrampicata" },
+      images: [
+        { src: "15.jpg", w: 1801, h: 2400, category: "sport" },
+        { src: "11.jpg", w: 1777, h: 2368, category: "sport" },
+        { src: "14.jpg", w: 1801, h: 2400, category: "sport" },
+        { src: "12.jpg", w: 1717, h: 2288, category: "sport" },
+        { src: "10.jpg", w: 1801, h: 2400, category: "sport" },
+        { src: "13.jpg", w: 1801, h: 2400, category: "sport" },
+      ],
+    },
+    {
+      title: { en: "Snow", it: "Neve" },
+      images: [
+        { src: "17.jpg", w: 1351, h: 2400, category: "sport" },
+        { src: "16.jpg", w: 1024, h: 1536, category: "sport" },
       ],
     },
   ],
