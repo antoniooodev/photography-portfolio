@@ -505,16 +505,16 @@ window.SITE = {
   bts: {
     title: { en: "Behind the scenes", it: "Dietro le quinte" },
     opening: [
-      { src: "steadicam.mp4", w: 720, h: 1280 },
-      { src: "path.mp4", w: 720, h: 1280 },
-      { src: "shelf.mp4", w: 720, h: 1280 },
+      { src: "steadicam.mp4", w: 720, h: 1280, sound: true },
+      { src: "path.mp4", w: 720, h: 1280, sound: true },
+      { src: "shelf.mp4", w: 720, h: 1280, sound: true },
     ],
     lead: {
       en: "Before a picture there is all the rest: carrying, setting up, waiting for the light, starting over.",
       it: "Prima di un’immagine c’è tutto il resto: portare, montare, aspettare la luce, ricominciare.",
     },
     take: {
-      clip: { src: "stairs.mp4", w: 1080, h: 1920 },
+      clip: { src: "stairs.mp4", w: 1080, h: 1920, sound: true },
       project: "bellezza-dannata",
       photo: "08.jpg",
     },
@@ -536,14 +536,14 @@ window.SITE = {
         items: [
           { src: "01.jpg", w: 2400, h: 1600 },
           { src: "slate.mp4", w: 720, h: 1280, sound: true },
-          { src: "monitor.mp4", w: 1280, h: 720 },
+          { src: "monitor.mp4", w: 1280, h: 720, sound: true },
           { src: "03.jpg", w: 1600, h: 2400 },
           { src: "02.jpg", w: 2400, h: 1600 },
-          { src: "hut.mp4", w: 720, h: 1280 },
-          { src: "house.mp4", w: 1280, h: 720 },
+          { src: "hut.mp4", w: 720, h: 1280, sound: true },
+          { src: "house.mp4", w: 1280, h: 720, sound: true },
           { src: "04.jpg", w: 1600, h: 2400 },
           { src: "06.jpg", w: 2400, h: 1800 },
-          { src: "blast.mp4", w: 720, h: 1280 },
+          { src: "blast.mp4", w: 720, h: 1280, sound: true },
         ],
       },
       {
@@ -560,8 +560,8 @@ window.SITE = {
         items: [
           { src: "yellow.mp4", w: 720, h: 1280, sound: true },
           { src: "08.jpg", w: 1616, h: 1080 },
-          { src: "grass.mp4", w: 720, h: 1280 },
-          { src: "ridge.mp4", w: 1280, h: 720 },
+          { src: "grass.mp4", w: 720, h: 1280, sound: true },
+          { src: "ridge.mp4", w: 1280, h: 720, sound: true },
           { src: "07.jpg", w: 2400, h: 1800 },
         ],
       },
@@ -576,9 +576,9 @@ window.SITE = {
           { en: "It happens once. Better to be close.", it: "Succede una volta sola. Meglio essere vicini." },
         ],
         items: [
-          { src: "crowd.mp4", w: 720, h: 1280 },
-          { src: "garage.mp4", w: 1280, h: 720 },
-          { src: "festival.mp4", w: 720, h: 1280 },
+          { src: "crowd.mp4", w: 720, h: 1280, sound: true },
+          { src: "garage.mp4", w: 1280, h: 720, sound: true },
+          { src: "festival.mp4", w: 720, h: 1280, sound: true },
         ],
       },
     ],

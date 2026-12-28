@@ -189,6 +189,7 @@ Open **`js/data.js`** and change:
 1. Create a private repository and push to it the contents of `images/`: the project folders, `bts/` and `info/`, with their `640/` and `1280/` copies (not `drive/`).
 2. Create a fine-grained personal access token with read-only access to that repository's *Contents*, and add it to this repository as the secret `PHOTOS_TOKEN` (**Settings → Secrets and variables → Actions**).
 3. In the same place, add the variable `PHOTOS_REPOSITORY` with the private repository's name, as `owner/name`.
+4. On your computer make `images/` a working copy of the same repository, so the site you see while working uses the same files as the published one: `git clone https://github.com/owner/name.git images`, then `git -C images pull` to update it. New photos and clips are committed and pushed from there (`git -C images add`, `commit`, `push`) before publishing the site.
 
 The photos then show on the published site and nowhere in the public repository. To publish photos committed with the code instead, remove `/images/` from `.gitignore` and leave the variable out.
 

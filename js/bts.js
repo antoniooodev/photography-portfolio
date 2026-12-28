@@ -82,9 +82,12 @@ window.renderBtsPage = function (kit) {
   }
   function run(video) {
     var promise = video.play();
-    // refused (a phone saving power, for instance), its first frame stays
-    // until the next touch
-    if (promise) promise.catch(function () {});
+    // refused with its sound, it goes on without; refused altogether (a phone
+    // saving power, for instance), its first frame stays until the next touch
+    if (promise)
+      promise.catch(function (error) {
+        if (error.name === "NotAllowedError" && video === heard) hear(null);
+      });
   }
   function keep(video) {
     if (!video.loaded) return;
@@ -251,6 +254,8 @@ window.renderBtsPage = function (kit) {
       if (room === 1 && !still)
         timer = setInterval(function () {
           if (document.hidden || window.scrollY > window.innerHeight) return;
+          // whoever is listening to a clip is left with it
+          if (heard && heard === clipIn(panels[now])) return;
           // a clip that has not arrived yet is not waited for on a black screen
           var next = (now + 1) % panels.length;
           if (clipIn(panels[next]).readyState < 2) return;
@@ -341,6 +346,8 @@ window.renderBtsPage = function (kit) {
         place(photo, (W - ph * b) / 2, (H - ph) / 2, ph * b, ph);
         photo.style.clipPath = "inset(" + ((1 - x) * 100).toFixed(2) + "% 0 0 0)";
         clip.style.opacity = (1 - soft((x - 0.55) / 0.45)).toFixed(3);
+        // under the photo the clip is not heard either
+        if (x > 0.8 && heard === clipIn(clip)) hear(null);
       } else {
         var gap = 16;
         var high = Math.min(H, (W - gap) / (a + b));
