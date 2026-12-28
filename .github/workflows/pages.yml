@@ -49,7 +49,7 @@ jobs:
           # photos that are in no project, those taken out of their page.
           rm -rf _site/images/.git _site/images/drive _site/images/archive
           rm -f _site/images/pollino/01.* _site/images/pollino/*/01.*
-          rm -f _site/images/bts/{05,stage}.* _site/images/bts/*/{05,stage}.*
+          rm -f _site/images/bts/{05,stage,beach}.* _site/images/bts/*/{05,stage,beach}.*
           # The links to the CSS and JavaScript carry the commit, so browsers
           # holding older copies fetch the new ones.
           sed -i -E "s/\?v=[0-9a-z]+\"/?v=${GITHUB_SHA::8}\"/g" _site/*.html

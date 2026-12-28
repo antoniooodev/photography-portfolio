@@ -7,8 +7,9 @@
   <title>Home</title>
   <script>
     // The opening plays when the site is entered or reloaded here, not when
-    // coming back from another page of it or going to its contacts. Decided before the first paint,
-    // so the screen is dark from the start.
+    // coming back from another page of it, going to its contacts or changing
+    // language. Decided before the first paint, so the screen is dark from
+    // the start.
     (function () {
       try {
         var entry = performance.getEntriesByType("navigation")[0];
@@ -16,6 +17,7 @@
         var inside = document.referrer.indexOf(here) === 0;
         if (
           !location.hash &&
+          !sessionStorage.getItem("stay") &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches &&
           (entry.type === "reload" || (entry.type === "navigate" && !inside))
         ) {
@@ -25,7 +27,7 @@
       } catch (e) {}
     })();
   </script>
-  <meta name="description" content="Alessandro Silletta, photographer based in Napoli: nature, sport, street and people.">
+  <meta name="description" content="Alessandro Silletta, director and photographer based in Napoli: nature, sport, street and people.">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="icons/icon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
@@ -33,15 +35,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400..600&family=Instrument+Serif:ital@0;1&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=f11966da">
-  <link rel="stylesheet" href="css/home.css?v=f11966da">
+  <link rel="stylesheet" href="css/style.css?v=deeae5a5">
+  <link rel="stylesheet" href="css/home.css?v=deeae5a5">
 </head>
 <body data-page="home">
   <main id="app"></main>
-  <script src="js/data.js?v=f11966da"></script>
-  <script src="js/signature.js?v=f11966da"></script>
-  <script src="js/lens.js?v=f11966da"></script>
-  <script src="js/home.js?v=f11966da"></script>
-  <script src="js/main.js?v=f11966da"></script>
+  <script src="js/data.js?v=deeae5a5"></script>
+  <script src="js/lang.js?v=deeae5a5"></script>
+  <script src="js/signature.js?v=deeae5a5"></script>
+  <script src="js/lens.js?v=deeae5a5"></script>
+  <script src="js/home.js?v=deeae5a5"></script>
+  <script src="js/main.js?v=deeae5a5"></script>
 </body>
 </html>

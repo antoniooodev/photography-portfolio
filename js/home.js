@@ -19,6 +19,7 @@ window.renderHomePage = function (kit) {
   var root = document.documentElement;
   var app = document.getElementById("app");
   var el = kit.el;
+  var say = kit.say;
   var still = !kit.motion;
 
   /* ---------- helpers ---------- */
@@ -81,17 +82,34 @@ window.renderHomePage = function (kit) {
     return a + (b - a) * x;
   }
 
-  // A text as words that light up while the page scrolls.
+  // A text as words that light up while the page scrolls. In the text
+  // [word](category) links a word to that category.
   function lit(text, words) {
     var nodes = [];
-    text.split(/(\s+)/).forEach(function (piece) {
-      if (!piece.trim()) {
-        if (piece) nodes.push(" ");
+    text.split(/(\[[^\]]+\]\([^)]+\)\S*)/).forEach(function (part) {
+      var link = /^\[([^\]]+)\]\(([^)]+)\)(\S*)$/.exec(part);
+      if (link) {
+        var word = el("span", { class: "w" }, [
+          el("a", {
+            class: "link",
+            href: "work.html?c=" + link[2],
+            text: link[1],
+          }),
+          link[3],
+        ]);
+        words.push(word);
+        nodes.push(word);
         return;
       }
-      var w = el("span", { class: "w", text: piece });
-      words.push(w);
-      nodes.push(w);
+      part.split(/(\s+)/).forEach(function (piece) {
+        if (!piece.trim()) {
+          if (piece) nodes.push(" ");
+          return;
+        }
+        var w = el("span", { class: "w", text: piece });
+        words.push(w);
+        nodes.push(w);
+      });
     });
     return nodes;
   }
@@ -223,7 +241,20 @@ window.renderHomePage = function (kit) {
       word(0, START),
       word(1, second),
     ]);
-    var night = el("div", { class: "night" }, [sign, credit]);
+    // what he does, on the screen from the first moment
+    var role = el(
+      "p",
+      { class: "night__role", "aria-label": site.role },
+      site.role.split(" & ").map(function (part, i) {
+        return el("span", { class: "night__line", "aria-hidden": "true" }, [
+          el("span", { text: (i ? "& " : "") + part }),
+        ]);
+      }),
+    );
+    var night = el("div", { class: "night" }, [
+      el("div", { class: "night__title" }, [sign, role]),
+      credit,
+    ]);
     document.body.appendChild(night);
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
@@ -384,13 +415,13 @@ window.renderHomePage = function (kit) {
     var room = el("div", { class: "info__portrait" }); // the frame's place
     var text = el("div", { class: "info__text" }, [
       name,
+      el("p", { class: "info__role" }, [
+        el("span", { class: "info__part" }, [el("span", { text: site.role })]),
+        el("span", { class: "status mono", text: about.availability }),
+      ]),
       el("div", { class: "info__columns" }, [
         room,
         el("div", { class: "info__story" }, [
-          el("p", { class: "info__role mono" }, [
-            el("span", { text: site.role }),
-            el("span", { class: "status", text: about.availability }),
-          ]),
           bio,
           facts,
         ]),
@@ -448,7 +479,6 @@ window.renderHomePage = function (kit) {
     });
     if (!project) return null;
     var cat = kit.category(project.category);
-    var href = "project.html?p=" + project.slug;
     var lead = LEAD[entry.effect];
     var cover = null;
 
@@ -549,7 +579,7 @@ window.renderHomePage = function (kit) {
       entry.effect === "light" ? el("div", { class: "work__dark" }) : null;
     var row = el(
       "a",
-      { class: "work__row", href: href, tabindex: "-1", "aria-hidden": "true" },
+      { class: "work__row", tabindex: "-1", "aria-hidden": "true" },
       all.map(function (f) {
         return f.node;
       }),
@@ -558,7 +588,7 @@ window.renderHomePage = function (kit) {
     var title = el("h2", { class: "work__title" }, [
       el("span", { text: project.title }),
     ]);
-    var foot = el("a", { class: "work__foot", href: href }, [
+    var foot = el("a", { class: "work__foot" }, [
       title,
       el("span", { class: "work__side" }, [
         el("span", {
@@ -566,12 +596,12 @@ window.renderHomePage = function (kit) {
           text: [
             cat && cat.title,
             project.year,
-            project.images.length + " photos",
+            say("{} photos", project.images.length),
           ]
             .filter(Boolean)
             .join(" — "),
         }),
-        el("span", { class: "work__go" }, ["View project", kit.arrow()]),
+        el("span", { class: "work__go" }, [say("View project"), kit.arrow()]),
       ]),
     ]);
     var scene = el("div", { class: "work__scene" }, [lens, foot]);
@@ -584,7 +614,7 @@ window.renderHomePage = function (kit) {
           return;
         e.preventDefault();
         cover.node.style.viewTransitionName = "project-cover";
-        kit.navigate(href);
+        kit.navigate(link.href);
       });
     });
     window.addEventListener("pageshow", function (e) {
@@ -618,6 +648,8 @@ window.renderHomePage = function (kit) {
       cover = frames.find(function (f) {
         return f.src === shape.cover;
       });
+      // the project page opens on the photo seen here
+      row.href = foot.href = kit.projectHref(project, cover.src);
       var lines = upright ? [frames.slice(0, 1), frames.slice(1)] : [frames];
       var ratios = lines.map(function (line) {
         return line.reduce(function (sum, f) {
@@ -818,7 +850,7 @@ window.renderHomePage = function (kit) {
     return {
       node: el(
         "section",
-        { class: "works", "aria-label": "Projects" },
+        { class: "works", "aria-label": say("Projects") },
         list.map(function (w) {
           return w.node;
         }),
@@ -842,7 +874,7 @@ window.renderHomePage = function (kit) {
     var parts = site.name.split(" ");
     var number = site.phone.replace(/[^+\d]/g, "");
     var save = el("button", { type: "button", class: "card__save" }, [
-      "Save contact",
+      say("Save contact"),
       el("span", { class: "card__plus", "aria-hidden": "true" }),
     ]);
     save.addEventListener("click", function () {
@@ -885,7 +917,7 @@ window.renderHomePage = function (kit) {
         class: "card__number",
         href: "tel:" + number,
         text: site.phone,
-        "aria-label": "Call " + site.phone,
+        "aria-label": say("Call {}", site.phone),
       }),
       el("p", { class: "card__line mono" }, [
         el("span", { text: c.note }),
@@ -1180,7 +1212,7 @@ window.renderHomePage = function (kit) {
         "aria-labelledby": "end-title",
       },
       [
-        el("h2", { class: "visually-hidden", id: "end-title", text: "Contact" }),
+        el("h2", { class: "visually-hidden", id: "end-title", text: say("Contact") }),
         scene,
       ],
     );
@@ -1630,7 +1662,7 @@ window.renderHomePage = function (kit) {
   app.appendChild(first.node);
   var portrait = kit.picture(
     site.info.portrait.src,
-    "Portrait of " + site.name,
+    say("Portrait of {}", site.name),
     site.info.portrait,
     true,
   );

@@ -3,10 +3,34 @@
    ========================================================================== */
 
 .bts video, .bts img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.bts video { pointer-events: none; object-position: var(--focus, 50% 50%); }
-@media (max-aspect-ratio: 1/1) { .bts video { object-position: var(--upright, var(--focus, 50% 50%)); } }
-.bts__opening { cursor: auto; }
-.bts__note { grid-column: 8 / 13; align-self: end; color: var(--muted); }
+.bts video { pointer-events: none; }
+/* upright clips, side by side or one after the other (JS) */
+.bts__opening { cursor: auto; background: #0b0b0a; }
+.bts__panel { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; overflow: hidden; visibility: hidden; clip-path: inset(100% 0 0 0); transition: clip-path 1.5s var(--ease-glide); }
+.bts__panel.is-on { visibility: visible; }
+.bts__opening.is-in .bts__panel { clip-path: inset(0); }
+.bts__panel:nth-child(2) { transition-delay: 0.12s; }
+.bts__panel:nth-child(3) { transition-delay: 0.24s; }
+.bts__intro { padding: 17vh var(--edge); }
+.bts__lead { max-width: 15.5em; font-family: var(--font-display); font-size: clamp(38px, 6.2vw, 124px); letter-spacing: -0.03em; line-height: 0.98; }
+.bts .w { opacity: 0.16; transition: opacity 0.7s var(--ease-in-out); }
+.bts .w.is-lit { opacity: 1; }
+
+/* a note in an empty part of the wall */
+.wall__note { position: absolute; font-family: var(--font-display); letter-spacing: -0.025em; line-height: 1; text-wrap: balance; }
+
+/* the sound of a clip: four thin bars that move while it is on */
+.sound { position: absolute; inset: 0; width: 100%; color: #fff; }
+.sound__sign { position: absolute; left: 0; bottom: 0; display: flex; align-items: flex-end; gap: 10px; padding: 48px 56px 16px 16px; font-size: 12px; line-height: 1; text-shadow: 0 0 10px rgba(0, 0, 0, 0.55); }
+.sound__sign::before { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(120% 120% at 0 100%, rgba(0, 0, 0, 0.62), transparent 70%); }
+.sound__bars { display: flex; align-items: flex-end; gap: 3px; height: 13px; }
+.sound__bars i { width: 1.5px; height: 100%; background: currentColor; transform: scaleY(0.24); transform-origin: 50% 100%; transition: transform 0.4s var(--ease-out); }
+.sound.is-on .sound__bars i { animation: sound 0.9s ease-in-out infinite alternate; }
+.sound.is-on .sound__bars i:nth-child(2) { animation-duration: 0.62s; }
+.sound.is-on .sound__bars i:nth-child(3) { animation-duration: 0.78s; animation-delay: -0.3s; }
+.sound.is-on .sound__bars i:nth-child(4) { animation-duration: 0.54s; animation-delay: -0.2s; }
+.sound:focus-visible { outline-offset: -4px; }
+@keyframes sound { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
 
 /* a chapter: its wall goes by from right to left */
 .wall { position: relative; }
@@ -14,7 +38,7 @@
 .wall__track { position: absolute; left: 0; top: 7vh; bottom: 7vh; will-change: transform; }
 .wall__head { position: absolute; left: var(--edge); top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-between; width: min(38vw, 620px); }
 .wall__title { margin-left: -0.03em; font-family: var(--font-display); font-size: clamp(64px, min(9.6vw, 18vh), 190px); font-weight: 400; letter-spacing: -0.035em; line-height: 0.88; }
-.wall__text { max-width: 15em; font-family: var(--font-display); font-size: clamp(24px, 2.1vw, 34px); letter-spacing: -0.015em; line-height: 1.12; }
+.wall__text { max-width: 14em; font-family: var(--font-display); font-size: clamp(28px, min(3vw, 5.4vh), 58px); letter-spacing: -0.02em; line-height: 1.06; }
 .wall__piece { position: absolute; background: var(--veil); overflow: hidden; }
 
 /* from the clip of a shoot to the photo */
@@ -38,10 +62,12 @@
 }
 
 @media (max-width: 700px) {
-  .bts__note { grid-column: auto; }
+  .bts__intro { padding: 88px var(--edge) 72px; }
+  .bts__lead { font-size: 11.4vw; }
   .wall__track { top: 9vh; bottom: 9vh; }
   .wall__head { width: 78vw; }
   .wall__title { font-size: 22vw; }
+  .wall__text { font-size: min(9vw, 5vh); }
   .take__scene { padding-bottom: 16px; }
   .take__foot { flex-direction: column; align-items: flex-start; gap: 8px; }
   .take__title { font-size: 12vw; }

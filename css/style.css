@@ -212,8 +212,8 @@ html.is-leaving .topbar {
 .reveal.is-in { opacity: 1; transform: none; }
 
 /* photos rise a little further, once they have loaded */
-.p-gallery .reveal { transform: translateY(56px); }
-.p-gallery .reveal.is-in { transform: none; }
+.work__grid .reveal, .p-gallery .reveal { transform: translateY(56px); }
+.work__grid .reveal.is-in, .p-gallery .reveal.is-in { transform: none; }
 .reveal .fade { transition-duration: 0.6s; }
 
 /* headings whose letters rise one after the other */
@@ -233,8 +233,8 @@ html.is-leaving .topbar {
   z-index: 40;
   top: 0; left: 0; right: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-areas: "name date nav";
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  grid-template-areas: "name date nav lang";
   align-items: center;
   gap: 16px;
   height: var(--bar);
@@ -257,6 +257,16 @@ html.is-leaving .topbar {
 /* home: the name is the page itself, so the bar starts with the city and date */
 body[data-page="home"] .topbar__name { display: none; }
 body[data-page="home"] .topbar__left { grid-area: name; justify-self: start; }
+
+/* the two languages: a line under the one in use */
+.lang { display: inline-flex; }
+.lang__one { padding: 14px 7px; font: inherit; letter-spacing: inherit; text-transform: uppercase; opacity: 0.5; transition: opacity 0.4s var(--ease-in-out); }
+.lang__one span { padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.5s var(--ease-out); }
+.lang__one[aria-pressed="true"] { opacity: 1; cursor: default; }
+.lang__one[aria-pressed="true"] span { background-size: 100% 1px; }
+@media (hover: hover) { .lang__one:hover { opacity: 1; } }
+.topbar__lang { grid-area: lang; margin: -14px -7px -14px 0; }
+html.is-translating #app, html.is-translating .topbar__nav, html.is-translating .menu { opacity: 0; transition: opacity 0.24s linear; }
 
 /* while the menu is open the bar stays on top of it, with "Close" */
 html.menu-open .topbar {
@@ -347,6 +357,7 @@ html.menu-open .topbar {
    ========================================================================== */
 
 .page-head { padding: calc(var(--bar) + 56px) var(--edge) 0; }
+.work .page-head { padding-left: 12vw; padding-right: 12vw; }
 .page-head__title {
   display: flex;
   align-items: flex-start;
@@ -366,10 +377,116 @@ html.menu-open .topbar {
 @keyframes rise-in { from { transform: translateY(105%); } }
 @keyframes fade-in { from { opacity: 0; } }
 
+/* The category filter of the overview: a frosted bar that floats at the
+   bottom of the screen from the first scroll on (JS adds .is-shown), with a
+   soft pill that slides to the chosen category */
+.dock {
+  position: fixed;
+  z-index: 35;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(247, 246, 242, 0.84);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: 0 18px 40px -20px rgba(17, 17, 17, 0.28);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, calc(100% + 32px));
+  transition: transform 0.9s var(--ease-glide), opacity 0.5s var(--ease-in-out), visibility 0s linear 0.9s;
+}
+.dock.is-shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+.dock__nav { position: relative; display: flex; }
+.dock__item {
+  position: relative;
+  z-index: 1;
+  padding: 8px 14px 7px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: color 0.5s var(--ease-in-out);
+}
+.dock__item[aria-current="page"] { color: var(--fg); }
+@media (hover: hover) {
+  .dock__item:hover { color: var(--fg); }
+}
+.dock__mark {
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  width: 0;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.075);
+  transition: transform 0.7s var(--ease-glide), width 0.7s var(--ease-glide);
+}
+/* ==========================================================================
+   Overview — every photo, in justified rows
+   ========================================================================== */
+
+.work { min-height: 100vh; }
+
+/* JS groups the photos into .work__row lines, choosing the breaks so every
+   row stays close to --row in height. Inside a row each tile grows in
+   proportion to its width / height (--ar), so the photos of a row share one
+   height and fill it edge to edge, uncropped. On tall, narrow screens the
+   row height follows the width too, so the rows never collapse. */
+.work__grid {
+  --row: min(clamp(280px, 58vh, 680px), 48vw);
+  --gap: 3.6vw;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: 56px 12vw 40px;
+  transition: opacity 0.25s var(--ease-in-out);
+}
+/* When the filter changes the photos glide to their new places (JS names
+   the ones in view); in browsers that cannot, they fade out and in. */
+html.is-sorting::view-transition-group(*) { animation-duration: 0.95s; animation-timing-function: var(--ease-glide); }
+html.is-sorting::view-transition-old(root), html.is-sorting::view-transition-new(root) { animation-duration: 0.45s; }
+html.is-sorting::view-transition-old(*), html.is-sorting::view-transition-new(*) { height: 100%; }
+html.is-sorting .dock { view-transition-name: dock; }
+html.is-sorting::view-transition-group(dock) { z-index: 5; }
+.tile.is-still, .tile.is-still * { transition: none !important; }
+.work__grid.is-swapping { opacity: 0; }
+.work__probe { position: absolute; top: 0; left: 0; width: 1px; height: var(--row); visibility: hidden; pointer-events: none; }
+
+.work__row { display: flex; gap: var(--gap); }
+.tile {
+  flex: var(--ar, 1.5) 1 0;
+  min-width: 0;
+  cursor: zoom-in;
+}
+/* a short last row keeps the target height instead of stretching */
+.work__row.is-last .tile { flex: 0 0 calc(var(--ar, 1.5) * var(--row)); }
+.tile img { width: 100%; height: auto; background: var(--veil); }
+.tile__caption { display: none; }
+
+/* phones: one editorial column (JS adds .is-column). Landscapes take the
+   full width; portraits a narrower one, alternately left and right. */
+.work__grid.is-column { --gap: 13vw; }
+.is-column .tile { flex: none; width: 100%; }
+.is-column .tile[data-side="left"], .is-column .tile[data-side="right"] { width: 74%; }
+.is-column .tile[data-side="right"] { margin-left: auto; }
+.is-column .tile__caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: left;
+}
 
 /* ==========================================================================
-   Projects — covers, black and white until hovered (phones: until they
-   cross the middle of the screen), with number, details and title
+   Projects — covers in their own colours, with number, details and title.
+   They open from a narrower frame as they come in; under the mouse one
+   comes a little closer and the others step back
    ========================================================================== */
 
 /* JS sets --count to the number of projects, up to four */
@@ -382,20 +499,10 @@ html.menu-open .topbar {
 }
 .card { position: relative; display: block; }
 .card__media { position: relative; overflow: hidden; background: var(--veil); }
-.card__media img {
-  width: 100%;
-  height: auto;
-  filter: grayscale(1);
-  transition: filter 1.2s var(--ease-in-out), opacity 1s var(--ease-in-out);
-}
-.card.is-active .card__media img,
-.card.is-focus .card__media img,
-.card:focus-visible .card__media img { filter: grayscale(0); }
-/* a project all in black and white: its cover lights up */
-.card--mono .card__media img { filter: brightness(0.62); }
-.card--mono.is-active .card__media img,
-.card--mono.is-focus .card__media img,
-.card--mono:focus-visible .card__media img { filter: none; }
+.card__media img { width: 100%; height: auto; transition: transform 1.4s var(--ease-glide), opacity 1s var(--ease-in-out); }
+.card.reveal .card__media { clip-path: inset(14% 9% 14% 9%); transition: clip-path 1.5s var(--ease-glide) var(--delay, 0s); }
+.card.reveal.is-in .card__media { clip-path: inset(0); }
+.card__title { transition: opacity 0.5s var(--ease-in-out); }
 .card__info {
   display: flex;
   justify-content: space-between;
@@ -417,8 +524,10 @@ html.menu-open .topbar {
 }
 .card__meta .arrow { width: 0.45em; height: 0.45em; stroke-width: 1; }
 @media (hover: hover) {
-  .card:hover .card__media img { filter: grayscale(0); }
-  .card--mono:hover .card__media img { filter: none; }
+  .card:hover .card__media img { transform: scale(1.035); }
+  .projects .card { transition: opacity 0.7s var(--ease-in-out), transform 1.6s var(--ease-glide) var(--delay, 0s); }
+  .projects:has(.card:hover) .card.is-in:not(:hover) { opacity: 0.38; }
+  .card:hover .card__title { font-style: italic; }
   .card:hover .card__meta .arrow { transform: translateX(6px); }
 }
 
@@ -481,6 +590,19 @@ html.menu-open .topbar {
   transition: opacity 1s var(--ease-out) 0.9s;
 }
 .p-hero.is-in .p-hero__meta { opacity: 1; }
+
+/* the photo whole, on the page: the title beside it, or under it on phones */
+.p-hero.is-whole { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; column-gap: 40px; padding: calc(var(--bar) + 4px) var(--edge) var(--edge); text-align: left; }
+.p-hero.is-whole::before, .p-hero.is-whole::after { display: none; }
+.p-hero.is-whole .p-hero__media { position: relative; inset: auto; grid-column: 2; grid-row: 1 / 3; height: 100%; aspect-ratio: var(--ar); max-width: 62vw; }
+.p-hero.is-whole .p-hero__title { position: static; grid-column: 1; grid-row: 1; align-self: end; color: inherit; font-size: clamp(56px, 10.4vw, 200px); }
+.p-hero.is-whole .p-hero__meta { position: static; grid-column: 1; grid-row: 2; padding-top: 20px; color: var(--muted); }
+@media (max-aspect-ratio: 1/1) {
+  .p-hero.is-whole { display: flex; flex-direction: column; }
+  .p-hero.is-whole .p-hero__media { flex: none; width: min(100%, (100svh - var(--bar) - 190px) * var(--ar)); height: auto; max-width: none; margin: auto; }
+  .p-hero.is-whole .p-hero__title { align-self: stretch; padding-top: 20px; font-size: clamp(52px, 15.5vw, 130px); line-height: 0.92; }
+  .p-hero.is-whole .p-hero__meta { align-self: stretch; padding-top: 14px; }
+}
 
 /* A film: a dark page, the trailer in the middle, its light around it. */
 html.is-dark {
@@ -966,7 +1088,8 @@ html.is-dark {
 
 /* tablets: the links need the room of the date */
 @media (max-width: 1000px) {
-  .topbar { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "name nav"; }
+  .topbar { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "name nav lang"; }
+  .topbar__nav { gap: 20px; }
   .topbar__left { display: none; }
   body[data-page="home"] .topbar__left { display: block; }
 }
@@ -983,7 +1106,8 @@ html.is-dark {
 @media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
   :root { --edge: 16px; --bar: 52px; }
 
-  .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name nav"; gap: 12px; }
+  .topbar { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name lang nav"; gap: 18px; }
+  .topbar__lang { margin-right: 0; }
   .topbar__left, .topbar__nav { display: none; }
   /* a comfortable tap target without moving the label */
   .topbar__menu { display: inline-flex; margin: -14px -16px; padding: 14px 16px; }
@@ -1003,6 +1127,10 @@ html.is-dark {
   }
 
   .page-head { padding-top: calc(var(--bar) + 32px); }
+  .work .page-head { padding-left: var(--edge); padding-right: var(--edge); }
+  .dock { bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .dock__item { padding: 8px 11px 7px; }
+  .work__grid { padding: 32px var(--edge) 0; }
   .projects { padding-top: 32px; }
 
   .p-hero__title { bottom: calc(var(--edge) + 28px); }
@@ -1027,6 +1155,8 @@ html.is-dark {
 
 /* Phones held upright */
 @media (max-width: 700px) {
+  /* Overview: one editorial column, or a two-column grid */
+
   /* Projects: one under the other, each whole */
   .projects { grid-template-columns: minmax(0, 1fr); gap: 64px; }
   .card__meta { font-size: clamp(38px, 11vw, 52px); }
@@ -1079,6 +1209,11 @@ html.is-dark {
   .contact__entry dd a { font-size: 22px; }
 }
 
+/* the smallest phones: the floating bar keeps the categories only */
+@media (max-width: 359px) {
+  .dock__item { padding-left: 9px; padding-right: 9px; }
+}
+
 /* phones held sideways: wide but very short */
 @media (max-height: 500px) and (orientation: landscape) {
   .film__title { font-size: 44px; }
@@ -1089,12 +1224,20 @@ html.is-dark {
   .about__name { font-size: 9vw; }
 }
 
-/* touch screens */
-.card { -webkit-tap-highlight-color: transparent; }
+/* touch screens: a photo gives a little under the finger */
+.tile, .card { -webkit-tap-highlight-color: transparent; }
 @media (hover: none) {
+  .tile.reveal {
+    transition:
+      opacity 1.2s var(--ease-out) var(--delay, 0s),
+      transform 1.6s var(--ease-glide) var(--delay, 0s),
+      scale 0.6s var(--ease-glide);
+  }
+  .tile:active { scale: 0.97; transition-duration: 1.2s, 1.6s, 0.15s; }
+
   /* what a mouse shows on hover, under the finger */
   .u:active { background-size: 100% 1px; }
-  .card.is-focus .card__meta .arrow { transform: translateX(6px); }
+  .dock__item:active { color: var(--fg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

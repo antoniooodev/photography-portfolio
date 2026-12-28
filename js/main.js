@@ -1,7 +1,7 @@
 /*
  * Renders every page from the content in js/data.js (window.SITE) and runs
- * everything that moves: page transitions, smooth scrolling, the
- * full-screen viewer and the scroll effects. The home
+ * everything that moves: page transitions, smooth scrolling, the overview
+ * filter and grid, the full-screen viewer and the scroll effects. The home
  * page is in js/home.js. Plain JavaScript, no dependencies: <body data-page>
  * says which page to render (see "boot" at the end).
  */
@@ -9,6 +9,7 @@
   "use strict";
 
   var site = window.SITE;
+  var say = window.LANG.say;
   var app = document.getElementById("app");
   var root = document.documentElement;
   var page = document.body.dataset.page;
@@ -86,6 +87,24 @@
     );
   }
 
+  function projectsIn(slug) {
+    return site.projects.filter(function (p) {
+      return !slug || p.category === slug;
+    });
+  }
+
+  // The address of a project. Coming from one of its photos, `photo`, the page
+  // opens on that one, so the photo that was clicked is always there.
+  function projectHref(project, photo) {
+    return (
+      "project.html?p=" +
+      project.slug +
+      (photo && photo !== project.cover
+        ? "&photo=" + photo.replace(/\.\w+$/, "")
+        : "")
+    );
+  }
+
   function src(folder, image) {
     return "images/" + folder + "/" + image.src;
   }
@@ -99,12 +118,95 @@
     return image.w && image.h ? image.w / image.h : 1.5;
   }
 
+  // Splits photos (given by their width / height ratios) into rows that
+  // fill `width` exactly, keeping every row's height as close as possible
+  // to `target`. All the breaks are chosen together: filling rows one at a
+  // time leaves some rows far taller than others. Returns [start, end) pairs.
+  function rowsFor(ratios, width, gap, target) {
+    var n = ratios.length;
+    var best = [0];
+    var from = [0];
+    for (var j = 1; j <= n; j++) {
+      best[j] = Infinity;
+      var sum = 0;
+      for (var i = j - 1; i >= 0 && j - i <= 12; i--) {
+        sum += ratios[i];
+        var height = (width - gap * (j - i - 1)) / sum;
+        var off = (height - target) / target;
+        // A short last row keeps the target height instead of stretching.
+        var cost = j === n && height > target ? 0 : off * off;
+        if (best[i] + cost < best[j]) {
+          best[j] = best[i] + cost;
+          from[j] = i;
+        }
+      }
+    }
+    var rows = [];
+    for (var k = n; k > 0; k = from[k]) rows.unshift([from[k], k]);
+    return rows;
+  }
+
   function coverOf(project) {
     return (
       project.images.find(function (image) {
         return image.src === project.cover;
       }) || project.images[0]
     );
+  }
+
+  // Every photo of a category, or of all categories without a slug, as
+  // { folder, image, project, index }. The projects are woven together one
+  // photo at a time, so a single story never fills the screen. Films stay on
+  // their own page.
+  //
+  // A project's photos are taken at even positions first, then odd ones: the
+  // two halves of a pair on the project page are always neighbours in the
+  // list, and this keeps them apart in the grid, where they would read as a
+  // repetition.
+  function photosIn(slug) {
+    var sources = projectsIn(slug)
+      .filter(function (project) {
+        return !project.film;
+      })
+      .map(function (project) {
+        var photos = project.images.map(function (image, i) {
+          return {
+            folder: project.slug,
+            image: image,
+            project: project,
+            index: i,
+          };
+        });
+        // the cover first: the page begins with the best of every project
+        var cover = photos.filter(function (p) {
+          return p.image === coverOf(project);
+        });
+        photos = photos.filter(function (p) {
+          return p.image !== coverOf(project);
+        });
+        return cover
+          .concat(
+            photos.filter(function (p) {
+              return p.index % 2 === 0;
+            }),
+          )
+          .concat(
+            photos.filter(function (p) {
+              return p.index % 2 === 1;
+            }),
+          );
+      });
+
+    var woven = [];
+    var longest = sources.reduce(function (max, s) {
+      return Math.max(max, s.length);
+    }, 0);
+    for (var i = 0; i < longest; i++) {
+      sources.forEach(function (s) {
+        if (s[i]) woven.push(s[i]);
+      });
+    }
+    return woven;
   }
 
   // The lighter copies made by scripts/resize.sh, as a srcset: a WebP 640
@@ -164,8 +266,9 @@
       img.classList.add("is-loaded");
     }
     // The file has the last word on its proportions: if they are not the
-    // ones in data.js, the frame takes the real ones, so no photo is ever
-    // drawn stretched.
+    // ones in data.js, the frame takes the real ones and says so (the
+    // overview then lays its rows out again), so no photo is ever drawn
+    // stretched.
     img.addEventListener("load", function () {
       var w = img.naturalWidth,
         h = img.naturalHeight;
@@ -178,6 +281,12 @@
           Math.abs(w / h / (image.w / image.h) - 1) > 0.01)
       ) {
         img.style.aspectRatio = w + " / " + h;
+        img.dispatchEvent(
+          new CustomEvent("photo:ratio", {
+            bubbles: true,
+            detail: { w: w, h: h },
+          }),
+        );
       }
       done();
     });
@@ -190,7 +299,7 @@
     function start() {
       if (set) {
         var width = img.getBoundingClientRect().width;
-        img.sizes = width ? Math.ceil(width) + "px" : "100vw";
+        img.sizes = width ? Math.ceil(width) + "px" : img.room || "100vw";
         img.srcset = set;
       }
       img.src = url;
@@ -201,6 +310,23 @@
       loader.observe(img);
     }
     return img;
+  }
+
+  // After a layout change, photos ask again for the copy that fits.
+  function refreshSizes(scope) {
+    scope.querySelectorAll("img[srcset]").forEach(function (img) {
+      var width = img.getBoundingClientRect().width;
+      if (width) img.sizes = Math.ceil(width) + "px";
+    });
+  }
+
+  function storage(key, value) {
+    try {
+      if (value === undefined) return window.localStorage.getItem(key);
+      window.localStorage.setItem(key, value);
+    } catch (e) {
+      return null;
+    }
   }
 
   // Freezes the page behind overlays. iOS ignores overflow: hidden on the
@@ -453,8 +579,36 @@
     });
   }
 
+  // Scroll-linked drift: each node moves a little with or against the page
+  // (data-speed, a fraction of its distance from the middle of the
+  // screen), which gives the photos some depth as they pass. The photos
+  // themselves are never zoomed or cropped: the whole frame moves. Only
+  // nodes near the screen are touched; a speed of 0 leaves a node in place.
+  var drifters = [];
+  var driftWatch = null;
+  function updateDrift() {
+    var vh = window.innerHeight;
+    // every position is read first, then the nodes are moved, so the page
+    // is laid out once per frame
+    var moves = [];
+    drifters.forEach(function (d) {
+      var speed = parseFloat(d.node.getAttribute("data-speed")) || 0;
+      // off screen only to let go of a drift that has been switched off
+      if (!d.on && (speed || !d.y)) return;
+      var r = d.node.getBoundingClientRect();
+      var y = speed ? (r.top - d.y + r.height / 2 - vh / 2) * speed : 0;
+      if (Math.abs(y - d.y) >= 0.1) moves.push([d, y]);
+    });
+    moves.forEach(function (move) {
+      move[0].y = move[1];
+      move[0].node.style.translate = move[1]
+        ? "0 " + move[1].toFixed(1) + "px"
+        : "";
+    });
+  }
+
   // Words that light up as they rise past a line across the screen (`at`,
-  // a fraction of its height): positions are read
+  // a fraction of its height). As with the drift, positions are read
   // first and classes set after.
   function lightUp(words, at) {
     if (!motion) {
@@ -471,6 +625,38 @@
       words.forEach(function (w, i) {
         w.classList.toggle("is-lit", tops[i] < line);
       });
+    });
+  }
+  function drift(nodes) {
+    if (!motion || !("IntersectionObserver" in window)) return;
+    if (!driftWatch) {
+      driftWatch = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (e) {
+            var d = drifters.find(function (x) {
+              return x.node === e.target;
+            });
+            if (d) d.on = e.isIntersecting;
+          });
+          updateDrift();
+        },
+        { rootMargin: "30% 0px 30% 0px" },
+      );
+      onScroll(updateDrift);
+      window.addEventListener("resize", updateDrift);
+    }
+    drifters = drifters.filter(function (d) {
+      if (d.node.isConnected) return true;
+      driftWatch.unobserve(d.node);
+      return false;
+    });
+    Array.prototype.forEach.call(nodes, function (node) {
+      var known = drifters.some(function (d) {
+        return d.node === node;
+      });
+      if (known) return;
+      drifters.push({ node: node, y: 0, on: false });
+      driftWatch.observe(node);
     });
   }
 
@@ -584,7 +770,7 @@
           href: "index.html",
           "aria-label": site.name + ", home",
         },
-        [swap(site.name, "Homepage")],
+        [swap(site.name, "Home")],
       ),
     ]);
     document.body.insertBefore(bar, app);
@@ -649,7 +835,7 @@
     if (!site.credit) return null;
     var up = el(
       "button",
-      { type: "button", class: "up", "aria-label": "Back to top" },
+      { type: "button", class: "up", "aria-label": say("Back to top") },
     );
     up.innerHTML =
       '<svg viewBox="0 0 16 30" aria-hidden="true">' +
@@ -670,7 +856,33 @@
     ]);
   }
 
-  // Main navigation: Home, Projects, Behind the scenes and Contact,
+  // IT / EN: the language in use in full colour, a click changes it.
+  function languages(cls) {
+    var lang = window.LANG;
+    return el(
+      "div",
+      { class: "lang mono " + cls, role: "group", "aria-label": "Lingua / Language" },
+      lang.all.map(function (code) {
+        var button = el(
+          "button",
+          {
+            type: "button",
+            class: "lang__one",
+            lang: code,
+            "aria-label": lang.names[code],
+            "aria-pressed": String(code === lang.code),
+          },
+          [el("span", { text: code })],
+        );
+        button.addEventListener("click", function () {
+          lang.change(code);
+        });
+        return button;
+      }),
+    );
+  }
+
+  // Main navigation: Home, Overview, Projects, Behind the scenes and Contact,
   // which is the end of the home page. Wide screens: links on the right of the top bar.
   // Phones: Menu in the top bar unrolls a full-screen, numbered index with
   // the contacts. Returns close(), to put the index away.
@@ -678,13 +890,19 @@
     var items = [
       { href: "index.html", label: "Home", key: "home" },
       {
+        href: "work.html",
+        label: say("Overview"),
+        key: "overview",
+        count: photosIn().length,
+      },
+      {
         href: "projects.html",
-        label: "Projects",
+        label: say("Projects"),
         key: "projects",
         count: site.projects.length,
       },
       { href: "bts.html", label: site.bts.title, key: "bts" },
-      { href: "index.html#contact", label: "Contact", key: "contact" },
+      { href: "index.html#contact", label: say("Contact"), key: "contact" },
     ];
 
     // The menu of phones has the contacts at its foot already.
@@ -741,7 +959,7 @@
       [el("nav", { class: "menu__links", "aria-label": "Index" }, links), foot],
     );
 
-    var label = el("span", { text: "Menu" });
+    var label = el("span", { text: say("Menu") });
     var button = el(
       "button",
       {
@@ -752,6 +970,7 @@
       },
       [label, el("span", { class: "burger__icon", "aria-hidden": "true" })],
     );
+    bar.appendChild(languages("topbar__lang"));
     bar.appendChild(button);
 
     var open = false;
@@ -761,7 +980,7 @@
       open = on;
       clearTimeout(closing);
       button.setAttribute("aria-expanded", String(on));
-      label.textContent = on ? "Close" : "Menu";
+      label.textContent = on ? say("Close") : say("Menu");
       root.classList.toggle("menu-open", on);
       lockScroll(on);
       if (on) {
@@ -843,19 +1062,19 @@
     var closeBtn = el("button", {
       type: "button",
       class: "viewer__btn viewer__close",
-      "aria-label": "Close",
+      "aria-label": say("Close"),
       html: icons.close,
     });
     var prevBtn = el("button", {
       type: "button",
       class: "viewer__btn viewer__prev",
-      "aria-label": "Previous image",
+      "aria-label": say("Previous image"),
       html: icons.prev,
     });
     var nextBtn = el("button", {
       type: "button",
       class: "viewer__btn viewer__next",
-      "aria-label": "Next image",
+      "aria-label": say("Next image"),
       html: icons.next,
     });
     var backdrop = el("div", { class: "viewer__backdrop" });
@@ -1279,6 +1498,8 @@
     window.renderHomePage({
       motion: motion,
       el: el,
+      say: say,
+      projectHref: projectHref,
       category: category,
       picture: picture,
       arrow: arrow,
@@ -1301,6 +1522,9 @@
     window.renderBtsPage({
       motion: motion,
       el: el,
+      say: say,
+      projectHref: projectHref,
+      lightUp: lightUp,
       letters: letters,
       picture: picture,
       arrow: arrow,
@@ -1312,11 +1536,416 @@
     });
   }
 
+  /* ---------- work: image grid of a category ---------- */
+
+  // Wide screens: justified rows. Every photo in a row has the same height
+  // and keeps its proportions, so portraits and landscapes sit side by side
+  // without crops or ragged edges, and all rows stay close to one height
+  // (--row in CSS).
+  // Phones: one editorial column. Landscapes take the full width, portraits
+  // a narrower one, alternately on the left and on the right, each photo
+  // with a numbered caption.
+  function renderWork() {
+    var current = category(params.get("c"));
+
+    var title = el("h1", { class: "visually-hidden" });
+    var grid = el("div", { class: "work__grid" });
+    // Measures --row, which CSS sets per screen size.
+    var probe = el("span", { class: "work__probe", "aria-hidden": "true" });
+    var viewer = createViewer(say("Overview"));
+    var items = [];
+    var tiles = [];
+    var ratios = [];
+
+    // The tiles of a category, or of every category without a slug. A tile is
+    // made once: when the filter changes, its photo is there already.
+    var made = {};
+    function build(slug) {
+      items = [];
+      tiles = [];
+      ratios = [];
+      var portraits = 0;
+      photosIn(slug).forEach(function (item, n) {
+        var name = item.project
+          ? item.project.title
+          : category(item.image.category).title;
+        var place = item.image.place;
+        var url = src(item.folder, item.image);
+        var known = made[url];
+        var img = known
+          ? known.img
+          : picture(url, name + (place ? ", " + place : ""), item.image, n < 10);
+        img.room = Math.ceil(600 * Math.min(ratio(item.image), 1.5)) + "px";
+        var side = isPortrait(item.image)
+          ? portraits++ % 2
+            ? "right"
+            : "left"
+          : "full";
+        var tile = known ? known.tile : el(
+          "button",
+          {
+            type: "button",
+            class: "tile reveal",
+            "data-side": side,
+            "aria-label":
+              say("Open {} full screen", name + (place ? ", " + place : "")),
+          },
+          [
+            img,
+            el("span", { class: "tile__caption mono", "aria-hidden": "true" }, [
+              el("span", { text: String(n + 1).padStart(3, "0") }),
+              el("span", {
+                text: item.project ? item.project.title : place || name,
+              }),
+            ]),
+          ],
+        );
+        tile.style.setProperty("--ar", ratio(item.image).toFixed(4));
+        tile.setAttribute("data-side", side);
+        tile.querySelector(".tile__caption span").textContent = String(
+          n + 1,
+        ).padStart(3, "0");
+        items.push({
+          url: src(item.folder, item.image),
+          alt: img.alt,
+          w: item.image.w,
+          h: item.image.h,
+          caption: item.project ? "" : place,
+          link: item.project
+            ? {
+                href: projectHref(item.project, item.image.src),
+                text: item.project.title,
+              }
+            : null,
+          source: img,
+        });
+        if (!known) {
+          made[url] = { tile: tile, img: img };
+          tile.addEventListener("click", function () {
+            viewer.open(items, tiles.indexOf(tile), tile);
+          });
+        }
+        tiles.push(tile);
+        ratios.push(ratio(item.image));
+      });
+      drift(tiles);
+    }
+
+    // A photo whose file has other proportions than data.js gives (see
+    // picture()) takes its real place: the rows are laid out again.
+    var relayout = 0;
+    grid.addEventListener("photo:ratio", function (e) {
+      var tile = e.target.closest(".tile");
+      var i = tiles.indexOf(tile);
+      if (i < 0) return;
+      ratios[i] = e.detail.w / e.detail.h;
+      items[i].w = e.detail.w;
+      items[i].h = e.detail.h;
+      tile.style.setProperty("--ar", ratios[i].toFixed(4));
+      if (ratios[i] > 1) tile.setAttribute("data-side", "full");
+      else if (tile.getAttribute("data-side") === "full")
+        tile.setAttribute("data-side", "left");
+      if (!relayout)
+        relayout = requestAnimationFrame(function () {
+          relayout = 0;
+          laidOut = "";
+          layout();
+        });
+    });
+
+    // Phones, one column: as they pass, the portraits on the left trail a
+    // little and those on the right run a little ahead.
+    function speeds() {
+      var on = phoneQuery.matches;
+      tiles.forEach(function (tile) {
+        var side = tile.getAttribute("data-side");
+        tile.setAttribute(
+          "data-speed",
+          on
+            ? side === "left"
+              ? "-0.035"
+              : side === "right"
+                ? "0.035"
+                : "0.015"
+            : "0",
+        );
+      });
+      updateDrift();
+    }
+
+    // The category filter: a bar that floats at the bottom of the screen
+    // from the first scroll on. Choosing swaps the photos in place, without
+    // leaving the page; the address follows, so Back returns to the last
+    // one.
+    var pill = el("span", { class: "dock__mark", "aria-hidden": "true" });
+    var filterLinks = [{ key: null, label: say("All"), href: "work.html" }]
+      .concat(
+        site.categories.map(function (c) {
+          return {
+            key: c.slug,
+            label: c.title,
+            href: "work.html?c=" + c.slug,
+          };
+        }),
+      )
+      .map(function (f) {
+        var link = el("a", { class: "dock__item", href: f.href, text: f.label });
+        link.addEventListener("click", function (e) {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.shiftKey ||
+            e.altKey ||
+            e.button !== 0
+          )
+            return;
+          e.preventDefault();
+          select(f.key, true);
+        });
+        return { link: link, key: f.key };
+      });
+    var dock = el("div", { class: "dock" }, [
+      el(
+        "nav",
+        { class: "dock__nav", "aria-label": say("Filter by category") },
+        [pill].concat(
+          filterLinks.map(function (f) {
+            return f.link;
+          }),
+        ),
+      ),
+    ]);
+
+    // The soft pill moves to the chosen one.
+    function slide(instant) {
+      var on = dock.querySelector("[aria-current]");
+      if (!on || !on.offsetWidth) return;
+      if (instant) pill.style.transition = "none";
+      pill.style.width = on.offsetWidth + "px";
+      pill.style.transform = "translateX(" + on.offsetLeft + "px)";
+      if (instant) {
+        void pill.offsetWidth;
+        pill.style.transition = "";
+      }
+    }
+
+    var count = null;
+    function mark(instant) {
+      var key = current ? current.slug : null;
+      filterLinks.forEach(function (f) {
+        if (f.key === key) f.link.setAttribute("aria-current", "page");
+        else f.link.removeAttribute("aria-current");
+      });
+      title.textContent = say("Overview") + (current ? ": " + current.title : "");
+      setTitle(current ? current.title : say("Overview"));
+      slide(instant);
+    }
+
+    // The photos in view, named, so that the browser moves each one from its
+    // old place to the new one.
+    function named(on) {
+      var high = window.innerHeight;
+      Object.keys(made).forEach(function (url, i) {
+        var tile = made[url].tile;
+        var r = on && tile.isConnected && tile.getBoundingClientRect();
+        tile.style.viewTransitionName =
+          r && r.bottom > 0 && r.top < high ? "shot-" + i : "";
+      });
+    }
+
+    // Choosing a category, the photos that stay glide to their new places and
+    // grow or shrink to fit, the others fade. Where the browser cannot do it
+    // the grid fades out and in.
+    var turn = 0;
+    var moving = null;
+    function select(slug, push) {
+      var next = category(slug);
+      if ((next && next.slug) === (current && current.slug)) return;
+      current = next;
+      if (push)
+        history.pushState(
+          { c: slug },
+          "",
+          slug ? "work.html?c=" + slug : "work.html",
+        );
+      var mine = ++turn;
+      if (moving) moving.skipTransition();
+      moving = null;
+      function swap() {
+        // below the start of the grid, the page returns to the top first
+        smooth.stop();
+        if (window.scrollY > section.offsetTop + grid.offsetTop)
+          window.scrollTo({ top: 0, behavior: "instant" });
+        build(current && current.slug);
+        laidOut = "";
+        layout();
+        if (count) count.textContent = pad(tiles.length);
+        grid.classList.remove("is-swapping");
+      }
+      mark();
+      if (!motion) return swap(), reveal(tiles);
+
+      // the first photos of the new choice, ready before the change
+      var ready = Promise.all(
+        photosIn(current && current.slug)
+          .slice(0, phoneQuery.matches ? 4 : 9)
+          .map(function (item) {
+            var one = made[src(item.folder, item.image)];
+            if (!one || one.img.classList.contains("is-loaded")) return null;
+            one.img.dispatchEvent(new Event("photo:load"));
+            return new Promise(function (done) {
+              one.img.addEventListener("load", done, { once: true });
+              one.img.addEventListener("error", done, { once: true });
+            });
+          }),
+      );
+      var wait = new Promise(function (done) {
+        setTimeout(done, 450);
+      });
+      Promise.race([ready, wait]).then(function () {
+        if (mine !== turn) return;
+        if (!document.startViewTransition) {
+          grid.classList.add("is-swapping");
+          setTimeout(function () {
+            if (mine !== turn) return;
+            swap();
+            reveal(tiles);
+          }, 260);
+          return;
+        }
+        named(true);
+        root.classList.add("is-sorting");
+        moving = document.startViewTransition(function () {
+          named(false);
+          swap();
+          // what is on the screen is there at once, the rest rises as usual
+          tiles.forEach(function (tile) {
+            if (tile.getBoundingClientRect().top < window.innerHeight)
+              tile.classList.add("is-in", "is-still");
+          });
+          named(true);
+        });
+        var kinds = ["wheel", "touchmove", "keydown"];
+        function skip() {
+          if (moving) moving.skipTransition();
+        }
+        function end() {
+          kinds.forEach(function (kind) {
+            window.removeEventListener(kind, skip, true);
+          });
+          if (mine !== turn) return;
+          moving = null;
+          named(false);
+          root.classList.remove("is-sorting");
+          tiles.forEach(function (tile) {
+            tile.classList.remove("is-still");
+          });
+          reveal(tiles);
+        }
+        kinds.forEach(function (kind) {
+          window.addEventListener(kind, skip, { capture: true, passive: true });
+        });
+        moving.finished.then(end, end);
+      });
+    }
+    window.addEventListener("popstate", function () {
+      select(new URLSearchParams(window.location.search).get("c"), false);
+    });
+
+    // Groups the tiles into rows; each tile then grows in proportion to its
+    // ratio (--ar), so the photos of a row share one height.
+    var laidOut = "";
+    function layout() {
+      var column = phoneQuery.matches;
+      var style = window.getComputedStyle(grid);
+      var width =
+        grid.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      var gap = parseFloat(style.rowGap) || 0;
+      var target = probe.offsetHeight;
+      var key = column ? "column" : width + "/" + target;
+      if (!column && (!width || !target)) return;
+      if (laidOut === key) return;
+      laidOut = key;
+
+      grid.classList.toggle("is-column", column);
+      grid.textContent = "";
+      grid.appendChild(probe);
+      if (column) {
+        tiles.forEach(function (tile) {
+          grid.appendChild(tile);
+        });
+      } else {
+        var rows = rowsFor(ratios, width, gap, target);
+        rows.forEach(function (r, k) {
+          var row = el("div", { class: "work__row" }, tiles.slice(r[0], r[1]));
+          var sum = ratios.slice(r[0], r[1]).reduce(function (a, b) {
+            return a + b;
+          }, 0);
+          var last = k === rows.length - 1;
+          if (last && (width - gap * (r[1] - r[0] - 1)) / sum > target)
+            row.classList.add("is-last");
+          grid.appendChild(row);
+        });
+      }
+      speeds();
+    }
+    var resizing = false;
+    window.addEventListener("resize", function () {
+      if (resizing) return;
+      resizing = true;
+      requestAnimationFrame(function () {
+        resizing = false;
+        layout();
+      });
+    });
+
+    build(current && current.slug);
+    grid.appendChild(probe);
+    var section = el("section", { class: "work" }, [title, grid]);
+    app.appendChild(section);
+    count = pageHead(section, grid, say("Overview"), tiles.length);
+    document.body.appendChild(dock);
+    layout();
+    reveal(tiles);
+
+    topbar();
+    navigation("overview");
+    mark(true);
+    onResize(function () {
+      slide(true);
+    });
+
+    // The bar comes in with the first scroll and then stays, also when a
+    // choice brings the page back to the top; at once if a category is
+    // already chosen or the page is too short to scroll. It makes way for
+    // the credit at the end.
+    var called = Boolean(current);
+    var end = false;
+    function showDock() {
+      var still = root.scrollHeight <= window.innerHeight + 24;
+      if (still || window.scrollY > 24) called = true;
+      dock.classList.toggle("is-shown", called && (!end || still));
+    }
+    onScroll(showDock);
+    showDock();
+    var foot = app.querySelector(".credit");
+    if (foot && "IntersectionObserver" in window)
+      new IntersectionObserver(function (entries) {
+        end = entries[0].isIntersecting;
+        showDock();
+      }).observe(foot);
+  }
+
   /* ---------- projects index ---------- */
 
   function renderProjects() {
-    setTitle("Projects");
-    var list = el("section", { class: "projects", "aria-label": "Projects" });
+    setTitle(say("Projects"));
+    var list = el("section", {
+      class: "projects",
+      "aria-label": say("Projects"),
+    });
     list.style.setProperty("--count", Math.min(site.projects.length, 4));
 
     site.projects.forEach(function (project, i) {
@@ -1328,8 +1957,8 @@
       var card = el(
         "a",
         {
-          class: "card reveal" + (project.mono ? " card--mono" : ""),
-          href: "project.html?p=" + project.slug,
+          class: "card reveal",
+          href: projectHref(project),
         },
         [
           media,
@@ -1350,51 +1979,25 @@
         ],
       );
 
-      // The cover turns from black and white to colour on hover; a click (or
-      // a tap) brings the colour in first, then opens the project, the cover
-      // growing into the project's opening photo.
+      // The cover grows into the opening photo of the project.
       card.addEventListener("click", function (e) {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
           return;
         e.preventDefault();
-        if (card.classList.contains("is-active")) return;
-        card.classList.add("is-active");
         media.style.viewTransitionName = "project-cover";
-        setTimeout(
-          function () {
-            navigate(card.href);
-          },
-          motion ? 520 : 0,
-        );
+        navigate(card.href);
       });
       list.appendChild(card);
     });
 
     app.appendChild(list);
-    pageHead(app, list, "Projects", site.projects.length);
+    pageHead(app, list, say("Projects"), site.projects.length);
     reveal(list.children);
 
-    // Touch screens, where nothing is hovered: the cover crossing the middle
-    // of the screen turns to colour.
-    if (!canHover && "IntersectionObserver" in window) {
-      var middle = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (e) {
-            e.target.classList.toggle("is-focus", e.isIntersecting);
-          });
-        },
-        { rootMargin: "-40% 0px -40% 0px" },
-      );
-      list.querySelectorAll(".card").forEach(function (card) {
-        middle.observe(card);
-      });
-    }
-    // Back from a project, the covers are black and white again.
     window.addEventListener("pageshow", function (e) {
       if (!e.persisted) return;
-      list.querySelectorAll(".card").forEach(function (c) {
-        c.classList.remove("is-active");
-        c.querySelector(".card__media").style.viewTransitionName = "";
+      list.querySelectorAll(".card__media").forEach(function (media) {
+        media.style.viewTransitionName = "";
       });
     });
 
@@ -1496,7 +2099,7 @@
 
   // The number of photos of a project, or what kind of film it is.
   function sizeOf(project) {
-    return project.film ? project.film.kind : project.images.length + " Images";
+    return project.film ? project.film.kind : say("{} photos", project.images.length);
   }
 
   // The opening of a film: a dark room with the trailer in the middle. It
@@ -1527,12 +2130,12 @@
     var start = el("button", {
       type: "button",
       class: "film__start",
-      "aria-label": "Play the trailer of " + project.title + " with sound",
+      "aria-label": say("Play the trailer of {} with sound", project.title),
     });
-    var toggle = el("button", { type: "button", class: "film__toggle", text: "Pause" });
-    var sound = el("button", { type: "button", class: "film__sound", text: "Mute" });
-    var full = el("button", { type: "button", class: "film__full", text: "Full screen" });
-    var close = el("button", { type: "button", class: "film__close", text: "Close" });
+    var toggle = el("button", { type: "button", class: "film__toggle", text: say("Pause") });
+    var sound = el("button", { type: "button", class: "film__sound", text: say("Mute") });
+    var full = el("button", { type: "button", class: "film__full", text: say("Full screen") });
+    var close = el("button", { type: "button", class: "film__close", text: say("Close") });
     var time = el("span", { class: "film__time", text: "0:00" });
     var line = el("input", {
       type: "range",
@@ -1541,7 +2144,7 @@
       max: 1000,
       value: 0,
       step: 1,
-      "aria-label": "Position in the trailer",
+      "aria-label": say("Position in the trailer"),
     });
     var controls = el("div", { class: "film__controls mono" }, [
       toggle,
@@ -1552,7 +2155,7 @@
       close,
     ]);
     var play = el("button", { type: "button", class: "film__play" }, [
-      el("span", { text: "Play trailer" }),
+      el("span", { text: say("Play trailer") }),
       el("span", { class: "film__length mono", text: film.length }),
     ]);
     var screen = el("div", { class: "film__screen" }, [video, start]);
@@ -1613,7 +2216,7 @@
       root.classList.toggle("is-screening", on);
       video.loop = !on;
       video.muted = !on;
-      sound.textContent = "Mute";
+      sound.textContent = say("Mute");
       grow();
       if (on) {
         video.currentTime = 0;
@@ -1644,7 +2247,7 @@
     });
     sound.addEventListener("click", function () {
       video.muted = !video.muted;
-      sound.textContent = video.muted ? "Unmute" : "Mute";
+      sound.textContent = say(video.muted ? "Unmute" : "Mute");
     });
     full.addEventListener("click", function () {
       if (video.requestFullscreen) video.requestFullscreen();
@@ -1658,7 +2261,7 @@
     });
     ["play", "pause"].forEach(function (name) {
       video.addEventListener(name, function () {
-        toggle.textContent = video.paused ? "Play" : "Pause";
+        toggle.textContent = say(video.paused ? "Play" : "Pause");
         node.classList.toggle("is-paused", video.paused);
       });
     });
@@ -1726,14 +2329,14 @@
       return p.slug === params.get("p");
     });
     if (position === -1) {
-      setTitle("Not found");
+      setTitle(say("Not found"));
       app.appendChild(
         el("section", { class: "not-found" }, [
-          el("p", { class: "mono", text: "This project does not exist." }),
+          el("p", { class: "mono", text: say("This project does not exist.") }),
           el("a", {
             class: "pill",
             href: "projects.html",
-            text: "All projects",
+            text: say("All projects"),
           }),
         ]),
       );
@@ -1745,14 +2348,27 @@
     var project = site.projects[position];
     var next = site.projects[(position + 1) % site.projects.length];
     var c = category(project.category);
+    // It opens on the photo it was reached from, or on its cover; the others
+    // follow in their order.
     var images = project.images;
+    if (!project.film) {
+      var first =
+        images.find(function (image) {
+          return image.src.replace(/\.\w+$/, "") === params.get("photo");
+        }) || coverOf(project);
+      images = [first].concat(
+        images.filter(function (image) {
+          return image !== first;
+        }),
+      );
+    }
     setTitle(project.title);
 
     var viewer = createViewer(project.title);
     var items = images.map(function (image, i) {
       return {
         url: src(project.slug, image),
-        alt: project.title + " — image " + (i + 1),
+        alt: project.title + " — " + say("photo {}", i + 1),
         w: image.w,
         h: image.h,
         source: null,
@@ -1766,16 +2382,17 @@
     var heroImg = picture(
       src(project.slug, opening),
       project.title,
-      { focus: opening.focus },
+      opening,
       true,
     );
+    heroImg.style.aspectRatio = "";
     items[0].source = heroImg;
     var hero = el(
       "button",
       {
         type: "button",
         class: "p-hero",
-        "aria-label": "Open " + project.title + " full screen",
+        "aria-label": say("Open {} full screen", project.title),
       },
       [
         el("div", { class: "p-hero__media" }, [heroImg]),
@@ -1790,13 +2407,26 @@
     hero.addEventListener("click", function () {
       openAt(0, hero);
     });
+    // The photo fills the screen only if that does not cut much of it away;
+    // otherwise (an upright photo on a computer, most photos on a phone) it is
+    // shown whole, with the title beside it or under it.
+    function frameHero() {
+      var screen = window.innerWidth / window.innerHeight;
+      var kept = Math.min(ratio(opening) / screen, screen / ratio(opening));
+      hero.classList.toggle("is-whole", kept < 0.72);
+      hero.style.setProperty("--ar", ratio(opening).toFixed(4));
+    }
     if (project.film) hero = screening(project);
+    else {
+      frameHero();
+      window.addEventListener("resize", frameHero);
+    }
 
     var details = [
-      ["Category", project.film ? project.film.kind : c && c.title],
-      ["Year", project.year],
-      ["Location", project.location],
-      ["Client", project.client],
+      [say("Category"), project.film ? project.film.kind : c && c.title],
+      [say("Year"), project.year],
+      [say("Location"), project.location],
+      [say("Client"), project.client],
     ]
       .concat(project.credits || [])
       .filter(function (row) {
@@ -1869,7 +2499,7 @@
         {
           type: "button",
           class: cls + " reveal",
-          "aria-label": "Open image " + (index + 1) + " full screen",
+          "aria-label": say("Open {} full screen", say("photo {}", index + 1)),
         },
         [img],
       );
@@ -1947,12 +2577,12 @@
       "a",
       {
         class: "p-next",
-        href: "project.html?p=" + next.slug,
-        "aria-label": "Next project: " + next.title,
+        href: projectHref(next),
+        "aria-label": say("Next project") + ": " + next.title,
       },
       [
         el("span", { class: "p-next__head mono" }, [
-          el("span", { text: "Next project" }),
+          el("span", { text: say("Next project") }),
           el("span", {
             text: pad(nextIndex + 1) + " / " + pad(site.projects.length),
           }),
@@ -1974,7 +2604,15 @@
     reveal(gallery.querySelectorAll(".reveal"));
     nextMotion(nextLink, track, nextFoot);
 
-    topbar(project.film ? null : { media: hero });
+    topbar(
+      project.film
+        ? null
+        : {
+            media: function () {
+              return hero.classList.contains("is-whole") ? null : hero;
+            },
+          },
+    );
     navigation("projects");
 
     // How far through the project, as a hairline along the top.
@@ -2099,13 +2737,13 @@
     var contactInfo = info.contact || {};
     var copy = null;
     if (navigator.clipboard) {
-      copy = el("button", { type: "button", class: "copy mono", text: "Copy" });
+      copy = el("button", { type: "button", class: "copy mono", text: say("Copy") });
       copy.addEventListener("click", function () {
         navigator.clipboard.writeText(site.email).then(
           function () {
-            copy.textContent = "Copied";
+            copy.textContent = say("Copied");
             setTimeout(function () {
-              copy.textContent = "Copy";
+              copy.textContent = say("Copy");
             }, 1600);
           },
           function () {
@@ -2153,7 +2791,7 @@
       { class: "contact", "aria-labelledby": "contact-title" },
       [
         el("div", { class: "contact__head mono" }, [
-          el("h2", { id: "contact-title", text: "Contact" }),
+          el("h2", { id: "contact-title", text: say("Contact") }),
           clock ? el("p", { class: "contact__time" }, [clock]) : null,
         ]),
         el("div", { class: "contact__body" }, [
@@ -2171,7 +2809,7 @@
               entry("Email", link("mailto:" + site.email, site.email), copy),
               site.phone
                 ? entry(
-                    "Phone",
+                    say("Phone"),
                     link(
                       "tel:" + site.phone.replace(/[^+\d]/g, ""),
                       site.phone,
@@ -2196,7 +2834,7 @@
     var portrait = info.portrait
       ? picture(
           info.portrait.src,
-          "Portrait of " + site.name,
+          say("Portrait of {}", site.name),
           info.portrait,
           true,
         )
@@ -2269,7 +2907,7 @@
   // click, or a long press on a phone), no dragging one out, no saving the
   // page with them. The CSS also keeps the pointer off the photos.
   var PHOTO_AREAS =
-    "img, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .info__portrait, .work__row, video, .bts";
+    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .info__portrait, .work__row, video, .bts";
   document.addEventListener("contextmenu", function (e) {
     if (e.target.closest && e.target.closest(PHOTO_AREAS)) e.preventDefault();
   });
@@ -2287,12 +2925,16 @@
   (
     ({
       home: renderHome,
+      work: renderWork,
       projects: renderProjects,
       project: renderProject,
       info: renderInfo,
       bts: renderBts,
     })[page] || renderHome
   )();
+  // after a change of language, back to where the visitor was
+  window.LANG.settle();
+
 
   // Touch screens: the words that change with a mouse on hover (the name
   // in the top bar) change under the finger.
