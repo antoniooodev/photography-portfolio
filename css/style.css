@@ -212,8 +212,8 @@ html.is-leaving .topbar {
 .reveal.is-in { opacity: 1; transform: none; }
 
 /* photos rise a little further, once they have loaded */
-.work__grid .reveal, .p-gallery .reveal { transform: translateY(56px); }
-.work__grid .reveal.is-in, .p-gallery .reveal.is-in { transform: none; }
+.p-gallery .reveal { transform: translateY(56px); }
+.p-gallery .reveal.is-in { transform: none; }
 .reveal .fade { transition-duration: 0.6s; }
 
 /* headings whose letters rise one after the other */
@@ -347,7 +347,6 @@ html.menu-open .topbar {
    ========================================================================== */
 
 .page-head { padding: calc(var(--bar) + 56px) var(--edge) 0; }
-.work .page-head { padding-left: 12vw; padding-right: 12vw; }
 .page-head__title {
   display: flex;
   align-items: flex-start;
@@ -367,104 +366,6 @@ html.menu-open .topbar {
 @keyframes rise-in { from { transform: translateY(105%); } }
 @keyframes fade-in { from { opacity: 0; } }
 
-/* The category filter of the overview: a frosted bar that floats at the
-   bottom of the screen from the first scroll on (JS adds .is-shown), with a
-   soft pill that slides to the chosen category */
-.dock {
-  position: fixed;
-  z-index: 35;
-  left: 50%;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(247, 246, 242, 0.84);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-  backdrop-filter: blur(16px) saturate(1.3);
-  box-shadow: 0 18px 40px -20px rgba(17, 17, 17, 0.28);
-  opacity: 0;
-  visibility: hidden;
-  transform: translate(-50%, calc(100% + 32px));
-  transition: transform 0.9s var(--ease-glide), opacity 0.5s var(--ease-in-out), visibility 0s linear 0.9s;
-}
-.dock.is-shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
-.dock__nav { position: relative; display: flex; }
-.dock__item {
-  position: relative;
-  z-index: 1;
-  padding: 8px 14px 7px;
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  transition: color 0.5s var(--ease-in-out);
-}
-.dock__item[aria-current="page"] { color: var(--fg); }
-@media (hover: hover) {
-  .dock__item:hover { color: var(--fg); }
-}
-.dock__mark {
-  position: absolute;
-  top: 0; bottom: 0; left: 0;
-  width: 0;
-  border-radius: 999px;
-  background: rgba(17, 17, 17, 0.075);
-  transition: transform 0.7s var(--ease-glide), width 0.7s var(--ease-glide);
-}
-/* ==========================================================================
-   Overview — every photo, in justified rows
-   ========================================================================== */
-
-.work { min-height: 100vh; }
-
-/* JS groups the photos into .work__row lines, choosing the breaks so every
-   row stays close to --row in height. Inside a row each tile grows in
-   proportion to its width / height (--ar), so the photos of a row share one
-   height and fill it edge to edge, uncropped. On tall, narrow screens the
-   row height follows the width too, so the rows never collapse. */
-.work__grid {
-  --row: min(clamp(280px, 58vh, 680px), 48vw);
-  --gap: 3.6vw;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  padding: 56px 12vw 40px;
-  transition: opacity 0.25s var(--ease-in-out);
-}
-/* while the filter changes, the photos fade out and the new ones come in */
-.work__grid.is-swapping { opacity: 0; }
-.work__probe { position: absolute; top: 0; left: 0; width: 1px; height: var(--row); visibility: hidden; pointer-events: none; }
-
-.work__row { display: flex; gap: var(--gap); }
-.tile {
-  flex: var(--ar, 1.5) 1 0;
-  min-width: 0;
-  cursor: zoom-in;
-}
-/* a short last row keeps the target height instead of stretching */
-.work__row.is-last .tile { flex: 0 0 calc(var(--ar, 1.5) * var(--row)); }
-.tile img { width: 100%; height: auto; background: var(--veil); }
-.tile__caption { display: none; }
-
-/* phones: one editorial column (JS adds .is-column). Landscapes take the
-   full width; portraits a narrower one, alternately left and right. */
-.work__grid.is-column { --gap: 13vw; }
-.is-column .tile { flex: none; width: 100%; }
-.is-column .tile[data-side="left"], .is-column .tile[data-side="right"] { width: 74%; }
-.is-column .tile[data-side="right"] { margin-left: auto; }
-.is-column .tile__caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 10px;
-  text-align: left;
-}
 
 /* ==========================================================================
    Projects — covers, black and white until hovered (phones: until they
@@ -1102,10 +1003,6 @@ html.is-dark {
   }
 
   .page-head { padding-top: calc(var(--bar) + 32px); }
-  .work .page-head { padding-left: var(--edge); padding-right: var(--edge); }
-  .dock { bottom: calc(14px + env(safe-area-inset-bottom)); }
-  .dock__item { padding: 8px 11px 7px; }
-  .work__grid { padding: 32px var(--edge) 0; }
   .projects { padding-top: 32px; }
 
   .p-hero__title { bottom: calc(var(--edge) + 28px); }
@@ -1130,8 +1027,6 @@ html.is-dark {
 
 /* Phones held upright */
 @media (max-width: 700px) {
-  /* Overview: one editorial column, or a two-column grid */
-
   /* Projects: one under the other, each whole */
   .projects { grid-template-columns: minmax(0, 1fr); gap: 64px; }
   .card__meta { font-size: clamp(38px, 11vw, 52px); }
@@ -1184,11 +1079,6 @@ html.is-dark {
   .contact__entry dd a { font-size: 22px; }
 }
 
-/* the smallest phones: the floating bar keeps the categories only */
-@media (max-width: 359px) {
-  .dock__item { padding-left: 9px; padding-right: 9px; }
-}
-
 /* phones held sideways: wide but very short */
 @media (max-height: 500px) and (orientation: landscape) {
   .film__title { font-size: 44px; }
@@ -1199,20 +1089,11 @@ html.is-dark {
   .about__name { font-size: 9vw; }
 }
 
-/* touch screens: a photo gives a little under the finger */
-.tile, .card { -webkit-tap-highlight-color: transparent; }
+/* touch screens */
+.card { -webkit-tap-highlight-color: transparent; }
 @media (hover: none) {
-  .tile.reveal {
-    transition:
-      opacity 1.2s var(--ease-out) var(--delay, 0s),
-      transform 1.6s var(--ease-glide) var(--delay, 0s),
-      scale 0.6s var(--ease-glide);
-  }
-  .tile:active { scale: 0.97; transition-duration: 1.2s, 1.6s, 0.15s; }
-
   /* what a mouse shows on hover, under the finger */
   .u:active { background-size: 100% 1px; }
-  .dock__item:active { color: var(--fg); }
   .card.is-focus .card__meta .arrow { transform: translateX(6px); }
 }
 

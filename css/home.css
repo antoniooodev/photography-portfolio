@@ -77,8 +77,6 @@ html.has-opening:not(.is-arriving) .topbar { opacity: 0; }
 .info__bio { display: flex; flex-direction: column; gap: 0.9em; font-family: var(--font-display); font-size: clamp(30px, 3.05vw, 54px); line-height: 1.1; letter-spacing: -0.018em; }
 .info__bio .w { opacity: 0.16; transition: opacity 0.7s var(--ease-in-out); }
 .info__bio .w.is-lit { opacity: 1; }
-.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.14em; transition: color 0.4s var(--ease-in-out); }
-@media (hover: hover) { .link:hover { color: var(--quiet); } }
 .info__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px; margin-top: 88px; }
 .info__facts h2 { padding: 12px 0 14px; border-top: 1px solid var(--line); color: var(--quiet); font-size: var(--ui); font-weight: 400; }
 .info__lines { font-family: var(--font-display); font-size: 25px; line-height: 1.14; letter-spacing: -0.01em; }

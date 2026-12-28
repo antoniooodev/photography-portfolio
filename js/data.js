@@ -184,7 +184,7 @@ window.SITE = {
     // One item per paragraph.
     bio: [
       "Since I was a child I’ve had a camera around my neck, and over time that passion became a precise choice. Today photography isn’t something I do: it’s who I am.",
-      "My approach is mainly documentary. I move between fashion, [sport](sport), events, [street](street) and [landscape](nature), with a style that ranges from cinematic to raw. I look for authentic images, without filters and without compromise, and I’m willing to take risks to bring home a shot that really means something.",
+      "My approach is mainly documentary. I move between fashion, sport, events, street and landscape, with a style that ranges from cinematic to raw. I look for authentic images, without filters and without compromise, and I’m willing to take risks to bring home a shot that really means something.",
       "With my photographs I want to reach those who look on without living fully, and show them what’s out there, from nature to the street.",
     ],
     availability: "Available in Italy and abroad",
@@ -247,7 +247,7 @@ window.SITE = {
       year: 2026,
       cover: "02.jpg",
       // A film: the trailer is the centre of the page (images/saudade/, in two
-      // sizes, with a still), and the project is not in the overview.
+      // sizes, with a still).
       film: {
         kind: "Short film",
         trailer: "trailer-1920.mp4",
@@ -484,13 +484,11 @@ window.SITE = {
       },
       {
         title: "Among people",
-        text: "Kitchens, garages, crowds: staying in the middle of things until the picture comes.",
+        text: "Garages, streets, crowds: staying in the middle of things until the picture comes.",
         items: [
           { src: "crowd.mp4", w: 720, h: 1280 },
-          { src: "05.jpg", w: 1800, h: 2400 },
           { src: "garage.mp4", w: 1280, h: 720 },
           { src: "festival.mp4", w: 720, h: 1280 },
-          { src: "stage.mp4", w: 720, h: 1280 },
         ],
       },
     ],

@@ -81,34 +81,17 @@ window.renderHomePage = function (kit) {
     return a + (b - a) * x;
   }
 
-  // A text as words that light up while the page scrolls. In the text
-  // [word](category) links a word to that category.
+  // A text as words that light up while the page scrolls.
   function lit(text, words) {
     var nodes = [];
-    text.split(/(\[[^\]]+\]\([^)]+\)\S*)/).forEach(function (part) {
-      var link = /^\[([^\]]+)\]\(([^)]+)\)(\S*)$/.exec(part);
-      if (link) {
-        var word = el("span", { class: "w" }, [
-          el("a", {
-            class: "link",
-            href: "work.html?c=" + link[2],
-            text: link[1],
-          }),
-          link[3],
-        ]);
-        words.push(word);
-        nodes.push(word);
+    text.split(/(\s+)/).forEach(function (piece) {
+      if (!piece.trim()) {
+        if (piece) nodes.push(" ");
         return;
       }
-      part.split(/(\s+)/).forEach(function (piece) {
-        if (!piece.trim()) {
-          if (piece) nodes.push(" ");
-          return;
-        }
-        var w = el("span", { class: "w", text: piece });
-        words.push(w);
-        nodes.push(w);
-      });
+      var w = el("span", { class: "w", text: piece });
+      words.push(w);
+      nodes.push(w);
     });
     return nodes;
   }

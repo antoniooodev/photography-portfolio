@@ -1,7 +1,7 @@
 /*
  * Renders every page from the content in js/data.js (window.SITE) and runs
- * everything that moves: page transitions, smooth scrolling, the overview
- * filter and grid, the full-screen viewer and the scroll effects. The home
+ * everything that moves: page transitions, smooth scrolling, the
+ * full-screen viewer and the scroll effects. The home
  * page is in js/home.js. Plain JavaScript, no dependencies: <body data-page>
  * says which page to render (see "boot" at the end).
  */
@@ -86,12 +86,6 @@
     );
   }
 
-  function projectsIn(slug) {
-    return site.projects.filter(function (p) {
-      return !slug || p.category === slug;
-    });
-  }
-
   function src(folder, image) {
     return "images/" + folder + "/" + image.src;
   }
@@ -105,86 +99,12 @@
     return image.w && image.h ? image.w / image.h : 1.5;
   }
 
-  // Splits photos (given by their width / height ratios) into rows that
-  // fill `width` exactly, keeping every row's height as close as possible
-  // to `target`. All the breaks are chosen together: filling rows one at a
-  // time leaves some rows far taller than others. Returns [start, end) pairs.
-  function rowsFor(ratios, width, gap, target) {
-    var n = ratios.length;
-    var best = [0];
-    var from = [0];
-    for (var j = 1; j <= n; j++) {
-      best[j] = Infinity;
-      var sum = 0;
-      for (var i = j - 1; i >= 0 && j - i <= 12; i--) {
-        sum += ratios[i];
-        var height = (width - gap * (j - i - 1)) / sum;
-        var off = (height - target) / target;
-        // A short last row keeps the target height instead of stretching.
-        var cost = j === n && height > target ? 0 : off * off;
-        if (best[i] + cost < best[j]) {
-          best[j] = best[i] + cost;
-          from[j] = i;
-        }
-      }
-    }
-    var rows = [];
-    for (var k = n; k > 0; k = from[k]) rows.unshift([from[k], k]);
-    return rows;
-  }
-
   function coverOf(project) {
     return (
       project.images.find(function (image) {
         return image.src === project.cover;
       }) || project.images[0]
     );
-  }
-
-  // Every photo of a category, or of all categories without a slug, as
-  // { folder, image, project, index }. The projects are woven together one
-  // photo at a time, so a single story never fills the screen. Films stay on
-  // their own page.
-  //
-  // A project's photos are taken at even positions first, then odd ones: the
-  // two halves of a pair on the project page are always neighbours in the
-  // list, and this keeps them apart in the grid, where they would read as a
-  // repetition.
-  function photosIn(slug) {
-    var sources = projectsIn(slug)
-      .filter(function (project) {
-        return !project.film;
-      })
-      .map(function (project) {
-        var photos = project.images.map(function (image, i) {
-          return {
-            folder: project.slug,
-            image: image,
-            project: project,
-            index: i,
-          };
-        });
-        return photos
-          .filter(function (p) {
-            return p.index % 2 === 0;
-          })
-          .concat(
-            photos.filter(function (p) {
-              return p.index % 2 === 1;
-            }),
-          );
-      });
-
-    var woven = [];
-    var longest = sources.reduce(function (max, s) {
-      return Math.max(max, s.length);
-    }, 0);
-    for (var i = 0; i < longest; i++) {
-      sources.forEach(function (s) {
-        if (s[i]) woven.push(s[i]);
-      });
-    }
-    return woven;
   }
 
   // The lighter copies made by scripts/resize.sh, as a srcset: a WebP 640
@@ -244,9 +164,8 @@
       img.classList.add("is-loaded");
     }
     // The file has the last word on its proportions: if they are not the
-    // ones in data.js, the frame takes the real ones and says so (the
-    // overview then lays its rows out again), so no photo is ever drawn
-    // stretched.
+    // ones in data.js, the frame takes the real ones, so no photo is ever
+    // drawn stretched.
     img.addEventListener("load", function () {
       var w = img.naturalWidth,
         h = img.naturalHeight;
@@ -259,12 +178,6 @@
           Math.abs(w / h / (image.w / image.h) - 1) > 0.01)
       ) {
         img.style.aspectRatio = w + " / " + h;
-        img.dispatchEvent(
-          new CustomEvent("photo:ratio", {
-            bubbles: true,
-            detail: { w: w, h: h },
-          }),
-        );
       }
       done();
     });
@@ -288,23 +201,6 @@
       loader.observe(img);
     }
     return img;
-  }
-
-  // After a layout change, photos ask again for the copy that fits.
-  function refreshSizes(scope) {
-    scope.querySelectorAll("img[srcset]").forEach(function (img) {
-      var width = img.getBoundingClientRect().width;
-      if (width) img.sizes = Math.ceil(width) + "px";
-    });
-  }
-
-  function storage(key, value) {
-    try {
-      if (value === undefined) return window.localStorage.getItem(key);
-      window.localStorage.setItem(key, value);
-    } catch (e) {
-      return null;
-    }
   }
 
   // Freezes the page behind overlays. iOS ignores overflow: hidden on the
@@ -557,36 +453,8 @@
     });
   }
 
-  // Scroll-linked drift: each node moves a little with or against the page
-  // (data-speed, a fraction of its distance from the middle of the
-  // screen), which gives the photos some depth as they pass. The photos
-  // themselves are never zoomed or cropped: the whole frame moves. Only
-  // nodes near the screen are touched; a speed of 0 leaves a node in place.
-  var drifters = [];
-  var driftWatch = null;
-  function updateDrift() {
-    var vh = window.innerHeight;
-    // every position is read first, then the nodes are moved, so the page
-    // is laid out once per frame
-    var moves = [];
-    drifters.forEach(function (d) {
-      var speed = parseFloat(d.node.getAttribute("data-speed")) || 0;
-      // off screen only to let go of a drift that has been switched off
-      if (!d.on && (speed || !d.y)) return;
-      var r = d.node.getBoundingClientRect();
-      var y = speed ? (r.top - d.y + r.height / 2 - vh / 2) * speed : 0;
-      if (Math.abs(y - d.y) >= 0.1) moves.push([d, y]);
-    });
-    moves.forEach(function (move) {
-      move[0].y = move[1];
-      move[0].node.style.translate = move[1]
-        ? "0 " + move[1].toFixed(1) + "px"
-        : "";
-    });
-  }
-
   // Words that light up as they rise past a line across the screen (`at`,
-  // a fraction of its height). As with the drift, positions are read
+  // a fraction of its height): positions are read
   // first and classes set after.
   function lightUp(words, at) {
     if (!motion) {
@@ -603,34 +471,6 @@
       words.forEach(function (w, i) {
         w.classList.toggle("is-lit", tops[i] < line);
       });
-    });
-  }
-  function drift(nodes) {
-    if (!motion || !("IntersectionObserver" in window)) return;
-    if (!driftWatch) {
-      driftWatch = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (e) {
-            var d = drifters.find(function (x) {
-              return x.node === e.target;
-            });
-            if (d) d.on = e.isIntersecting;
-          });
-          updateDrift();
-        },
-        { rootMargin: "30% 0px 30% 0px" },
-      );
-      onScroll(updateDrift);
-      window.addEventListener("resize", updateDrift);
-    }
-    drifters = drifters.filter(function (d) {
-      if (d.node.isConnected) return true;
-      driftWatch.unobserve(d.node);
-      return false;
-    });
-    Array.prototype.forEach.call(nodes, function (node) {
-      drifters.push({ node: node, y: 0, on: false });
-      driftWatch.observe(node);
     });
   }
 
@@ -830,19 +670,13 @@
     ]);
   }
 
-  // Main navigation: Home, Overview, Projects, Behind the scenes and Contact,
+  // Main navigation: Home, Projects, Behind the scenes and Contact,
   // which is the end of the home page. Wide screens: links on the right of the top bar.
   // Phones: Menu in the top bar unrolls a full-screen, numbered index with
   // the contacts. Returns close(), to put the index away.
   function navigation(current) {
     var items = [
       { href: "index.html", label: "Home", key: "home" },
-      {
-        href: "work.html",
-        label: "Overview",
-        key: "overview",
-        count: photosIn().length,
-      },
       {
         href: "projects.html",
         label: "Projects",
@@ -1476,326 +1310,6 @@
       topbar: topbar,
       navigation: navigation,
     });
-  }
-
-  /* ---------- work: image grid of a category ---------- */
-
-  // Wide screens: justified rows. Every photo in a row has the same height
-  // and keeps its proportions, so portraits and landscapes sit side by side
-  // without crops or ragged edges, and all rows stay close to one height
-  // (--row in CSS).
-  // Phones: one editorial column. Landscapes take the full width, portraits
-  // a narrower one, alternately on the left and on the right, each photo
-  // with a numbered caption.
-  function renderWork() {
-    var current = category(params.get("c"));
-
-    var title = el("h1", { class: "visually-hidden" });
-    var grid = el("div", { class: "work__grid" });
-    // Measures --row, which CSS sets per screen size.
-    var probe = el("span", { class: "work__probe", "aria-hidden": "true" });
-    var viewer = createViewer("Overview");
-    var items = [];
-    var tiles = [];
-    var ratios = [];
-
-    // The tiles of a category, or of every category without a slug.
-    function build(slug) {
-      items = [];
-      tiles = [];
-      ratios = [];
-      var portraits = 0;
-      photosIn(slug).forEach(function (item, n) {
-        var name = item.project
-          ? item.project.title
-          : category(item.image.category).title;
-        var place = item.image.place;
-        var img = picture(
-          src(item.folder, item.image),
-          name + (place ? ", " + place : ""),
-          item.image,
-          n < 10,
-        );
-        var side = isPortrait(item.image)
-          ? portraits++ % 2
-            ? "right"
-            : "left"
-          : "full";
-        var tile = el(
-          "button",
-          {
-            type: "button",
-            class: "tile reveal",
-            "data-side": side,
-            "aria-label":
-              "Open " + name + (place ? ", " + place : "") + " full screen",
-          },
-          [
-            img,
-            el("span", { class: "tile__caption mono", "aria-hidden": "true" }, [
-              el("span", { text: String(n + 1).padStart(3, "0") }),
-              el("span", {
-                text: item.project ? item.project.title : place || name,
-              }),
-            ]),
-          ],
-        );
-        tile.style.setProperty("--ar", ratio(item.image).toFixed(4));
-        var index = items.length;
-        items.push({
-          url: src(item.folder, item.image),
-          alt: img.alt,
-          w: item.image.w,
-          h: item.image.h,
-          caption: item.project ? "" : place,
-          link: item.project
-            ? {
-                href: "project.html?p=" + item.project.slug,
-                text: item.project.title,
-              }
-            : null,
-          source: img,
-        });
-        tile.addEventListener("click", function () {
-          viewer.open(items, index, tile);
-        });
-        tiles.push(tile);
-        ratios.push(ratio(item.image));
-      });
-      drift(tiles);
-    }
-
-    // A photo whose file has other proportions than data.js gives (see
-    // picture()) takes its real place: the rows are laid out again.
-    var relayout = 0;
-    grid.addEventListener("photo:ratio", function (e) {
-      var tile = e.target.closest(".tile");
-      var i = tiles.indexOf(tile);
-      if (i < 0) return;
-      ratios[i] = e.detail.w / e.detail.h;
-      items[i].w = e.detail.w;
-      items[i].h = e.detail.h;
-      tile.style.setProperty("--ar", ratios[i].toFixed(4));
-      if (ratios[i] > 1) tile.setAttribute("data-side", "full");
-      else if (tile.getAttribute("data-side") === "full")
-        tile.setAttribute("data-side", "left");
-      if (!relayout)
-        relayout = requestAnimationFrame(function () {
-          relayout = 0;
-          laidOut = "";
-          layout();
-        });
-    });
-
-    // Phones, one column: as they pass, the portraits on the left trail a
-    // little and those on the right run a little ahead.
-    function speeds() {
-      var on = phoneQuery.matches;
-      tiles.forEach(function (tile) {
-        var side = tile.getAttribute("data-side");
-        tile.setAttribute(
-          "data-speed",
-          on
-            ? side === "left"
-              ? "-0.035"
-              : side === "right"
-                ? "0.035"
-                : "0.015"
-            : "0",
-        );
-      });
-      updateDrift();
-    }
-
-    // The category filter: a bar that floats at the bottom of the screen
-    // from the first scroll on. Choosing swaps the photos in place, without
-    // leaving the page; the address follows, so Back returns to the last
-    // one.
-    var pill = el("span", { class: "dock__mark", "aria-hidden": "true" });
-    var filterLinks = [{ key: null, label: "All", href: "work.html" }]
-      .concat(
-        site.categories.map(function (c) {
-          return {
-            key: c.slug,
-            label: c.title,
-            href: "work.html?c=" + c.slug,
-          };
-        }),
-      )
-      .map(function (f) {
-        var link = el("a", { class: "dock__item", href: f.href, text: f.label });
-        link.addEventListener("click", function (e) {
-          if (
-            e.metaKey ||
-            e.ctrlKey ||
-            e.shiftKey ||
-            e.altKey ||
-            e.button !== 0
-          )
-            return;
-          e.preventDefault();
-          select(f.key, true);
-        });
-        return { link: link, key: f.key };
-      });
-    var dock = el("div", { class: "dock" }, [
-      el(
-        "nav",
-        { class: "dock__nav", "aria-label": "Filter by category" },
-        [pill].concat(
-          filterLinks.map(function (f) {
-            return f.link;
-          }),
-        ),
-      ),
-    ]);
-
-    // The soft pill moves to the chosen one.
-    function slide(instant) {
-      var on = dock.querySelector("[aria-current]");
-      if (!on || !on.offsetWidth) return;
-      if (instant) pill.style.transition = "none";
-      pill.style.width = on.offsetWidth + "px";
-      pill.style.transform = "translateX(" + on.offsetLeft + "px)";
-      if (instant) {
-        void pill.offsetWidth;
-        pill.style.transition = "";
-      }
-    }
-
-    var count = null;
-    function mark(instant) {
-      var key = current ? current.slug : null;
-      filterLinks.forEach(function (f) {
-        if (f.key === key) f.link.setAttribute("aria-current", "page");
-        else f.link.removeAttribute("aria-current");
-      });
-      title.textContent = current ? "Overview: " + current.title : "Overview";
-      setTitle(current ? current.title : "Overview");
-      if (count) count.textContent = pad(tiles.length);
-      slide(instant);
-    }
-
-    var swapping = null;
-    function select(slug, push) {
-      var next = category(slug);
-      if ((next && next.slug) === (current && current.slug)) return;
-      current = next;
-      if (push)
-        history.pushState(
-          { c: slug },
-          "",
-          slug ? "work.html?c=" + slug : "work.html",
-        );
-      clearTimeout(swapping);
-      function swap() {
-        // below the start of the grid, the page returns to the top first
-        smooth.stop();
-        if (window.scrollY > section.offsetTop + grid.offsetTop)
-          window.scrollTo(0, 0);
-        build(current && current.slug);
-        laidOut = "";
-        layout();
-        mark();
-        reveal(tiles);
-        grid.classList.remove("is-swapping");
-      }
-      mark();
-      if (!motion) {
-        swap();
-        return;
-      }
-      grid.classList.add("is-swapping");
-      swapping = setTimeout(swap, 260);
-    }
-    window.addEventListener("popstate", function () {
-      select(new URLSearchParams(window.location.search).get("c"), false);
-    });
-
-    // Groups the tiles into rows; each tile then grows in proportion to its
-    // ratio (--ar), so the photos of a row share one height.
-    var laidOut = "";
-    function layout() {
-      var column = phoneQuery.matches;
-      var style = window.getComputedStyle(grid);
-      var width =
-        grid.clientWidth -
-        parseFloat(style.paddingLeft) -
-        parseFloat(style.paddingRight);
-      var gap = parseFloat(style.rowGap) || 0;
-      var target = probe.offsetHeight;
-      var key = column ? "column" : width + "/" + target;
-      if (!column && (!width || !target)) return;
-      if (laidOut === key) return;
-      laidOut = key;
-
-      grid.classList.toggle("is-column", column);
-      grid.textContent = "";
-      grid.appendChild(probe);
-      if (column) {
-        tiles.forEach(function (tile) {
-          grid.appendChild(tile);
-        });
-      } else {
-        var rows = rowsFor(ratios, width, gap, target);
-        rows.forEach(function (r, k) {
-          var row = el("div", { class: "work__row" }, tiles.slice(r[0], r[1]));
-          var sum = ratios.slice(r[0], r[1]).reduce(function (a, b) {
-            return a + b;
-          }, 0);
-          var last = k === rows.length - 1;
-          if (last && (width - gap * (r[1] - r[0] - 1)) / sum > target)
-            row.classList.add("is-last");
-          grid.appendChild(row);
-        });
-      }
-      speeds();
-    }
-    var resizing = false;
-    window.addEventListener("resize", function () {
-      if (resizing) return;
-      resizing = true;
-      requestAnimationFrame(function () {
-        resizing = false;
-        layout();
-      });
-    });
-
-    build(current && current.slug);
-    grid.appendChild(probe);
-    var section = el("section", { class: "work" }, [title, grid]);
-    app.appendChild(section);
-    count = pageHead(section, grid, "Overview", tiles.length);
-    document.body.appendChild(dock);
-    layout();
-    reveal(tiles);
-
-    topbar();
-    navigation("overview");
-    mark(true);
-    onResize(function () {
-      slide(true);
-    });
-
-    // The bar comes in with the first scroll and then stays, also when a
-    // choice brings the page back to the top; at once if a category is
-    // already chosen or the page is too short to scroll. It makes way for
-    // the credit at the end.
-    var called = Boolean(current);
-    var end = false;
-    function showDock() {
-      var still = root.scrollHeight <= window.innerHeight + 24;
-      if (still || window.scrollY > 24) called = true;
-      dock.classList.toggle("is-shown", called && (!end || still));
-    }
-    onScroll(showDock);
-    showDock();
-    var foot = app.querySelector(".credit");
-    if (foot && "IntersectionObserver" in window)
-      new IntersectionObserver(function (entries) {
-        end = entries[0].isIntersecting;
-        showDock();
-      }).observe(foot);
   }
 
   /* ---------- projects index ---------- */
@@ -2755,7 +2269,7 @@
   // click, or a long press on a phone), no dragging one out, no saving the
   // page with them. The CSS also keeps the pointer off the photos.
   var PHOTO_AREAS =
-    "img, .tile, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .info__portrait, .work__row, video, .bts";
+    "img, .card__media, .frame, .p-hero__media, .p-next, .about__media, .viewer, .info__portrait, .work__row, video, .bts";
   document.addEventListener("contextmenu", function (e) {
     if (e.target.closest && e.target.closest(PHOTO_AREAS)) e.preventDefault();
   });
@@ -2773,7 +2287,6 @@
   (
     ({
       home: renderHome,
-      work: renderWork,
       projects: renderProjects,
       project: renderProject,
       info: renderInfo,
