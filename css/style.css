@@ -429,77 +429,65 @@ html.menu-open .topbar {
    ========================================================================== */
 
 .work { min-height: 100vh; }
-.work[hidden], .windows[hidden] { display: none; }
+.work[hidden], .choice[hidden] { display: none; }
 
-/* The choice it opens on: a window for each category, that fill the page side
-   by side or, on upright screens, one over the other. JS moves them, and sets
-   --near (0 to 1, how open each is), --size (of the title) and --large. */
-.windows {
+/* The choice it opens on: the categories in large words under a field of fine
+   lines, which JS draws in the shape of the one that is on. The words are side
+   by side or, on upright screens, in a column; JS sets their size (--word). */
+.choice {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
   height: 100svh;
   min-height: 340px;
-  transition: opacity 0.25s var(--ease-in-out);
-}
-.windows.is-leaving { opacity: 0; }
-.windows__frame { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
-/* under the white text of the top bar */
-.windows__frame::after { content: ""; position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(rgba(0, 0, 0, 0.55), transparent); pointer-events: none; }
-.window {
-  position: absolute;
-  top: 0; left: 0;
   overflow: hidden;
-  color: #fff;
-  contain: strict;
+  touch-action: none;
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
-  animation: window-in 1.3s var(--ease-glide) calc(var(--i) * 110ms) both;
+  transition: opacity 0.25s var(--ease-in-out);
 }
-@keyframes window-in { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
-.window__shot { position: absolute; inset: 0; overflow: hidden; visibility: hidden; clip-path: inset(100% 0 0 0); }
-.window__shot img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; background: #1b1b1a; }
-.window__shot.is-under { visibility: visible; clip-path: none; }
-.window__shot.is-on { z-index: 1; visibility: visible; clip-path: inset(0); transition: clip-path 1.2s var(--ease-glide); }
-.window__shade {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  background: linear-gradient(transparent 45%, rgba(0, 0, 0, 0.55)), rgba(0, 0, 0, calc(0.24 * (1 - var(--near, 0))));
-  transition: opacity 0.5s var(--ease-in-out);
-}
-.window__label {
-  position: absolute;
-  z-index: 3;
-  left: var(--edge);
-  bottom: 18px;
+.choice.is-leaving { opacity: 0; }
+.choice__field { display: block; flex: 1; width: 100%; min-height: 0; }
+.choice__words { flex: none; display: flex; flex-direction: column; padding: 14px var(--edge) 0; }
+.choice__word {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  font-size: var(--large, 120px);
-  line-height: 0.9;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: var(--word, 100px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
   white-space: nowrap;
-  transform: scale(var(--size, 0.5));
-  transform-origin: 0 100%;
+  outline-offset: 4px;
+  animation: choice-in 1.2s var(--ease-glide) calc(0.25s + var(--i) * 80ms) both;
 }
-.window__word { font-family: var(--font-display); letter-spacing: -0.035em; padding-bottom: 0.1em; }
-.window__count { padding: 0.9em 0 0 0.8em; font-size: 12px; line-height: 1; opacity: var(--near, 0); }
-.window__go { position: absolute; z-index: 3; right: var(--edge); bottom: 34px; opacity: var(--near, 0); transform: translateX(calc((1 - var(--near, 0)) * -14px)); }
-.window__go .arrow { display: block; width: 26px; height: 26px; stroke-width: 1.1; }
-.window:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
-.windows.is-chosen .window__label, .windows.is-chosen .window__go { transition: opacity 0.35s var(--ease-in-out); opacity: 0; }
-.windows.is-chosen .window.is-chosen .window__label { opacity: 1; }
-.windows__foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; padding: 0 var(--edge); }
-.windows__foot .mono { color: var(--muted); white-space: nowrap; }
-.windows__all { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-family: var(--font-display); font-size: 23px; letter-spacing: -0.015em; white-space: nowrap; }
-.windows__all .arrow { width: 17px; height: 17px; }
-.is-upright .window__label { bottom: 6px; }
-.is-upright .window__go { bottom: 20px; }
+@keyframes choice-in { from { opacity: 0; transform: translateY(0.3em); } }
+.choice__letters { display: block; padding-bottom: 0.06em; }
+.choice__letters span {
+  display: inline-block;
+  opacity: 0.26;
+  transition: opacity 0.5s var(--ease-out) calc(var(--n) * 28ms), transform 0.9s var(--ease-glide) calc(var(--n) * 28ms);
+}
+.choice__word.is-on .choice__letters span { opacity: 1; transform: translateY(-0.05em); }
+.choice__count { font-size: 12px; line-height: 1; letter-spacing: 0; padding-top: calc(var(--word, 100px) * 0.26); opacity: 0; transition: opacity 0.5s var(--ease-out); }
+.choice__word.is-on .choice__count { opacity: 1; }
+.choice__foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 var(--edge); }
+.choice__foot .mono { color: var(--muted); white-space: nowrap; }
+.choice__all { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-family: var(--font-display); font-size: 23px; letter-spacing: -0.015em; white-space: nowrap; }
+.choice__all .arrow { width: 17px; height: 17px; }
+.is-beside .choice__words { flex-direction: row; justify-content: space-between; }
+.is-beside .choice__count { position: absolute; left: 100%; margin-left: 6px; }
+.is-beside .choice__word:last-child .choice__count { left: auto; right: 0; top: -14px; padding: 0; }
+.choice.is-chosen .choice__foot, .choice.is-chosen .choice__word:not(.is-on) { transition: opacity 0.35s var(--ease-in-out); opacity: 0; animation: none; }
 html.is-choosing .credit { display: none; }
-html.is-choosing .topbar__left { opacity: 0.9; }
 /* its title becomes the heading of the page */
 .work.is-chosen .page-head__title > span:first-child { animation: none; }
 html.is-sorting::view-transition-group(chosen) { z-index: 4; }
+html.is-sorting::view-transition-old(chosen) { animation: none; opacity: 0; }
+html.is-sorting::view-transition-new(chosen) { animation: none; opacity: 1; }
 
 /* JS groups the photos into .work__row lines, choosing the breaks so every
    row stays close to --row in height. Inside a row each tile grows in
@@ -1286,7 +1274,7 @@ html.is-dark {
 
 /* the smallest phones: the floating bar keeps the categories only */
 @media (max-width: 359px) {
-  .windows__foot .mono { display: none; }
+  .choice__foot .mono { display: none; }
   .dock__item { padding-left: 9px; padding-right: 9px; }
 }
 

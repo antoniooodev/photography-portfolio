@@ -590,31 +590,6 @@ window.SITE = {
     },
   ],
 
-  // The windows the overview opens on: for each category the photos they show,
-  // one after the other, and the point of each to keep in the middle.
-  overview: {
-    nature: [
-      { folder: "vesuvio", src: "03.jpg", focus: "52% 47%" },
-      { folder: "dolomiti", src: "03.jpg", focus: "70% 46%" },
-      { folder: "pollino", src: "09.jpg", focus: "31% 60%" },
-    ],
-    sport: [
-      { folder: "dc-skate", src: "07.jpg", focus: "52% 33%" },
-      { folder: "overview", src: "18.jpg", focus: "42% 40%" },
-      { folder: "climbing-2026", src: "01.jpg", focus: "50% 45%" },
-    ],
-    street: [
-      { folder: "scampia", src: "05.jpg", focus: "50% 48%" },
-      { folder: "scampia", src: "10.jpg", focus: "50% 42%" },
-      { folder: "scampia", src: "19.jpg", focus: "50% 34%" },
-    ],
-    people: [
-      { folder: "bellezza-dannata", src: "10.jpg", focus: "46% 36%" },
-      { folder: "coppa-pizzeria-2026", src: "01.jpg", focus: "46% 45%" },
-      { folder: "overview", src: "09.jpg", focus: "50% 42%" },
-    ],
-  },
-
   // Photos that belong to no project, in images/overview/: they are only on
   // the overview page, woven in with the others. Each has its own category.
   singles: [

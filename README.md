@@ -22,7 +22,7 @@ Entering the site, a black screen on which the signature writes itself, stroke b
 
 ### Overview
 
-It opens on a choice: a window for each category, that fill the page side by side or, on upright screens, one over the other. They widen under the pointer, or the finger, as if they were one soft thing, while the photos in them stay still and show more of themselves; left alone, they open in turn. A window that stays open goes on to its next photo. Choosing one, it opens to the whole screen, then its photo goes to its place on the page and its title becomes the heading. A line under them leads to every photo.
+It opens on a choice: the four categories in large words, under a field of fine lines that takes the shape of the one under the pointer or the finger. A range of mountains for nature, a ribbon in motion for sport, a street seen from its middle, a fingerprint for people, still water for every photo. The lines are drawn on arrival, never stand still and give way around the pointer; left alone, the words take turns. No photo is shown before the choice. Choosing, the lines part and the word flies to its place as the heading of the page.
 
 Then a large heading with the number of photos, and the photos, with a filter to change the choice: a frosted bar that floats at the bottom of the screen, with a soft pill that slides to the chosen category. Choosing a category, the photos that stay glide to their new places and the others fade; the address follows the filter, so Back returns to the previous one, and then to the choice. The photos sit in justified rows: photos of a row share one height and stay whole, and the row breaks are chosen so every row is close to the same height. A click opens the photo full screen, growing out of its place in the grid.
 
@@ -73,7 +73,7 @@ Phones and wide screens share one design; phones swap the links in the top bar f
 
 - **Home**: the name on one line, the role, the portrait, then the same scenes as on a computer, with photos chosen for an upright screen: each project fills the screen, plays its effect with the scroll and draws back until its photos are whole, one above the others. A burst of shots shows each one whole. At the end the lens moves under the finger; once read, the sentence leaves the screen to the card and the links.
 - **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects, Behind the scenes) with the email address and Instagram at its foot.
-- **Overview**: the windows of the choice one over the other, which follow the finger; then a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
+- **Overview**: the choice, with the words in a column, which wake as the finger slides over them; then a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole. Project pages keep portrait pairs side by side and end with a compact version of the next project.
 - **Viewer**: swipe sideways to move between photos, pull a photo up or down to close it.
 
@@ -135,7 +135,6 @@ Open **`js/data.js`** and change:
 | `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph; on the home page `[word](category)` links a word to a category) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |
-| `overview` | The photos in the windows the overview opens on, for each category, with the point of each to keep in the middle (`focus`) |
 | `projects` | Your projects (see below) |
 | `singles` | Photos that belong to no project, in `images/overview/`: they are only in the overview, in series, each photo with its `category` |
 | `bts` | The page behind the scenes: its texts, the opening clips, the clip next to its photo (`take`) and the photos, clips and notes of each chapter |

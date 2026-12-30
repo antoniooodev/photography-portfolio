@@ -1560,7 +1560,7 @@
   // a narrower one, alternately on the left and on the right, each photo
   // with a numbered caption.
   //
-  // The page opens on a choice (see windows()); the address says what was
+  // The page opens on a choice (see choices()); the address says what was
   // chosen: ?c=<category>, or ?c=all for every photo.
   function renderWork() {
     // null: still to choose
@@ -1581,30 +1581,13 @@
 
     // The tiles of a category, or of every category without a slug. A tile is
     // made once: when the filter changes, its photo is there already.
-    // The photos that were on show in the choice come first.
     var made = {};
-    var leads = [];
-    function listed(slug) {
-      var list = photosIn(slug);
-      return leads
-        .map(function (url) {
-          return list.find(function (item) {
-            return src(item.folder, item.image) === url;
-          });
-        })
-        .filter(Boolean)
-        .concat(
-          list.filter(function (item) {
-            return leads.indexOf(src(item.folder, item.image)) < 0;
-          }),
-        );
-    }
     function build(slug) {
       items = [];
       tiles = [];
       ratios = [];
       var portraits = 0;
-      listed(slug).forEach(function (item, n) {
+      photosIn(slug).forEach(function (item, n) {
         var name = item.title;
         var url = src(item.folder, item.image);
         var known = made[url];
@@ -1779,30 +1762,22 @@
     }
 
     // The photos in view, named, so that the browser moves each one from its
-    // old place to the new one; also from the choice to the grid, and back.
+    // old place to the new one. From the choice, the word becomes the heading.
     var order = {};
+    var lately = null; // what was chosen before
     photosIn().forEach(function (item, i) {
       order[src(item.folder, item.image)] = "shot-" + i;
     });
-    var lately = {};
     function named(on) {
       var high = window.innerHeight;
-      var now = {};
       Object.keys(made).forEach(function (url) {
         var tile = made[url].tile;
         var r = on && tile.isConnected && tile.getBoundingClientRect();
         var seen = r && r.height && r.bottom > 0 && r.top < high;
         tile.style.viewTransitionName = seen ? order[url] : "";
-        if (seen) now[url] = true;
       });
-      if (on && !choice.node.hidden && chosen)
-        listed(current && current.slug)
-          .slice(0, 24)
-          .forEach(function (item) {
-            now[src(item.folder, item.image)] = true;
-          });
-      choice.name(on && !choice.node.hidden ? (chosen ? now : lately) : {}, order);
-      lately = now;
+      choice.name(on && !choice.node.hidden ? chosen || lately : null);
+      lately = chosen;
       heading.style.viewTransitionName =
         on && chosen && current && !section.hidden ? "chosen" : "";
     }
@@ -1838,7 +1813,7 @@
 
       // the first photos of the new choice, ready before the change
       var ready = Promise.all(
-        (chosen ? listed(current && current.slug) : [])
+        (chosen ? photosIn(current && current.slug) : [])
           .slice(0, phoneQuery.matches ? 4 : 9)
           .map(function (item) {
             var one = made[src(item.folder, item.image)];
@@ -1971,13 +1946,9 @@
       layout();
       count.textContent = pad(tiles.length);
     }
-    var choice = windows(function (key, urls) {
-      leads = urls;
+    var choice = choices(function (key) {
       select(key, true);
-    }, function (key, urls) {
-      leads = urls;
-      prepare(key);
-    });
+    }, prepare);
     var section = el("section", { class: "work" }, [title, grid]);
     app.appendChild(choice.node);
     app.appendChild(section);
@@ -1988,11 +1959,7 @@
     show();
     reveal(tiles);
 
-    topbar({
-      media: function () {
-        return choice.node.hidden ? null : choice.node;
-      },
-    });
+    topbar();
     navigation("overview");
     mark(true);
     onResize(function () {
@@ -2016,282 +1983,349 @@
       }).observe(foot);
   }
 
-  // The opening of the overview: a window for each category, side by side, or
-  // one over the other on upright screens, that fill the page. They widen under
-  // the pointer, or the finger, as if they were one soft thing; the photos in
-  // them stay still, and the window shows more or less of them. Left alone they
-  // open in turn. A window that stays open goes on to its next photo. Choosing
-  // one, it opens to the whole screen, and its photo goes to its place on the
-  // page. The photos are in js/data.js, at `overview`.
-  // `choose(key, urls)` is called with the choice and the photos on show,
-  // `prepare(key, urls)` when it is likely.
-  function windows(choose, prepare) {
-    var GROW = 2.5; // how much wider than the others the open one is
-    var REST = 0.5; // the size of a title at rest
+  // The opening of the overview: the four categories in large words, and a
+  // field of fine lines that takes the shape of the one under the pointer, or
+  // the finger: a range of mountains, a ribbon in motion, a street seen from
+  // its middle, a fingerprint. The lines give way around the pointer. Left
+  // alone, the words take turns. No photo is shown before the choice.
+  // `choose(key)` is called with the choice, `prepare(key)` when it is likely.
+  function choices(choose, prepare) {
+    var TURN = Math.PI * 2;
+    var CALM = 4; // the shape for every photo: still water
 
-    var panes = site.categories.map(function (c, i) {
-      var items = photosIn(c.slug);
-      var shots = site.overview[c.slug].map(function (entry) {
-        var item = items.find(function (it) {
-          return it.folder === entry.folder && it.image.src === entry.src;
-        });
-        var focus = entry.focus.split(" ").map(parseFloat);
-        var img = el("img", { alt: "", decoding: "async" });
-        return {
-          url: src(item.folder, item.image),
-          image: item.image,
-          r: ratio(item.image),
-          x: focus[0] / 100,
-          y: focus[1] / 100,
-          img: img,
-          node: el("span", { class: "window__shot" }, [img]),
-        };
-      });
-      var word = el("span", { class: "window__word", text: c.title });
-      var label = el("span", { class: "window__label" }, [
-        word,
-        el("span", { class: "window__count mono", text: String(items.length) }),
-      ]);
+    var canvas = el("canvas", { class: "choice__field", "aria-hidden": "true" });
+    var pen = canvas.getContext("2d");
+    var words = site.categories.map(function (c, i) {
+      var letters = el(
+        "span",
+        { class: "choice__letters", "aria-hidden": "true" },
+        c.title.split("").map(function (letter, n) {
+          var span = el("span", { text: letter });
+          span.style.setProperty("--n", n);
+          return span;
+        }),
+      );
+      var count = photosIn(c.slug).length;
       var node = el(
         "a",
-        { class: "window", href: "work.html?c=" + c.slug },
-        shots
-          .map(function (shot) {
-            return shot.node;
-          })
-          .concat([
-            el("span", { class: "window__shade" }),
-            label,
-            el("span", { class: "window__go" }, [arrow()]),
-          ]),
+        {
+          class: "choice__word",
+          href: "work.html?c=" + c.slug,
+          "aria-label": c.title + ", " + sizeLabel(count),
+        },
+        [
+          letters,
+          el("span", { class: "choice__count mono", "aria-hidden": "true", text: String(count) }),
+        ],
       );
       node.style.setProperty("--i", i);
-      shots[0].node.classList.add("is-on");
-      return { key: c.slug, node: node, shots: shots, on: 0, word: word };
+      return { key: c.slug, node: node, letters: letters };
     });
-    var last = panes.length - 1;
-    var frame = el(
+    var list = el(
       "nav",
-      { class: "windows__frame", "aria-label": say("Filter by category") },
-      panes.map(function (pane) {
-        return pane.node;
+      { class: "choice__words", "aria-label": say("Filter by category") },
+      words.map(function (word) {
+        return word.node;
       }),
     );
-    var all = el("a", { class: "windows__all", href: "work.html?c=all" }, [
+    var all = el("a", { class: "choice__all", href: "work.html?c=all" }, [
       el("span", { class: "u", text: say("All {} photos", photosIn().length) }),
       arrow(),
     ]);
-    var node = el("section", { class: "windows", hidden: "" }, [
+    var node = el("section", { class: "choice", hidden: "" }, [
       el("h1", { class: "visually-hidden", text: say("Overview") }),
-      frame,
-      el("div", { class: "windows__foot" }, [
+      canvas,
+      list,
+      el("div", { class: "choice__foot" }, [
         el("span", { class: "mono", text: say("Choose what to look at") }),
         all,
       ]),
     ]);
 
-    var wide = true; // side by side
-    var length = 1; // along the windows
-    var cross = 1;
-    var large = 1; // the size of the title of the open one
-    // which one is open (0 to 3, also in between), and how much
-    var at = { now: 0, to: 0, speed: 0 };
-    var open = { now: 0, to: 0, speed: 0 };
-    var whole = 0; // 0 to 1: the chosen one opens to the whole screen
-    var chosen = null;
-
-    function measure() {
-      if (node.hidden) return;
-      var w = frame.clientWidth;
-      var h = frame.clientHeight;
-      if (!w || !h) return;
-      wide = w > h;
-      length = wide ? w : h;
-      cross = wide ? h : w;
-      large = wide ? Math.min(w * 0.095, h * 0.24) : Math.min(w * 0.23, h * 0.13);
-      frame.style.setProperty("--large", large.toFixed(1) + "px");
-      node.classList.toggle("is-upright", !wide);
-      var most = (length * (1 + GROW)) / (last + 1 + GROW);
-      panes.forEach(function (pane) {
-        pane.shots.forEach(function (shot) {
-          // large enough for the window at its widest
-          var box = wide ? [most, cross] : [cross, most];
-          shot.w = Math.max(box[0], box[1] * shot.r) * 1.02;
-          shot.h = shot.w / shot.r;
-          shot.img.style.width = shot.w.toFixed(1) + "px";
-          shot.img.style.height = shot.h.toFixed(1) + "px";
-        });
-        fetchShot(pane, 0);
-      });
-      draw();
+    function sizeLabel(n) {
+      return say("{} photos", n);
     }
-    function fetchShot(pane, n) {
-      var shot = pane.shots[n % pane.shots.length];
-      if (shot.asked) return;
-      shot.asked = true;
-      shot.img.src = copyFor(
-        shot.url,
-        shot.image,
-        Math.min(shot.w, 1280 / (window.devicePixelRatio || 1)),
-      );
+
+    var width = 0;
+    var height = 0; // of the field
+    var top = 0; // where the shapes begin, under the top bar
+    var lines = 0;
+    var points = 0; // on each line
+    var mid, now; // x and y of every point: `now` follows `mid`, `mid` the shape
+    var active = 0;
+    var origin = 0; // where a change starts from, across the field
+    var clock = 0;
+    var drawn = 0; // 0 to 1: the lines are drawn on arrival
+    var gone = 0; // 0 to 1: they part after the choice
+    var chosen = null;
+    var pointer = { x: 0, y: 0, to: 0, on: 0 };
+    var lean = 0; // -1 to 1: where the pointer is, softly
+
+    function peak(u, at, wide) {
+      var d = Math.abs(u - at) / wide;
+      return Math.exp(-Math.pow(d, 1.35));
+    }
+    // the blocks of the street, from the edge of the screen to its far end
+    var DEPTH = [1.04, 0.7, 0.47, 0.31, 0.2, 0.12, 0.05];
+    var LEFT = [0.8, 1.1, 0.72, 1.2, 0.85, 1.05];
+    var RIGHT = [1.06, 0.74, 1.16, 0.82, 1.1, 0.8];
+
+    var spot = [0, 0];
+    // Where point j of line i goes. Nothing is stored: the shapes are alive.
+    function place(shape, i, j) {
+      var u = j / (points - 1);
+      var v = i / (lines - 1); // 0 at the bottom, 1 at the top
+      var h = height - top;
+      var t = clock;
+      var x = u * width;
+      var y;
+      if (shape === 0) {
+        var s = u + (1 - v) * 0.1 * Math.sin(v * 5 + 1) - lean * 0.02 * v;
+        var range =
+          0.95 * peak(s, 0.36, 0.13) +
+          0.7 * peak(s, 0.53, 0.09) +
+          0.52 * peak(s, 0.8, 0.13) +
+          0.34 * peak(s, 0.08, 0.12) +
+          0.035 * Math.sin(s * 31 + v * 4) +
+          0.02 * Math.sin(s * 67 - v * 7);
+        y =
+          top +
+          h * (0.97 - 0.24 * v) -
+          h * 0.7 * range * Math.pow(v, 1.5) +
+          h * 0.008 * Math.sin(u * 9 + t * 0.8 + v * 6);
+      } else if (shape === 1) {
+        var a = u * TURN * (width > height ? 1.15 : 0.8) - t * 0.55;
+        y =
+          top +
+          h * (0.5 + 0.17 * Math.sin(a + 0.6)) +
+          (v - 0.5) * h * (0.58 * Math.cos(a * 1.35 + v * 1.1) + 0.05);
+      } else if (shape === 2) {
+        var half = points / 2;
+        var side = j < half ? -1 : 1;
+        var k = side < 0 ? j : points - 1 - j; // from the edge to the middle
+        var each = half / LEFT.length;
+        var b = Math.min(LEFT.length - 1, Math.floor(k / each));
+        var part = (k - b * each) / (each - 1);
+        var d = DEPTH[b] + (DEPTH[b + 1] - DEPTH[b]) * part;
+        var tall = (side < 0 ? LEFT : RIGHT)[b];
+        var far = top + h * 0.66;
+        x = width * (0.5 + lean * 0.05 * (1 - d) + side * 0.5 * d);
+        // a third of the lines on the ground, the others on the fronts
+        y =
+          v < 0.3
+            ? far + (1 - v / 0.3) * h * 0.36 * d + h * 0.012 * d
+            : far - ((v - 0.3) / 0.7) * h * 0.6 * tall * d;
+      } else if (shape === 3) {
+        // ridges two by two: up one side of the oval, over the core, down
+        // the other; then all of them bent together, so they never cross
+        var r = 0.03 + (0.97 * (i - (i % 2))) / (lines - 1);
+        var big = Math.min(h * 0.5, width * 0.5);
+        var leg = 0.12 + 0.98 * Math.sqrt(Math.max(0, 1 - r * r));
+        var px, py;
+        if (u < 0.28 || u > 0.72) {
+          px = u < 0.5 ? -r : r;
+          py = leg * (u < 0.5 ? 1 - u / 0.28 : (u - 0.72) / 0.28);
+        } else {
+          var g = (Math.PI * (u - 0.28)) / 0.44;
+          px = -r * Math.cos(g);
+          py = -r * 0.98 * Math.sin(g);
+        }
+        var low = Math.max(0, py + 0.25);
+        px +=
+          0.2 * low * low * (1 - Math.abs(px) * 0.5) +
+          0.035 * Math.sin(py * 7 + px * 3 + t * 0.35) +
+          0.05 * lean * (1 - r);
+        py += 0.04 * Math.sin(px * 6 - py * 2 + t * 0.3);
+        x = width / 2 + px * big * 0.7;
+        y = top + h * 0.485 + py * big * 0.88;
+      } else {
+        y =
+          top +
+          h * (0.95 - 0.86 * v) +
+          h * 0.03 * Math.sin(u * 7 + t * 0.9 + v * 3.2) * Math.sin(u * 3 - t * 0.4 + v * 8);
+      }
+      spot[0] = x;
+      spot[1] = y;
+    }
+
+    // `dt` 0: straight to the shape
+    function follow(dt) {
+      var n = 0;
+      for (var i = 0; i < lines; i++)
+        for (var j = 0; j < points; j++, n += 2) {
+          place(active, i, j);
+          var ease = 1;
+          if (dt) {
+            // it spreads from the word that was touched
+            var far = Math.abs(j / (points - 1) - origin);
+            ease = 1 - Math.exp(-dt * (9 - 3.4 * far - (1.2 * i) / lines));
+          }
+          mid[n] += (spot[0] - mid[n]) * ease;
+          mid[n + 1] += (spot[1] - mid[n + 1]) * ease;
+          now[n] += (mid[n] - now[n]) * ease;
+          now[n + 1] += (mid[n + 1] - now[n + 1]) * ease;
+        }
     }
 
     function draw() {
-      var weights = panes.map(function (pane, i) {
-        var d = (i - at.now) / 0.6;
-        pane.near = Math.exp(-d * d) * open.now;
-        return 1 + GROW * pane.near;
-      });
-      var sum = weights.reduce(function (a, b) {
-        return a + b;
-      }, 0);
-      var from = 0;
-      panes.forEach(function (pane, i) {
-        var size = (weights[i] / sum) * length;
-        size += ((pane === chosen ? length : 0) - size) * whole;
-        var w = wide ? size : cross;
-        var h = wide ? cross : size;
-        var style = pane.node.style;
-        style.width = w.toFixed(2) + "px";
-        style.height = h.toFixed(2) + "px";
-        style.transform = wide
-          ? "translateX(" + from.toFixed(2) + "px)"
-          : "translateY(" + from.toFixed(2) + "px)";
-        style.setProperty("--near", pane.near.toFixed(3));
-        style.setProperty("--size", (REST + (1 - REST) * pane.near).toFixed(4));
-        from += size;
-        // the photo keeps its point of interest in the middle of the window
-        pane.shots.forEach(function (shot, n) {
-          if (n !== pane.on && n !== pane.before) return;
-          var s = Math.max(1 + 0.07 * (1 - pane.near) * (1 - whole), w / shot.w, h / shot.h);
-          var x = Math.max(w - shot.w * s, Math.min(0, w / 2 - shot.x * shot.w * s));
-          var y = Math.max(h - shot.h * s, Math.min(0, h / 2 - shot.y * shot.h * s));
-          shot.img.style.transform =
-            "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px) scale(" + s.toFixed(4) + ")";
-        });
-      });
+      pen.clearRect(0, 0, width, height);
+      var reach = Math.min(190, width * 0.3);
+      var push = 34 * pointer.on;
+      var n = 0;
+      for (var i = 0; i < lines; i++) {
+        var v = i / (lines - 1);
+        // drawn one after the other, from the left
+        var pace = Math.max(0, Math.min(1, drawn * 1.7 - v * 0.7));
+        var end = (1 - Math.pow(1 - pace, 3)) * (points - 1);
+        // and parted from the middle
+        var part = (v - 0.5) * 2;
+        var away = gone * gone * height * (part < 0 ? 0.9 : -0.9) * (0.35 + Math.abs(part));
+        n = i * points * 2;
+        pen.beginPath();
+        for (var j = 0; j <= end; j++, n += 2) {
+          var x = now[n];
+          var y = now[n + 1];
+          if (push > 0.1) {
+            var dx = x - pointer.x;
+            var dy = y - pointer.y;
+            var d = Math.sqrt(dx * dx + dy * dy);
+            if (d < reach) {
+              var f = 1 - d / reach;
+              f = (f * f * push) / (d + 12);
+              x += dx * f;
+              y += dy * f;
+            }
+          }
+          if (j) pen.lineTo(x, y + away);
+          else pen.moveTo(x, y + away);
+        }
+        pen.globalAlpha = (0.34 + 0.5 * v) * (1 - gone);
+        pen.stroke();
+      }
     }
 
-    // Two springs move everything.
     var running = 0;
     var before = 0;
-    function spring(v, dt) {
-      v.speed += ((v.to - v.now) * 90 - v.speed * 17) * dt;
-      v.now += v.speed * dt;
-      return Math.abs(v.to - v.now) > 0.0005 || Math.abs(v.speed) > 0.0005;
-    }
-    function tick(now) {
-      var dt = Math.min(0.04, (now - before) / 1000 || 0.016);
-      before = now;
-      var more = false;
-      for (var k = 0; k < 2; k++) {
-        more = spring(at, dt / 2) || more;
-        more = spring(open, dt / 2) || more;
-      }
-      if (chosen && whole < 1) {
-        chosen.time = Math.min(1, (chosen.time || 0) + dt / 0.8);
-        whole = 1 - Math.pow(1 - chosen.time, 4);
-        more = true;
-      }
+    function tick(time) {
+      var dt = Math.min(0.05, (time - before) / 1000 || 0.016);
+      before = time;
+      clock += dt;
+      drawn = Math.min(1, drawn + dt / 1.7);
+      if (chosen) gone = Math.min(1, gone + dt / 0.75);
+      pointer.on += (pointer.to - pointer.on) * (1 - Math.exp(-dt * 6));
+      var side = pointer.to ? (pointer.x / width) * 2 - 1 : 0;
+      lean += (side - lean) * (1 - Math.exp(-dt * 3));
+      follow(dt);
       draw();
-      running = more && !node.hidden ? requestAnimationFrame(tick) : 0;
-    }
-    function go() {
-      if (!motion) {
-        at.now = at.to;
-        open.now = open.to;
-        return draw();
-      }
-      if (running) return;
-      before = performance.now();
       running = requestAnimationFrame(tick);
     }
 
-    // The one that is open: after a while it goes on to its next photo, which
-    // rises over the last one.
-    var current = -1;
-    var turning = 0;
-    var likely = 0;
-    function dwell(i) {
-      if (i === current) return;
-      current = i;
-      clearTimeout(turning);
-      clearTimeout(likely);
-      fetchShot(panes[i], panes[i].on + 1);
-      if (held)
-        likely = setTimeout(function () {
-          if (!node.hidden && !chosen) prepare(panes[i].key, [showing(panes[i])]);
-        }, 220);
-      if (motion) turning = setTimeout(turn, 2300);
-    }
-    function turn() {
-      var pane = panes[current];
-      if (node.hidden || chosen || !pane) return;
-      var n = (pane.on + 1) % pane.shots.length;
-      var next = pane.shots[n];
-      if (document.hidden || !next.img.complete || !next.img.naturalWidth) {
-        turning = setTimeout(turn, 500);
-        return;
-      }
-      pane.shots.forEach(function (shot) {
-        shot.node.classList.remove("is-on", "is-under");
+    function measure() {
+      if (node.hidden) return;
+      var w = node.clientWidth;
+      var h = node.clientHeight;
+      if (!w || !h) return;
+      // side by side when the words are large enough that way, else in a column
+      var beside = w > h * 1.05;
+      node.classList.toggle("is-beside", beside);
+      list.style.setProperty("--word", "100px");
+      var sum = 0;
+      var most = 0;
+      words.forEach(function (word) {
+        var one = word.letters.offsetWidth;
+        sum += one;
+        most = Math.max(most, one);
       });
-      pane.shots[pane.on].node.classList.add("is-under");
-      pane.before = pane.on;
-      pane.on = n;
+      var room = w - 2 * parseFloat(window.getComputedStyle(list).paddingLeft);
+      var size = beside
+        ? Math.min((room / (sum + 3 * 72)) * 100, h * 0.3)
+        : Math.min((room / (most + 40)) * 100, h * 0.125);
+      list.style.setProperty("--word", size.toFixed(1) + "px");
+
+      var tall = canvas.clientHeight;
+      if (w === width && tall === height) return;
+      width = w;
+      height = tall;
+      top = Math.min(parseFloat(window.getComputedStyle(root).getPropertyValue("--bar")) || 64, height * 0.3);
+      lines = Math.round(Math.max(22, Math.min(46, (height - top) / 11)));
+      // as many on each block of the street
+      points = 12 * Math.round(Math.max(8, Math.min(15, width / 90)));
+      mid = new Float32Array(lines * points * 2);
+      now = new Float32Array(lines * points * 2);
+      var dense = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(width * dense);
+      canvas.height = Math.round(height * dense);
+      pen.setTransform(dense, 0, 0, dense, 0, 0);
+      pen.strokeStyle = window.getComputedStyle(node).color;
+      pen.lineWidth = 1;
+      pen.lineJoin = "round";
+      follow(0);
       draw();
-      next.node.classList.add("is-on");
-      fetchShot(pane, n + 1);
-      turning = setTimeout(turn, 2700);
-    }
-    function showing(pane) {
-      return pane.shots[pane.on].url;
     }
 
-    var held = false; // somebody is pointing at them
+    var likely = 0;
     var timer = 0;
-    var way = 1;
-    function lead(place) {
-      at.to = place;
-      open.to = 1;
-      dwell(Math.max(0, Math.min(last, Math.round(place))));
-      go();
+    // a word, or CALM for every photo
+    function lead(i, meant) {
+      if (chosen) return;
+      clearTimeout(likely);
+      if (meant)
+        likely = setTimeout(function () {
+          if (!node.hidden && !chosen) prepare(i === CALM ? "all" : words[i].key);
+        }, 220);
+      if (i === active) return;
+      active = i;
+      var box = (i === CALM ? all : words[i].node).getBoundingClientRect();
+      origin = node.classList.contains("is-beside")
+        ? (box.left + box.width / 2) / width
+        : 0;
+      mark();
+      if (motion) return;
+      follow(0);
+      draw();
     }
-    // left alone, they open one after the other, there and back
-    function alone(ms) {
+    function mark() {
+      words.forEach(function (word, n) {
+        word.node.classList.toggle("is-on", n === active);
+      });
+    }
+    function hold() {
       clearTimeout(timer);
-      held = false;
+    }
+    // left alone, the words take turns
+    function alone(ms) {
+      hold();
       if (!motion) return;
       timer = setTimeout(function () {
         if (node.hidden || chosen) return;
-        if (document.hidden) return alone(1000);
-        var i = Math.round(at.to);
-        if (open.to) {
-          if (i + way > last || i + way < 0) way = -way;
-          i += way;
-        }
-        lead(i);
-        alone(4600);
+        if (!document.hidden) lead((active + 1) % words.length);
+        alone(4200);
       }, ms);
     }
-    function point(e) {
-      if (chosen) return;
-      var box = frame.getBoundingClientRect();
-      var part = wide
-        ? (e.clientX - box.left) / box.width
-        : (e.clientY - box.top) / box.height;
-      held = true;
-      clearTimeout(timer);
-      lead(Math.max(0, Math.min(last, part * (last + 1) - 0.5)));
-    }
+
+    // The pointer parts the lines; over a word it wakes it. A finger can slide
+    // from one word to the other, and a tap chooses.
     var pressed = null;
     var dragged = false;
-    frame.addEventListener("pointerdown", function (e) {
+    function point(e) {
+      if (chosen) return;
+      var box = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - box.left;
+      pointer.y = e.clientY - box.top;
+      pointer.to = 1;
+      var under = document.elementFromPoint(e.clientX, e.clientY);
+      if (all.contains(under)) return hold(), lead(CALM, true);
+      for (var i = 0; i < words.length; i++)
+        if (words[i].node.contains(under)) return hold(), lead(i, true);
+      if (active === CALM) lead(0);
+      alone(4200);
+    }
+    node.addEventListener("pointerdown", function (e) {
       pressed = [e.clientX, e.clientY];
       dragged = false;
       point(e);
     });
-    frame.addEventListener("pointermove", function (e) {
+    node.addEventListener("pointermove", function (e) {
       if (e.pointerType !== "mouse" && !pressed) return;
       if (
         pressed &&
@@ -2304,88 +2338,80 @@
       window.addEventListener(name, function (e) {
         if (!pressed) return;
         pressed = null;
-        if (e.pointerType !== "mouse") alone(5000);
+        if (e.pointerType === "mouse") return;
+        pointer.to = 0;
+        alone(5000);
       });
     });
-    frame.addEventListener("pointerleave", function (e) {
-      if (e.pointerType === "mouse") alone(1800);
+    node.addEventListener("pointerleave", function () {
+      pointer.to = 0;
+      alone(2500);
     });
 
-    function modified(e) {
-      return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
-    }
-    panes.forEach(function (pane, i) {
-      pane.node.addEventListener("dragstart", function (e) {
+    function pick(link, i, key) {
+      link.addEventListener("dragstart", function (e) {
         e.preventDefault();
       });
-      pane.node.addEventListener("focus", function () {
-        if (!pane.node.matches(":focus-visible")) return;
-        held = true;
-        clearTimeout(timer);
-        lead(i);
+      link.addEventListener("focus", function () {
+        if (!link.matches(":focus-visible")) return;
+        hold();
+        lead(i, true);
       });
-      pane.node.addEventListener("click", function (e) {
-        if (modified(e)) return;
+      link.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+          return;
         e.preventDefault();
         if (chosen || dragged) return;
-        clearTimeout(timer);
-        clearTimeout(turning);
+        hold();
+        lead(i);
         clearTimeout(likely);
-        chosen = pane;
-        pane.time = 0;
+        chosen = key;
+        pointer.to = 0;
         node.classList.add("is-chosen");
-        pane.node.classList.add("is-chosen");
-        prepare(pane.key, [showing(pane)]);
-        go();
+        prepare(key);
         setTimeout(
           function () {
-            choose(pane.key, [showing(pane)]);
+            if (!node.hidden) choose(key);
           },
-          motion ? 640 : 0,
+          motion ? 520 : 0,
         );
       });
+    }
+    words.forEach(function (word, i) {
+      pick(word.node, i, word.key);
     });
-    all.addEventListener("click", function (e) {
-      if (modified(e)) return;
-      e.preventDefault();
-      // the four on show come first on the page
-      choose("all", panes.map(showing));
-    });
+    pick(all, CALM, "all");
     window.addEventListener("resize", measure);
+    // the words are measured again in their own typeface
+    if (document.fonts && document.fonts.load)
+      document.fonts.load('100px "Instrument Serif"').then(measure, measure);
 
-    var arrived = false;
     return {
       node: node,
       show: function (on) {
         node.hidden = !on;
         root.classList.toggle("is-choosing", on);
-        [timer, turning, likely].forEach(clearTimeout);
+        [timer, likely].forEach(clearTimeout);
         cancelAnimationFrame(running);
         running = 0;
-        current = -1;
         if (!on) return;
-        // back from a category, its window is the open one
-        if (chosen) at.now = at.to = panes.indexOf(chosen);
         chosen = null;
-        whole = 0;
+        gone = 0;
+        pointer.to = pointer.on = 0;
         node.classList.remove("is-chosen");
-        panes.forEach(function (pane) {
-          pane.node.classList.remove("is-chosen");
-        });
-        if (arrived) open.now = open.to = 1;
+        if (active === CALM) active = 0;
+        mark();
+        if (!motion) drawn = 1;
         measure();
-        if (arrived) dwell(Math.round(at.to));
-        alone(arrived ? 4600 : 1500);
-        arrived = true;
+        if (!motion) return;
+        before = performance.now();
+        running = requestAnimationFrame(tick);
+        alone(4600);
       },
-      // gives the windows whose photo is in `urls` its name, for the change of
-      // view, and the title of the chosen one that of the heading
-      name: function (urls, names) {
-        panes.forEach(function (pane) {
-          var url = showing(pane);
-          pane.node.style.viewTransitionName = urls[url] ? names[url] : "";
-          pane.word.style.viewTransitionName =
-            urls[url] && pane === chosen ? "chosen" : "";
+      // gives a word the name of the heading of the page, for the change of view
+      name: function (key) {
+        words.forEach(function (word) {
+          word.letters.style.viewTransitionName = word.key === key ? "chosen" : "";
         });
       },
     };
