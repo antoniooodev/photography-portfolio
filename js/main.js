@@ -2428,7 +2428,7 @@
           // a short flick is enough to go on
           var far = travel(e);
           var fast = far / Math.max(40, e.timeStamp - pressed[3]);
-          var step = Math.abs(far) > 0.4 || Math.abs(fast) > 0.0009 ? Math.sign(far) : 0;
+          var step = Math.abs(far) > 0.2 || Math.abs(fast) > 0.0006 ? Math.sign(far) : 0;
           at.to = Math.round(pressed[2]) - step * Math.max(1, Math.round(Math.abs(far)));
           at.speed = 0;
           dragging = false;

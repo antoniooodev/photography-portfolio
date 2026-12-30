@@ -1284,6 +1284,8 @@ html.is-dark {
 /* the smallest phones: the floating bar keeps the categories only */
 @media (max-width: 359px) {
   .choice__foot .mono { display: none; }
+  .choice__all { gap: 7px; font-size: 20px; }
+  .choice__all .arrow { width: 14px; height: 14px; }
   .dock__item { padding-left: 9px; padding-right: 9px; }
 }
 
