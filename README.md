@@ -22,9 +22,11 @@ Entering the site, a black screen on which the signature writes itself, stroke b
 
 ### Overview
 
-A large heading with the number of photos, then every photo, with a filter by category: a frosted bar that floats at the bottom of the screen from the first scroll on, with a soft pill that slides to the chosen category. The first photos are the covers of the projects, so the variety shows at once. Choosing a category, the photos that stay glide to their new places and the others fade; the address follows the filter, so Back returns to the previous one. The photos sit in justified rows: photos of a row share one height and stay whole, and the row breaks are chosen so every row is close to the same height. A click opens the photo full screen, growing out of its place in the grid.
+It opens on a choice: every photo of the site on one small contact sheet, whole, and the categories set large under it. Pointing at a category sorts the sheet: its photos come together and grow until they fill it, the others step back. Left alone it sorts itself, one category after the other. Choosing one, the photos leave the sheet for their places on the page.
 
-![Category grid](docs/screenshots/desktop-work.jpg)
+Then a large heading with the number of photos, and the photos, with a filter to change the choice: a frosted bar that floats at the bottom of the screen, with a soft pill that slides to the chosen category. Choosing a category, the photos that stay glide to their new places and the others fade; the address follows the filter, so Back returns to the previous one, and then to the choice. The photos sit in justified rows: photos of a row share one height and stay whole, and the row breaks are chosen so every row is close to the same height. A click opens the photo full screen, growing out of its place in the grid.
+
+![The choice of a category](docs/screenshots/desktop-work.jpg)
 
 ### Projects
 
@@ -34,7 +36,7 @@ Covers in their own colours, which open from a narrower frame as they come in; u
 
 ### Project
 
-It opens on the photo it was reached from: as large as the screen if that cuts little of it away, otherwise whole, with the title beside it or, on phones, under it. Then landscapes full width and portraits in pairs; any photo opens full screen. The page ends with the next project: a rule with its number, a strip of its photos and its title set large, with category, year and size and an arrow in a ring. It follows the scroll as it comes into view: the rule draws across, the strip glides in from the right while each frame opens out from a narrower one, and the letters of the title rise one by one. The title leans towards the pointer, or the finger on a phone.
+It opens on the photo it was reached from: as large as the screen if that cuts little of it away, otherwise whole, with the title beside it or, on phones, under it. Then landscapes full width and portraits in pairs; any photo opens full screen. A clip without sound can stand next to a photo, and runs while it is in view. The page ends with the next project: a rule with its number, a strip of its photos and its title set large, with category, year and size and an arrow in a ring. It follows the scroll as it comes into view: the rule draws across, the strip glides in from the right while each frame opens out from a narrower one, and the letters of the title rise one by one. The title leans towards the pointer, or the finger on a phone.
 
 ![Project opening](docs/screenshots/desktop-project.jpg)
 ![Project gallery](docs/screenshots/desktop-project-gallery.jpg)
@@ -69,9 +71,9 @@ Phones get their own layouts, built so that nothing overlaps at any screen heigh
 
 Phones and wide screens share one design; phones swap the links in the top bar for Menu and stack what sits side by side:
 
-- **Home**: the name on two lines, the portrait, then the same scenes as on a computer, with photos chosen for an upright screen: each project fills the screen, plays its effect with the scroll and draws back until its photos are whole, one above the others. A burst of shots shows each one whole. At the end the lens moves under the finger; once read, the sentence leaves the screen to the card and the links.
+- **Home**: the name on one line, the role, the portrait, then the same scenes as on a computer, with photos chosen for an upright screen: each project fills the screen, plays its effect with the scroll and draws back until its photos are whole, one above the others. A burst of shots shows each one whole. At the end the lens moves under the finger; once read, the sentence leaves the screen to the card and the links.
 - **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects, Behind the scenes) with the email address and Instagram at its foot.
-- **Overview**: a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
+- **Overview**: the same choice, one category to a line under the contact sheet; then a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole. Project pages keep portrait pairs side by side and end with a compact version of the next project.
 - **Viewer**: swipe sideways to move between photos, pull a photo up or down to close it.
 
@@ -151,7 +153,7 @@ Open **`js/data.js`** and change:
   year: 2026,
   location: "Napoli",              // optional, shown with the details
   cover: "02.jpg",                 // photo for the projects index
-  description: "One or two sentences about the project.",
+  description: ["A sentence, set large.", "A paragraph under it."], // or one text
   credits: [["Styling", "Name"], ["Model", "Name"]],
   images: [
     { src: "01.jpg", w: 2400, h: 1600, focus: "40% 50%" }, // w and h: size of the photo
@@ -162,7 +164,7 @@ Open **`js/data.js`** and change:
 },
 ```
 
-`cover` picks the photo shown in the projects index, on which the project page opens (the first one if left out); the others follow in their order. `w` and `h` describe the proportions (the pixel size, or simply `3, 2`, `4, 5`, …): landscape photos are shown full width, consecutive portraits side by side in pairs, scaled to the same height so neither is cropped. Two optional fields:
+`cover` picks the photo shown in the projects index, on which the project page opens (the first one if left out); the others follow in their order. `w` and `h` describe the proportions (the pixel size, or simply `3, 2`, `4, 5`, …): landscape photos are shown full width, consecutive portraits side by side in pairs, scaled to the same height so neither is cropped. `clip: { src: "clip.mp4", w: 1080, h: 1920, beside: "08.jpg" }` puts an upright clip without sound next to a photo of the project; its first frame goes next to it, as `clip.jpg`. If the folder of a project changes name, `was: "old-name"` keeps its old address working. Two optional fields for a photo:
 
 - `focus`: the point kept in view when a photo is cropped to fill the screen (the project opening, the info portrait), as a CSS `object-position` such as `"35% 50%"`.
 - `solo: true`: shows a portrait alone and centred instead of pairing it with the next one.
@@ -171,7 +173,7 @@ Open **`js/data.js`** and change:
 
 **Clips behind the scenes** go in `images/bts/`, about ten seconds each, 720 pixels wide, with their first frame next to them (`clip.mp4`, `clip.jpg`). `sound: true` on a clip that has one shows the button to hear it.
 
-**After adding photos**, make their lighter copies: `./scripts/resize.sh` (macOS; needs `cwebp`: `brew install webp`). It writes a WebP 640 and one 1280 pixels wide for every photo into `640/` and `1280/` next to it, converting only new or changed photos. For this, give `w` and `h` as the photo's size in pixels; a photo without copies still shows, from the original.
+**After adding photos**, make their lighter copies: `./scripts/resize.sh` (macOS; needs `cwebp`: `brew install webp`). It writes a WebP 320, one 640 and one 1280 pixels wide for every photo into `320/`, `640/` and `1280/` next to it (the smallest is for the contact sheet of the overview), converting only new or changed photos. For this, give `w` and `h` as the photo's size in pixels; a photo without copies still shows, from the original.
 
 **The signature** is in `js/signature.js`: the shape of each letter and the strokes of the pen that writes it, from the typeface [Mrs Saint Delafield](https://fonts.google.com/specimen/Mrs+Saint+Delafield) (SIL Open Font License). Another name needs its own letters there.
 
@@ -192,7 +194,7 @@ Open **`js/data.js`** and change:
 
 **Keeping the photos out of the repository.** `images/` is ignored by git, so the photos never enter the history of the code. The workflow fetches them from a second, private repository when it publishes:
 
-1. Create a private repository and push to it the contents of `images/`: the project folders, `bts/` and `info/`, with their `640/` and `1280/` copies (not `drive/`).
+1. Create a private repository and push to it the contents of `images/`: the project folders, `bts/` and `info/`, with their `320/`, `640/` and `1280/` copies (not `drive/`).
 2. Create a fine-grained personal access token with read-only access to that repository's *Contents*, and add it to this repository as the secret `PHOTOS_TOKEN` (**Settings → Secrets and variables → Actions**).
 3. In the same place, add the variable `PHOTOS_REPOSITORY` with the private repository's name, as `owner/name`.
 4. On your computer make `images/` a working copy of the same repository, so the site you see while working uses the same files as the published one: `git clone https://github.com/owner/name.git images`, then `git -C images pull` to update it. New photos and clips are committed and pushed from there (`git -C images add`, `commit`, `push`) before publishing the site.
@@ -206,7 +208,7 @@ The photos then show on the published site and nowhere in the public repository.
 ```
 photography-portfolio/
 ├── index.html            Home
-├── work.html             Category grids (work.html?c=<category>), all photos without ?c=
+├── work.html             Overview: the choice, then the photos (work.html?c=<category>, ?c=all)
 ├── projects.html         Projects index
 ├── project.html          Single project (project.html?p=<project-slug>)
 ├── bts.html              Behind the scenes
@@ -229,7 +231,7 @@ photography-portfolio/
 │   ├── resize.sh         Makes the lighter WebP copies of the photos
 │   └── serve.py          Local server for working on the site
 ├── images/               Not in the repository (see Publish)
-│   ├── <project-slug>/   One folder per project: 01.jpg, 02.jpg, … (and 640/, 1280/ copies)
+│   ├── <project-slug>/   One folder per project: 01.jpg, 02.jpg, … (and 320/, 640/, 1280/ copies)
 │   ├── bts/              Photos and clips from behind the scenes
 │   └── info/
 │       └── portrait.jpg  Portrait on the info page

@@ -378,7 +378,7 @@ html.menu-open .topbar {
 @keyframes fade-in { from { opacity: 0; } }
 
 /* The category filter of the overview: a frosted bar that floats at the
-   bottom of the screen from the first scroll on (JS adds .is-shown), with a
+   bottom of the screen once something is chosen (JS adds .is-shown), with a
    soft pill that slides to the chosen category */
 .dock {
   position: fixed;
@@ -429,6 +429,50 @@ html.menu-open .topbar {
    ========================================================================== */
 
 .work { min-height: 100vh; }
+.work[hidden], .choose[hidden] { display: none; }
+
+/* The choice it opens on: every photo on a contact sheet, and the categories
+   set large under it. JS places the photos, and sorts them when a category is
+   pointed at. */
+.choose {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100svh;
+  min-height: 340px;
+  padding: calc(var(--bar) + 4px) var(--edge) 20px;
+  transition: opacity 0.25s var(--ease-in-out);
+}
+.choose.is-leaving { opacity: 0; }
+.choose__field { position: relative; flex: 1; min-height: 0; cursor: pointer; animation: fade-in 1.2s var(--ease-out) both; }
+.choose__photo {
+  position: absolute;
+  top: 0; left: 0;
+  max-width: none;
+  background: var(--veil);
+  opacity: 0;
+  transform-origin: 0 0;
+  transition: transform 1.15s var(--ease-glide), opacity 0.6s var(--ease-in-out);
+}
+.choose__photo.is-loaded { opacity: 1; }
+.choose__photo.is-out { opacity: 0; transition-delay: 0s !important; transition-duration: 0.6s, 0.35s; }
+.choose__field.is-still .choose__photo { transition: none; }
+.choose__line { display: flex; justify-content: space-between; gap: 16px; padding: 22px 0 14px; color: var(--muted); }
+.choose__nav { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; }
+.choose__item { display: flex; align-items: flex-start; gap: 0.5em; font-size: 11px; transition: opacity 0.6s var(--ease-in-out); }
+.choose__word {
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.06em;
+  font-family: var(--font-display);
+  font-size: min(8.3vw, 18vh);
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+.choose__word > span { display: inline-block; animation: rise-in 1.3s var(--ease-glide) calc(var(--i) * 70ms + 0.15s) both; }
+.choose__count { padding-top: 0.9em; color: var(--muted); letter-spacing: 0.04em; line-height: 1; }
+.is-sorting .choose__item { opacity: 0.26; }
+.is-sorting .choose__item.is-on { opacity: 1; }
 
 /* JS groups the photos into .work__row lines, choosing the breaks so every
    row stays close to --row in height. Inside a row each tile grows in
@@ -663,9 +707,10 @@ html.is-dark {
   gap: 32px var(--gutter);
   padding: 96px var(--edge);
 }
-.p-info__text {
-  grid-column: 1 / 7;
+.p-info__text { display: grid; grid-column: 1 / 7; align-content: start; gap: 1em; max-width: 36em; font-size: 17px; line-height: 1.5; }
+.p-info__lead {
   max-width: 20em;
+  margin-bottom: 0.35em;
   font-family: var(--font-display);
   font-size: clamp(26px, 2.4vw, 38px);
   letter-spacing: -0.015em;
@@ -688,6 +733,8 @@ html.is-dark {
    width / height, so both end up the same height without cropping */
 .p-pair { display: flex; align-items: flex-start; gap: var(--gutter); }
 .p-pair .frame { flex-basis: 0; min-width: 0; }
+/* a clip next to its photo, of the same height */
+.p-clip { display: block; flex-basis: 0; min-width: 0; height: auto; background: #000; }
 
 /* Next project: a rule with its number, a strip of its photos, its title
    set large with category, year and size, and an arrow in a ring. JS sets
@@ -1155,7 +1202,14 @@ html.is-dark {
 
 /* Phones held upright */
 @media (max-width: 700px) {
-  /* Overview: one editorial column, or a two-column grid */
+  /* Overview: the choice, one category to a line */
+  .choose { padding-bottom: 12px; }
+  .choose__line { padding: 16px 0 12px; }
+  .choose__nav { flex-direction: column; padding-top: 0; }
+  .choose__item { justify-content: space-between; align-items: center; padding: 5px 0 3px; border-bottom: 1px solid var(--line); }
+  .choose__item:last-child { border-bottom: 0; }
+  .choose__word { font-size: min(13vw, 6.6vh); font-size: min(13vw, 6.6svh); }
+  .choose__count { padding-top: 0; }
 
   /* Projects: one under the other, each whole */
   .projects { grid-template-columns: minmax(0, 1fr); gap: 64px; }
@@ -1165,11 +1219,13 @@ html.is-dark {
   /* Project page */
   .p-info { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px var(--edge) 56px; }
   .p-info__text, .p-info__details { grid-column: auto; }
-  .p-info__text { font-size: 28px; }
+  .p-info__lead { font-size: 28px; }
   .p-info__details div { grid-template-columns: 8.5em minmax(0, 1fr); }
   /* landscapes full width; portraits keep their pairs, side by side */
   .p-gallery { gap: 8px; }
   .p-pair { gap: 8px; }
+  .p-moving { flex-direction: column; align-items: stretch; }
+  .p-moving > * { flex: none !important; width: 100%; }
   .frame.is-single img { width: 100%; }
   .p-next { margin-top: 88px; padding-top: 12px; }
   /* a film: the screen from side to side, the title under it */

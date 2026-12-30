@@ -23,6 +23,8 @@
     All: "Tutti",
     "Filter by category": "Filtra per categoria",
     "{} photos": "{} foto",
+    "{} photos, 1 video": "{} foto, 1 video",
+    "Choose what to look at": "Scegli cosa guardare",
     "Open {} full screen": "Apri {} a tutto schermo",
     "photo {}": "foto {}",
     "Previous image": "Foto precedente",
@@ -104,7 +106,7 @@
   // visitor is reading is kept across the change of language.
   function pieces() {
     return document.querySelectorAll(
-      "#app > *, .works > *, .bts > *, .work__grid .tile, .projects > *, .p-gallery > *",
+      "#app > :not([hidden]), .works > *, .bts > *, .work__grid .tile, .projects > *, .p-gallery > *",
     );
   }
   function place() {

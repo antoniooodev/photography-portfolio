@@ -15,6 +15,9 @@
  * Texts are in two languages, { en: "...", it: "..." }; a plain string is the
  * same in both (see js/lang.js).
  *
+ * `description` of a project: one text, or a list of paragraphs, the first of
+ * which is set large.
+ *
  * The order of the images is intentional: see "Sequencing" in README.md.
  */
 window.SITE = {
@@ -130,7 +133,7 @@ window.SITE = {
         },
       },
       {
-        project: "scambia-rue-diego",
+        project: "scampia",
         effect: "burst",
         whole: true,
         shots: {
@@ -186,17 +189,29 @@ window.SITE = {
     // One item per paragraph; [word](category) links a word to a category.
     bio: [
       {
- en: "Since I was a child I’ve had a camera around my neck, and over time that passion became a precise choice. Today photography isn’t something I do: it’s who I am.",
- it: "Fin da bambino ho una macchina fotografica al collo, e col tempo quella passione è diventata una scelta precisa. Oggi la fotografia non è qualcosa che faccio: è quello che sono.",
- },
+        en: "I am a photographer and filmmaker interested in [people](people), places, and the stories that connect them.",
+        it: "Sono un fotografo e filmmaker interessato alle [persone](people), ai luoghi e alle storie che li attraversano.",
+      },
       {
- en: "My approach is mainly documentary. I move between fashion, [sport](sport), events, [street](street) and [landscape](nature), with a style that ranges from cinematic to raw. I look for authentic images, without filters and without compromise, and I’m willing to take risks to bring home a shot that really means something.",
- it: "Il mio approccio è soprattutto documentario. Mi muovo tra moda, [sport](sport), eventi, [street](street) e [paesaggio](nature), con uno stile che va dal cinematografico al crudo. Cerco immagini autentiche, senza filtri e senza compromessi, e accetto di rischiare pur di portare a casa uno scatto che significhi davvero qualcosa.",
- },
+        en: "My work moves between documentary photography and filmmaking, exploring the relationship between individuals and their environments, movement and [landscape](nature), identity and belonging.",
+        it: "Il mio lavoro si muove tra fotografia documentaria e cinema, esplorando il rapporto tra individuo e ambiente, movimento e [territorio](nature), identità e appartenenza.",
+      },
       {
- en: "With my photographs I want to reach those who look on without living fully, and show them what’s out there, from nature to the street.",
- it: "Con le mie fotografie voglio arrivare a chi guarda senza vivere fino in fondo, e mostrargli cosa c’è là fuori, dalla natura alla strada.",
- },
+        en: "My visual approach is rooted in observation. I look for honest images, natural atmospheres, and spontaneous moments, paying attention to details and to what often remains outside the frame.",
+        it: "Il mio linguaggio visivo nasce dall’osservazione della realtà. Cerco immagini autentiche, atmosfere naturali e momenti spontanei, prestando attenzione ai dettagli e a ciò che spesso rimane ai margini della scena.",
+      },
+      {
+        en: "I work across personal projects and collaborations within [sport](sport), outdoor, culture, and lifestyle. Moving between photography and directing, each project becomes an opportunity to explore a context and develop a visual narrative.",
+        it: "Lavoro attraverso progetti personali e collaborazioni nei mondi dello [sport](sport), dell’outdoor, della cultura e del lifestyle. Dalla fotografia alla regia, ogni progetto rappresenta un’occasione per esplorare un contesto e costruire un racconto visivo.",
+      },
+      {
+        en: "I am drawn to stories connected to place, to the people who inhabit it, and to the experiences that shape our relationship with the world around us.",
+        it: "Sono interessato alle storie che hanno un legame con il territorio, alle persone che lo abitano e alle esperienze che definiscono il nostro rapporto con ciò che ci circonda.",
+      },
+      {
+        en: "My aim is to interpret reality through a personal perspective, creating images and stories that leave a lasting impression.",
+        it: "Il mio obiettivo è raccontare la realtà attraverso uno sguardo personale, costruendo immagini e storie capaci di lasciare una traccia.",
+      },
     ],
     availability: {
  en: "Available in Italy and abroad",
@@ -261,11 +276,16 @@ window.SITE = {
       year: 2026,
       location: "Vesuvio",
       cover: "03.jpg",
-      description:
+      description: [
         {
- en: "On the slopes of the volcano on a grey day: black sand, wet leaves and those who go up there on foot or by bike.",
- it: "Sulle pendici del vulcano in un giorno grigio: sabbia nera, foglie bagnate e chi ci sale a piedi o in bici.",
- },
+          en: "A photographic story about the relationship between nature and movement on the slopes of Vesuvius.",
+          it: "Un racconto fotografico sul rapporto tra natura e movimento alle pendici del Vesuvio.",
+        },
+        {
+          en: "Through details of the vegetation and moments of mountain biking, the project explores the contrast between the delicacy of the natural landscape and the energy of sport.",
+          it: "Attraverso dettagli della vegetazione e momenti di mountain biking, il progetto esplora il contrasto tra la delicatezza del paesaggio naturale e l’energia dell’attività sportiva.",
+        },
+      ],
       credits: [],
       images: [
         { src: "02.jpg", w: 2400, h: 3200, focus: "50% 42%" },
@@ -293,11 +313,24 @@ window.SITE = {
         still: "still.jpg",
         length: "0:37",
       },
-      description:
+      description: [
         {
- en: "A young woman, a film camera, and the road between an old village and the towers of the city.",
- it: "Una ragazza, una macchina fotografica a pellicola e la strada tra un vecchio borgo e le torri della città.",
- },
+          en: "A young woman prepares to leave her village and move to the city, looking for new opportunities and a different future.",
+          it: "Una giovane ragazza si prepara a lasciare il proprio paese per trasferirsi in città, alla ricerca di nuove opportunità e di un futuro diverso.",
+        },
+        {
+          en: "Before she leaves, her bond with her grandmother and the places of her childhood become a chance to face her own origins, her memories and what she is about to leave behind.",
+          it: "Prima della partenza, il rapporto con la nonna e i luoghi della sua infanzia diventano occasione per confrontarsi con le proprie origini, i ricordi e ciò che sta per lasciarsi alle spalle.",
+        },
+        {
+          en: "Through small everyday gestures, silences and fragments of memory, the film tells of the delicate moment when growing up means moving away. But leaving does not necessarily mean forgetting: sometimes it is distance itself that makes us understand the value of what we call home.",
+          it: "Attraverso piccoli gesti quotidiani, silenzi e frammenti di memoria, il film racconta il delicato momento in cui crescere significa allontanarsi. Ma partire non vuol dire necessariamente dimenticare: a volte è proprio la distanza a farci comprendere il valore di ciò che chiamiamo casa.",
+        },
+        {
+          en: "SAUDADE is an intimate story about nostalgia, parting and the bond with one’s roots. A reflection on that feeling, hard to define, that is born when we move away from a place, a person or a part of ourselves.",
+          it: "SAUDADE è un racconto intimo sulla nostalgia, sul distacco e sul legame con le proprie radici. Una riflessione su quella sensazione difficile da definire che nasce quando ci allontaniamo da un luogo, da una persona o da una parte di noi stessi.",
+        },
+      ],
       credits: [
         [{ en: "Director", it: "Regia" }, "Alessandro Silletta"],
         [{ en: "With", it: "Con" }, "Martina Di Marcoberardino, Rosa Cintore, Gioia Pirraglia"],
@@ -317,13 +350,21 @@ window.SITE = {
       title: "Bellezza dannata",
       category: "people",
       year: 2026,
+      location: "Napoli",
       cover: "10.jpg",
-      description:
+      description: [
         {
- en: "Black lace, a flight of stone steps and one hard light that comes and goes along the wall.",
- it: "Pizzo nero, una scala di pietra e una sola luce dura che va e viene lungo il muro.",
- },
-      credits: [],
+          en: "A fashion editorial born of an aesthetic research inspired by the identity of Naples.",
+          it: "Un editoriale di moda nato da una ricerca estetica ispirata all’identità di Napoli.",
+        },
+        {
+          en: "Through styling, portraits and photographic compositions, the project tells of an intense, irregular beauty, made of character, personality and attitude. The city’s historic palazzi become part of a visual narrative in which fashion and identity meet.",
+          it: "Attraverso styling, ritratti e composizioni fotografiche, il progetto racconta una bellezza intensa e irregolare, fatta di carattere, personalità e attitudine. I palazzi storici della città diventano parte di una narrazione visiva in cui moda e identità si incontrano.",
+        },
+      ],
+      credits: [
+        [{ en: "Type", it: "Genere" }, { en: "Fashion editorial", it: "Editoriale di moda" }],
+      ],
       images: [
         { src: "01.jpg", w: 2400, h: 1835, focus: "68% 58%" },
         { src: "02.jpg", w: 1920, h: 2400 },
@@ -350,6 +391,8 @@ window.SITE = {
  it: "Due giorni a piedi sul massiccio del Pollino: dai boschi ai pascoli aperti, fin dentro le nuvole.",
  },
       credits: [],
+      // A clip without sound, in the gallery next to the photo `beside`.
+      clip: { src: "clip.mp4", w: 1080, h: 1920, beside: "08.jpg" },
       // Black and white, with a short passage in colour where the view opens up at the top.
       images: [
         { src: "14.jpg", w: 2400, h: 1802, focus: "64% 62%" },
@@ -391,16 +434,57 @@ window.SITE = {
       ],
     },
     {
+      slug: "climbing-2026",
+      title: "Climbing 2026",
+      category: "sport",
+      year: 2026,
+      location: "Blue Rock Climbing, Torre Annunziata",
+      cover: "01.jpg",
+      description: [
+        {
+          en: "A photographic story of the 2026 Regional Sport Climbing Championships, hosted by the Blue Rock Climbing gym in Torre Annunziata.",
+          it: "Un racconto fotografico dei Campionati Regionali di Arrampicata Sportiva 2026, ospitati presso la palestra Blue Rock Climbing di Torre Annunziata.",
+        },
+        {
+          en: "Through images of the competition, details and spontaneous moments, the project explores the physical and emotional dimension of climbing: the concentration before an ascent, the tension of the movement, the relationship with the wall and the energy of the contest.",
+          it: "Attraverso immagini di gara, dettagli e momenti spontanei, il progetto esplora la dimensione fisica ed emotiva dell’arrampicata: la concentrazione prima di una salita, la tensione del movimento, il rapporto con la parete e l’energia della competizione.",
+        },
+        {
+          en: "A look at the world of climbing, between athletic gesture, determination and the search for the limit.",
+          it: "Uno sguardo sul mondo del climbing, tra gesto atletico, determinazione e ricerca del limite.",
+        },
+      ],
+      credits: [],
+      images: [
+        { src: "01.jpg", w: 1801, h: 2400 },
+        { src: "02.jpg", w: 1801, h: 2400 },
+        { src: "03.jpg", w: 1717, h: 2288 },
+        { src: "04.jpg", w: 1777, h: 2368 },
+        { src: "05.jpg", w: 1801, h: 2400 },
+        { src: "06.jpg", w: 1801, h: 2400 },
+      ],
+    },
+    {
       slug: "coppa-pizzeria-2026",
       title: "Coppa Pizzeria 2026",
       category: "people",
       year: 2026,
+      location: { en: "Port of Naples", it: "Porto di Napoli" },
       cover: "01.jpg",
-      description:
+      description: [
         {
- en: "A day among costumes, banners and shipping containers, from the first arrivals in the morning to the toasts of the afternoon.",
- it: "Una giornata tra costumi, striscioni e container, dai primi arrivi del mattino ai brindisi del pomeriggio.",
- },
+          en: "In the port of Naples, among thousands of square metres of containers, Coppa Pizzeria turns football into an experience between art, performance and spectacle.",
+          it: "Nel porto di Napoli, tra migliaia di metri quadrati di container, la Coppa Pizzeria trasforma il calcio in un’esperienza tra arte, performance e spettacolo.",
+        },
+        {
+          en: "Created by Daniele Sigalot, with the artistic direction of Antonello Colaps, the 2026 edition becomes a setting out of the ordinary.",
+          it: "Ideata da Daniele Sigalot e diretta artisticamente da Antonello Colaps, l’edizione 2026 diventa uno scenario fuori dall’ordinario.",
+        },
+        {
+          en: "My photographs tell of the energy of the event, its protagonists and its spontaneous moments, exploring the relationship between people and space.",
+          it: "I miei scatti raccontano l’energia dell’evento, i suoi protagonisti e i momenti spontanei, esplorando il rapporto tra persone e spazio.",
+        },
+      ],
       credits: [],
       // Chronological, alternating red and blue dominants.
       images: [
@@ -426,12 +510,23 @@ window.SITE = {
       year: 2025,
       location: "Dolomiti",
       cover: "02.jpg",
-      description:
+      description: [
         {
- en: "Autumn in the Dolomites: a lake between the walls of rock, the high meadows gone yellow, the clouds coming down.",
- it: "Autunno sulle Dolomiti: un lago tra le pareti di roccia, i prati alti ormai gialli, le nuvole che scendono.",
- },
-      credits: [],
+          en: "A photographic journey across the Dolomites, in search of the relationship between landscape, movement and outdoor culture.",
+          it: "Un viaggio fotografico attraverso le Dolomiti, alla ricerca del rapporto tra paesaggio, movimento e cultura outdoor.",
+        },
+        {
+          en: "Setting off in a van, I decided to document scenery in constant change: alpine lakes, mountain profiles and moments of sport and life in the open air.",
+          it: "Partito a bordo di un van, ho deciso di documentare scenari in continua trasformazione: laghi alpini, profili montuosi e momenti di sport e vita all’aria aperta.",
+        },
+        {
+          en: "An editorial collection that tells the journey through places, experiences and atmospheres, letting the landscape lead the story.",
+          it: "Una raccolta editoriale che racconta il viaggio attraverso luoghi, esperienze e atmosfere, lasciando che sia il paesaggio a guidare il racconto.",
+        },
+      ],
+      credits: [
+        [{ en: "Journey", it: "Viaggio" }, { en: "Van trip, November 2025", it: "Van trip, novembre 2025" }],
+      ],
       images: [
         { src: "02.jpg", w: 2400, h: 1600, focus: "38% 62%" },
         { src: "03.jpg", w: 2400, h: 1600 },
@@ -448,17 +543,27 @@ window.SITE = {
       ],
     },
     {
-      slug: "scambia-rue-diego",
-      title: "Scambia rue Diego",
+      slug: "scampia",
+      was: "scambia-rue-diego", // its old address still leads here
+      title: "Scampia",
       category: "street",
       year: 2025,
-      location: "Napoli",
+      location: "Scampia, Napoli",
       cover: "05.jpg",
-      description:
+      description: [
         {
- en: "Courtyards, scooters and faces between the blocks: colour by day, flash and black and white by night.",
- it: "Cortili, motorini e facce tra i palazzi: a colori di giorno, flash e bianco e nero di notte.",
- },
+          en: "A photographic project dedicated to the art and music scene of Scampia.",
+          it: "Un progetto fotografico dedicato alla scena artistica e musicale di Scampia.",
+        },
+        {
+          en: "Through analogue and digital photography I documented the artists Ruediego, Envy and Nicola Siciliano, telling of moments of life, identity and creativity within their own context.",
+          it: "Attraverso fotografia analogica e digitale, ho documentato gli artisti Ruediego, Envy e Nicola Siciliano, raccontando momenti di vita, identità e creatività all’interno del loro contesto.",
+        },
+        {
+          en: "A documentary look at urban culture, between people, territory and musical languages.",
+          it: "Uno sguardo documentaristico sulla cultura urbana, tra persone, territorio e linguaggi musicali.",
+        },
+      ],
       credits: [],
       // Colour first, then the night in black and white.
       images: [
@@ -508,14 +613,14 @@ window.SITE = {
       ],
     },
     {
-      title: { en: "Climbing", it: "Arrampicata" },
+      title: "Skate",
       images: [
-        { src: "15.jpg", w: 1801, h: 2400, category: "sport" },
-        { src: "11.jpg", w: 1777, h: 2368, category: "sport" },
-        { src: "14.jpg", w: 1801, h: 2400, category: "sport" },
-        { src: "12.jpg", w: 1717, h: 2288, category: "sport" },
-        { src: "10.jpg", w: 1801, h: 2400, category: "sport" },
-        { src: "13.jpg", w: 1801, h: 2400, category: "sport" },
+        { src: "18.jpg", w: 1600, h: 2400, category: "sport" },
+        { src: "21.jpg", w: 2160, h: 1620, category: "sport" },
+        { src: "19.jpg", w: 1600, h: 2400, category: "sport" },
+        { src: "23.jpg", w: 2160, h: 1620, category: "sport" },
+        { src: "20.jpg", w: 1600, h: 2400, category: "sport" },
+        { src: "22.jpg", w: 2160, h: 1620, category: "sport" },
       ],
     },
     {

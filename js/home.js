@@ -420,23 +420,20 @@ window.renderHomePage = function (kit) {
     return { node: node, name: name, room: room, text: text, words: words };
   }
 
-  // The name fills the width on one line; on narrow screens the CSS sets
-  // one part under the other, and the longest fills it.
+  // The name fills the width on one line.
   function fitName(name) {
     function fit() {
       name.style.fontSize = "";
       var size = parseFloat(window.getComputedStyle(name).fontSize);
-      var stacked = window.getComputedStyle(name).display === "block";
-      var widths = Array.prototype.map.call(name.children, function (part) {
-        return part.firstChild.getBoundingClientRect().width;
-      });
-      var widest = stacked
-        ? Math.max.apply(null, widths)
-        : widths.reduce(function (a, b) {
-            return a + b;
-          }, 0);
-      if (widest)
-        name.style.fontSize = ((size * name.clientWidth) / widest) * 0.985 + "px";
+      var wide = Array.prototype.reduce.call(
+        name.children,
+        function (sum, part) {
+          return sum + part.firstChild.getBoundingClientRect().width;
+        },
+        0,
+      );
+      if (wide)
+        name.style.fontSize = ((size * name.clientWidth) / wide) * 0.985 + "px";
     }
     fit();
     if (document.fonts) document.fonts.ready.then(fit);

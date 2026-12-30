@@ -213,21 +213,18 @@ body[data-page="home"] .focus.is-lit + .credit { opacity: 1; }
 
 @media (max-width: 899px), (max-height: 500px) {
   .night__sign { flex-direction: column; gap: 0; padding: 0 20px; }
-  .night__role { flex-direction: column; align-items: center; gap: 0; margin-top: 6vh; font-size: min(15.4vw, 9.4vh); line-height: 0.94; }
-  .sign { width: calc(var(--units) * 0.0262%); }
+  .night__role { margin-top: 5vh; font-size: min(8.4vw, 56px); }
+  .sign { width: calc(var(--units) * 0.02%); }
   .sign--last { align-self: flex-end; }
 
-  .info__name { display: block; font-size: 24vw; line-height: 0.86; }
-  .info__part { display: block; padding-bottom: 0.12em; margin-bottom: -0.06em; }
-  .info__part + .info__part { text-align: right; }
   .info__columns { display: block; padding-top: 18px; }
   .info__portrait { position: static; aspect-ratio: 4 / 5; margin-bottom: 0; }
   .info__portrait img { object-position: 50% 26% !important; }
   .info__story { padding-bottom: 0; }
-  .info__role { flex-direction: column; gap: 10px; padding-top: 14px; }
-  .info__role .info__part { font-size: min(10.2vw, 64px); }
+  .info__role { flex-direction: column; gap: 10px; padding-top: 2px; }
+  .info__role .info__part { font-size: clamp(22px, 6vw, 44px); letter-spacing: -0.02em; }
   .info__story { padding-top: 40px; }
-  .info__bio { font-size: clamp(30px, 8.2vw, 52px); }
+  .info__bio { font-size: clamp(25px, 7vw, 46px); }
   .info__facts { margin-top: 64px; }
 
   .focus { height: 230vh; height: 230lvh; margin-top: 64px; }
@@ -252,9 +249,8 @@ body[data-page="home"] .focus.is-lit + .credit { opacity: 1; }
   .info__story { padding-top: 0; }
 }
 @media (min-width: 600px) and (max-height: 500px) {
-  .info__name { display: flex; font-size: 13vw; line-height: 0.98; }
-  .night__sign, .night__role { flex-direction: row; }
-  .night__role { justify-content: center; margin-top: 12px; font-size: 44px; }
+  .night__sign { flex-direction: row; }
+  .night__role { margin-top: 12px; font-size: 44px; }
   .sign { width: calc(var(--units) * 0.0125%); }
 }
 
