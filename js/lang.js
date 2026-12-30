@@ -26,6 +26,7 @@
     "{} photos, 1 video": "{} foto, 1 video",
     "Choose what to look at": "Scegli cosa guardare",
     "All {} photos": "Tutte le {} foto",
+    "See the {} photos": "Guarda le {} foto",
     "Open {} full screen": "Apri {} a tutto schermo",
     "photo {}": "foto {}",
     "Previous image": "Foto precedente",

@@ -1988,6 +1988,9 @@
   // the finger: a range of mountains, a ribbon in motion, a street seen from
   // its middle, a fingerprint. The lines give way around the pointer. Left
   // alone, the words take turns. No photo is shown before the choice.
+  // On upright screens the row of words is much wider than the screen: one word
+  // at a time, with the next one peeking in. It is dragged, and the lines go
+  // from one shape to the other together with the finger.
   // `choose(key)` is called with the choice, `prepare(key)` when it is likely.
   function choices(choose, prepare) {
     var TURN = Math.PI * 2;
@@ -2019,7 +2022,7 @@
         ],
       );
       node.style.setProperty("--i", i);
-      return { key: c.slug, node: node, letters: letters };
+      return { key: c.slug, node: node, letters: letters, count: count, wide: 0 };
     });
     var list = el(
       "nav",
@@ -2032,12 +2035,21 @@
       el("span", { class: "u", text: say("All {} photos", photosIn().length) }),
       arrow(),
     ]);
+    // upright screens: where we are along the row, and the way in
+    var rail = el("div", { class: "choice__rail", "aria-hidden": "true" }, [
+      el("span"),
+      el("span"), // comes in from the left as the other goes out
+    ]);
+    var enterText = el("span", { class: "u" });
+    var enter = el("a", { class: "choice__all choice__enter" }, [enterText, arrow()]);
     var node = el("section", { class: "choice", hidden: "" }, [
       el("h1", { class: "visually-hidden", text: say("Overview") }),
       canvas,
       list,
+      rail,
       el("div", { class: "choice__foot" }, [
-        el("span", { class: "mono", text: say("Choose what to look at") }),
+        el("span", { class: "choice__hint mono", text: say("Choose what to look at") }),
+        enter,
         all,
       ]),
     ]);
@@ -2053,6 +2065,9 @@
     var points = 0; // on each line
     var mid, now; // x and y of every point: `now` follows `mid`, `mid` the shape
     var active = 0;
+    var strip = false; // the row is wider than the screen, and dragged
+    var at = { now: 0, to: 0, speed: 0 }; // along the row; it has no ends
+    var gap = 0; // between its words
     var origin = 0; // where a change starts from, across the field
     var clock = 0;
     var drawn = 0; // 0 to 1: the lines are drawn on arrival
@@ -2148,17 +2163,49 @@
       spot[1] = y;
     }
 
+    function turnOf(i) {
+      return ((i % words.length) + words.length) % words.length;
+    }
+    // the row of words, moved to where it is
+    function lay() {
+      if (!strip) return;
+      var first = Math.floor(at.now);
+      var x = -(at.now - first) * (words[turnOf(first)].wide + gap);
+      for (var i = first; i < first + words.length; i++) {
+        var word = words[turnOf(i)];
+        word.node.style.translate = x.toFixed(2) + "px 0";
+        x += word.wide + gap;
+      }
+      rail.style.setProperty("--at", at.now - words.length * Math.floor(at.now / words.length));
+      if (active !== CALM && active !== turnOf(Math.round(at.now))) {
+        active = turnOf(Math.round(at.now));
+        mark();
+      }
+    }
+
     // `dt` 0: straight to the shape
     function follow(dt) {
       var n = 0;
+      // between two words of the row, between their two shapes
+      var from = strip && active !== CALM ? turnOf(Math.floor(at.now)) : active;
+      var next = turnOf(from + 1);
+      var share = strip && active !== CALM ? at.now - Math.floor(at.now) : 0;
+      var quick = strip ? 1.9 : 1;
       for (var i = 0; i < lines; i++)
         for (var j = 0; j < points; j++, n += 2) {
-          place(active, i, j);
+          place(from, i, j);
+          if (share > 0.001) {
+            var x = spot[0];
+            var y = spot[1];
+            place(next, i, j);
+            spot[0] = x + (spot[0] - x) * share;
+            spot[1] = y + (spot[1] - y) * share;
+          }
           var ease = 1;
           if (dt) {
             // it spreads from the word that was touched
             var far = Math.abs(j / (points - 1) - origin);
-            ease = 1 - Math.exp(-dt * (9 - 3.4 * far - (1.2 * i) / lines));
+            ease = 1 - Math.exp(-dt * quick * (9 - 3.4 * far - (1.2 * i) / lines));
           }
           mid[n] += (spot[0] - mid[n]) * ease;
           mid[n + 1] += (spot[1] - mid[n + 1]) * ease;
@@ -2215,6 +2262,11 @@
       pointer.on += (pointer.to - pointer.on) * (1 - Math.exp(-dt * 6));
       var side = pointer.to ? (pointer.x / width) * 2 - 1 : 0;
       lean += (side - lean) * (1 - Math.exp(-dt * 3));
+      if (strip && !dragging) {
+        at.speed += ((at.to - at.now) * 70 - at.speed * 15) * dt;
+        at.now += at.speed * dt;
+      }
+      lay();
       follow(dt);
       draw();
       running = requestAnimationFrame(tick);
@@ -2232,21 +2284,33 @@
       var sum = 0;
       var most = 0;
       words.forEach(function (word) {
-        var one = word.letters.offsetWidth;
-        sum += one;
-        most = Math.max(most, one);
+        word.wide = word.letters.offsetWidth;
+        sum += word.wide;
+        most = Math.max(most, word.wide);
       });
       var room = w - 2 * parseFloat(window.getComputedStyle(list).paddingLeft);
       var size = beside
         ? Math.min((room / (sum + 3 * 72)) * 100, h * 0.3)
-        : Math.min((room / (most + 40)) * 100, h * 0.125);
+        : Math.min(((room * 0.86) / most) * 100, h * 0.3);
       list.style.setProperty("--word", size.toFixed(1) + "px");
+      gap = size * 0.24;
+      words.forEach(function (word) {
+        word.wide *= size / 100;
+        if (beside) word.node.style.translate = "";
+      });
+      if (strip === beside) {
+        strip = !beside;
+        at.now = at.to = active === CALM ? 0 : active;
+        at.speed = 0;
+      }
+      lay();
 
       var tall = canvas.clientHeight;
       if (w === width && tall === height) return;
       width = w;
       height = tall;
       top = Math.min(parseFloat(window.getComputedStyle(root).getPropertyValue("--bar")) || 64, height * 0.3);
+      top = Math.max(top, height - width * 1.25); // never too tall for its width
       lines = Math.round(Math.max(22, Math.min(46, (height - top) / 11)));
       // as many on each block of the street
       points = 12 * Math.round(Math.max(8, Math.min(15, width / 90)));
@@ -2273,6 +2337,19 @@
         likely = setTimeout(function () {
           if (!node.hidden && !chosen) prepare(i === CALM ? "all" : words[i].key);
         }, 220);
+      if (strip && i !== CALM) {
+        // the short way round
+        var way = turnOf(i - Math.round(at.to));
+        at.to = Math.round(at.to) + (way > words.length / 2 ? way - words.length : way);
+        if (active === CALM) active = turnOf(Math.round(at.now)), mark();
+        if (!motion) {
+          at.now = at.to;
+          lay();
+          follow(0);
+          draw();
+        }
+        return;
+      }
       if (i === active) return;
       active = i;
       var box = (i === CALM ? all : words[i].node).getBoundingClientRect();
@@ -2288,6 +2365,9 @@
       words.forEach(function (word, n) {
         word.node.classList.toggle("is-on", n === active);
       });
+      if (active === CALM) return;
+      enter.href = words[active].node.href;
+      enterText.textContent = say("See the {} photos", words[active].count);
     }
     function hold() {
       clearTimeout(timer);
@@ -2298,7 +2378,7 @@
       if (!motion) return;
       timer = setTimeout(function () {
         if (node.hidden || chosen) return;
-        if (!document.hidden) lead((active + 1) % words.length);
+        if (!document.hidden) lead(turnOf((strip ? Math.round(at.to) : active) + 1));
         alone(4200);
       }, ms);
     }
@@ -2307,12 +2387,14 @@
     // from one word to the other, and a tap chooses.
     var pressed = null;
     var dragged = false;
+    var dragging = false; // the row is under the finger
     function point(e) {
       if (chosen) return;
       var box = canvas.getBoundingClientRect();
       pointer.x = e.clientX - box.left;
       pointer.y = e.clientY - box.top;
       pointer.to = 1;
+      if (strip) return hold();
       var under = document.elementFromPoint(e.clientX, e.clientY);
       if (all.contains(under)) return hold(), lead(CALM, true);
       for (var i = 0; i < words.length; i++)
@@ -2321,7 +2403,7 @@
       alone(4200);
     }
     node.addEventListener("pointerdown", function (e) {
-      pressed = [e.clientX, e.clientY];
+      pressed = [e.clientX, e.clientY, at.now, e.timeStamp];
       dragged = false;
       point(e);
     });
@@ -2332,17 +2414,43 @@
         Math.abs(e.clientX - pressed[0]) + Math.abs(e.clientY - pressed[1]) > 14
       )
         dragged = true;
+      if (strip && pressed && dragged && !chosen) {
+        if (active === CALM) active = turnOf(Math.round(at.now)), mark();
+        dragging = motion;
+        at.now = pressed[2] - travel(e);
+      }
       point(e);
     });
     ["pointerup", "pointercancel"].forEach(function (name) {
       window.addEventListener(name, function (e) {
         if (!pressed) return;
+        if (strip && dragged && !chosen) {
+          // a short flick is enough to go on
+          var far = travel(e);
+          var fast = far / Math.max(40, e.timeStamp - pressed[3]);
+          var step = Math.abs(far) > 0.4 || Math.abs(fast) > 0.0009 ? Math.sign(far) : 0;
+          at.to = Math.round(pressed[2]) - step * Math.max(1, Math.round(Math.abs(far)));
+          at.speed = 0;
+          dragging = false;
+          if (!motion) {
+            at.now = at.to;
+            lay();
+            follow(0);
+            draw();
+          }
+        }
         pressed = null;
         if (e.pointerType === "mouse") return;
         pointer.to = 0;
         alone(5000);
       });
     });
+    // how far along the row a drag went, sideways or up and down
+    function travel(e) {
+      var dx = e.clientX - pressed[0];
+      var dy = e.clientY - pressed[1];
+      return (Math.abs(dx) >= Math.abs(dy) ? dx : dy) / (width * 0.62);
+    }
     node.addEventListener("pointerleave", function () {
       pointer.to = 0;
       alone(2500);
@@ -2363,6 +2471,8 @@
         e.preventDefault();
         if (chosen || dragged) return;
         hold();
+        // on the row, the word that peeks in comes forward first
+        if (strip && i !== CALM && i !== active) return lead(i, true), alone(6000);
         lead(i);
         clearTimeout(likely);
         chosen = key;
@@ -2379,6 +2489,13 @@
     }
     words.forEach(function (word, i) {
       pick(word.node, i, word.key);
+    });
+    [enter, canvas].forEach(function (one) {
+      one.addEventListener("click", function (e) {
+        if (!strip || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        if (active !== CALM && !dragged) words[active].node.click();
+      });
     });
     pick(all, CALM, "all");
     window.addEventListener("resize", measure);
@@ -2400,6 +2517,9 @@
         pointer.to = pointer.on = 0;
         node.classList.remove("is-chosen");
         if (active === CALM) active = 0;
+        at.now = at.to = active;
+        at.speed = 0;
+        dragging = false;
         mark();
         if (!motion) drawn = 1;
         measure();

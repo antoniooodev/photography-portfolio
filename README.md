@@ -73,7 +73,7 @@ Phones and wide screens share one design; phones swap the links in the top bar f
 
 - **Home**: the name on one line, the role, the portrait, then the same scenes as on a computer, with photos chosen for an upright screen: each project fills the screen, plays its effect with the scroll and draws back until its photos are whole, one above the others. A burst of shots shows each one whole. At the end the lens moves under the finger; once read, the sentence leaves the screen to the card and the links.
 - **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects, Behind the scenes) with the email address and Instagram at its foot.
-- **Overview**: the choice, with the words in a column, which wake as the finger slides over them; then a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
+- **Overview**: the choice, one huge word at a time with the next one peeking in: the row is dragged, and the lines go from one shape to the other together with the finger; a tap opens the category; then a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole. Project pages keep portrait pairs side by side and end with a compact version of the next project.
 - **Viewer**: swipe sideways to move between photos, pull a photo up or down to close it.
 

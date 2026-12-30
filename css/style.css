@@ -433,7 +433,8 @@ html.menu-open .topbar {
 
 /* The choice it opens on: the categories in large words under a field of fine
    lines, which JS draws in the shape of the one that is on. The words are side
-   by side or, on upright screens, in a column; JS sets their size (--word). */
+   by side; on upright screens their row is wider than the screen and JS moves
+   it, one word at a time. JS sets their size (--word). */
 .choice {
   position: relative;
   display: flex;
@@ -450,7 +451,15 @@ html.menu-open .topbar {
 }
 .choice.is-leaving { opacity: 0; }
 .choice__field { display: block; flex: 1; width: 100%; min-height: 0; }
-.choice__words { flex: none; display: flex; flex-direction: column; padding: 14px var(--edge) 0; }
+.choice__words { position: relative; flex: none; height: calc(var(--word, 100px) * 1.02 + 14px); padding: 14px var(--edge) 0; }
+.choice__words .choice__count { display: none; }
+.choice:not(.is-beside) .choice__word { position: absolute; }
+/* the thread under the row, with a quarter for each word */
+.choice__rail { flex: none; position: relative; height: 1px; margin: 16px var(--edge) 0; overflow: hidden; background: var(--line); transition: opacity 0.35s var(--ease-in-out); }
+.choice__rail span { position: absolute; inset: 0 75% 0 0; background: var(--fg); transform: translateX(calc(var(--at, 0) * 100%)); }
+.choice__rail span + span { margin-left: -100%; margin-right: 100%; }
+.choice:not(.is-beside) .choice__hint { display: none; }
+.is-beside .choice__rail, .is-beside .choice__enter { display: none; }
 .choice__word {
   position: relative;
   display: flex;
@@ -478,10 +487,10 @@ html.menu-open .topbar {
 .choice__foot .mono { color: var(--muted); white-space: nowrap; }
 .choice__all { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-family: var(--font-display); font-size: 23px; letter-spacing: -0.015em; white-space: nowrap; }
 .choice__all .arrow { width: 17px; height: 17px; }
-.is-beside .choice__words { flex-direction: row; justify-content: space-between; }
-.is-beside .choice__count { position: absolute; left: 100%; margin-left: 6px; }
+.is-beside .choice__words { display: flex; justify-content: space-between; height: auto; }
+.is-beside .choice__count { display: block; position: absolute; left: 100%; margin-left: 6px; }
 .is-beside .choice__word:last-child .choice__count { left: auto; right: 0; top: -14px; padding: 0; }
-.choice.is-chosen .choice__foot, .choice.is-chosen .choice__word:not(.is-on) { transition: opacity 0.35s var(--ease-in-out); opacity: 0; animation: none; }
+.choice.is-chosen .choice__rail, .choice.is-chosen .choice__foot, .choice.is-chosen .choice__word:not(.is-on) { transition: opacity 0.35s var(--ease-in-out); opacity: 0; animation: none; }
 html.is-choosing .credit { display: none; }
 /* its title becomes the heading of the page */
 .work.is-chosen .page-head__title > span:first-child { animation: none; }
