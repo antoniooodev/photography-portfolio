@@ -647,8 +647,8 @@ window.SITE = {
       { src: "shelf.mp4", w: 720, h: 1280, sound: true },
     ],
     lead: {
-      en: "Before a picture there is all the rest: carrying, setting up, waiting for the light, starting over.",
-      it: "Prima di un’immagine c’è tutto il resto: portare, montare, aspettare la luce, ricominciare.",
+      en: "My work is rooted in observation. Here is what usually remains outside the frame: the people, the places and the waiting behind every image.",
+      it: "Il mio lavoro nasce dall’osservazione. Qui c’è quello che di solito resta ai margini della scena: le persone, i luoghi e l’attesa dietro ogni immagine.",
     },
     take: {
       clip: { src: "stairs.mp4", w: 1080, h: 1920, sound: true },
@@ -659,16 +659,16 @@ window.SITE = {
       {
         title: { en: "On set", it: "Sul set" },
         text: {
-          en: "Rails, clapperboards, monitors: rooms where a scene is built piece by piece before anyone sees it.",
-          it: "Binari, ciak, monitor: stanze dove una scena si costruisce pezzo per pezzo, prima che qualcuno la veda.",
+          en: "In filmmaking reality is built together: the light, the camera, the actors and a crew working on the same image.",
+          it: "Nel cinema la realtà si costruisce insieme: la luce, la macchina da presa, gli attori e una troupe che lavora alla stessa immagine.",
         },
         notes: [
-          { en: "The rails go down first. Then everyone learns to walk without a sound.", it: "Prima si posano i binari. Poi tutti imparano a camminare senza far rumore." },
-          { en: "On the monitor it is already a film. Around it, cables and coffee.", it: "Nel monitor è già un film. Intorno, cavi e caffè." },
-          { en: "A lamp moved by a hand’s breadth, and it is another room.", it: "Una luce spostata di un palmo, ed è un’altra stanza." },
-          { en: "Silence has to be set up too.", it: "Anche il silenzio va preparato." },
-          { en: "One clap, and nobody breathes.", it: "Un ciak, e nessuno respira." },
-          { en: "Again. This time slower.", it: "Ancora una. Stavolta più lenta." },
+          { en: "From photography to directing: the medium changes, the eye stays the same.", it: "Dalla fotografia alla regia: cambia il mezzo, lo sguardo resta lo stesso." },
+          { en: "On the monitor, the scene. Around it, all the people who make it possible.", it: "Nel monitor, la scena. Intorno, tutte le persone che la rendono possibile." },
+          { en: "I look for a natural atmosphere, even when the light is built.", it: "Cerco un’atmosfera naturale, anche quando la luce è costruita." },
+          { en: "A single detail can hold a whole scene.", it: "Un dettaglio può reggere un’intera scena." },
+          { en: "Then the clapperboard, and everything goes quiet.", it: "Poi il ciak, e si fa silenzio." },
+          { en: "The truest moments often come between two takes.", it: "I momenti più veri arrivano spesso tra una ripresa e l’altra." },
         ],
         items: [
           { src: "01.jpg", w: 2400, h: 1600 },
@@ -686,13 +686,13 @@ window.SITE = {
       {
         title: { en: "In the open", it: "All’aperto" },
         text: {
-          en: "A backpack, a camera and whatever weather the day brings.",
-          it: "Uno zaino, una macchina fotografica e il tempo che fa.",
+          en: "Walking, observing, waiting: outdoors it is the landscape that leads the story.",
+          it: "Camminare, osservare, aspettare: all’aperto è il paesaggio a guidare il racconto.",
         },
         notes: [
-          { en: "Half of the work is walking.", it: "Metà del lavoro è camminare." },
-          { en: "The fog decides the frame. You wait for it to change its mind.", it: "L’inquadratura la decide la nebbia. Si aspetta che cambi idea." },
-          { en: "The light lasts a minute. The way there, a morning.", it: "La luce dura un minuto. La strada per arrivarci, una mattina." },
+          { en: "Before I photograph a place, I walk through it.", it: "Prima di fotografare un luogo, lo attraverso." },
+          { en: "Fog, wind, light: they decide the frame.", it: "La nebbia, il vento, la luce: l’inquadratura la decidono loro." },
+          { en: "Movement is part of the landscape.", it: "Il movimento fa parte del paesaggio." },
         ],
         items: [
           { src: "yellow.mp4", w: 720, h: 1280, sound: true },
@@ -705,12 +705,12 @@ window.SITE = {
       {
         title: { en: "Among people", it: "Tra la gente" },
         text: {
-          en: "Garages, streets, crowds: staying in the middle of things until the picture comes.",
-          it: "Garage, strade, folla: restare in mezzo alle cose finché l’immagine arriva.",
+          en: "I stay close to people, in the places they inhabit, until the moments become spontaneous.",
+          it: "Sto vicino alle persone, nei luoghi che abitano, finché i momenti diventano spontanei.",
         },
         notes: [
-          { en: "You stay until nobody looks at the camera any more.", it: "Si resta finché nessuno guarda più in macchina." },
-          { en: "It happens once. Better to be close.", it: "Succede una volta sola. Meglio essere vicini." },
+          { en: "Stories begin when nobody minds the lens any more.", it: "Le storie iniziano quando nessuno bada più all’obiettivo." },
+          { en: "What I look for happens only once.", it: "Quello che cerco succede una volta sola." },
         ],
         items: [
           { src: "crowd.mp4", w: 720, h: 1280, sound: true },
