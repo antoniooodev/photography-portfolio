@@ -429,90 +429,77 @@ html.menu-open .topbar {
    ========================================================================== */
 
 .work { min-height: 100vh; }
-.work[hidden], .choose[hidden], .reel[hidden] { display: none; }
+.work[hidden], .windows[hidden] { display: none; }
 
-/* The choice on phones: a photo, and the categories in a column under it, one
-   of them large. The whole screen scrolls, a category at a time; JS sets
-   --size and --near (0 to 1) on each. */
-.reel { height: 100vh; height: 100svh; min-height: 400px; transition: opacity 0.25s var(--ease-in-out); }
-.reel.is-leaving { opacity: 0; }
-.reel__scroller { height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
-.reel__scroller::-webkit-scrollbar { display: none; }
-.reel__track { position: relative; }
-.reel__stop { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; }
-.reel__view {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  height: 100vh;
-  height: 100svh;
-  min-height: 400px;
-  padding: calc(var(--bar) + 4px) var(--edge) 14px;
-}
-.reel__stage { position: relative; flex: 1; min-height: 0; animation: fade-in 0.9s var(--ease-out) both; }
-.reel__photo { position: absolute; left: 0; bottom: 0; max-width: none; background: var(--veil); visibility: hidden; }
-.reel__photo.is-on { visibility: visible; }
-.reel__nav { position: relative; flex: none; }
-.reel__item { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; }
-.reel__word {
-  flex: none;
-  width: 0;
-  font-family: var(--font-display);
-  font-size: var(--large, 90px);
-  letter-spacing: -0.035em;
-  line-height: 1;
-  white-space: nowrap;
-  opacity: calc(0.36 + var(--near, 0) * 0.64);
-  transform: scale(var(--size, 1));
-  transform-origin: 0 50%;
-}
-.reel__side { display: flex; align-items: center; gap: 10px; opacity: var(--near, 0); }
-.reel__side .arrow { width: 18px; height: 18px; }
-
-/* The choice it opens on: every photo on a contact sheet, and the categories
-   set large under it. JS places the photos, and sorts them when a category is
-   pointed at. */
-.choose {
+/* The choice it opens on: a window for each category, that fill the page side
+   by side or, on upright screens, one over the other. JS moves them, and sets
+   --near (0 to 1, how open each is), --size (of the title) and --large. */
+.windows {
   display: flex;
   flex-direction: column;
   height: 100vh;
   height: 100svh;
   min-height: 340px;
-  padding: calc(var(--bar) + 4px) var(--edge) 20px;
   transition: opacity 0.25s var(--ease-in-out);
 }
-.choose.is-leaving { opacity: 0; }
-.choose__field { position: relative; flex: 1; min-height: 0; cursor: pointer; animation: fade-in 1.2s var(--ease-out) both; }
-.choose__photo {
+.windows.is-leaving { opacity: 0; }
+.windows__frame { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+/* under the white text of the top bar */
+.windows__frame::after { content: ""; position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(rgba(0, 0, 0, 0.55), transparent); pointer-events: none; }
+.window {
   position: absolute;
   top: 0; left: 0;
-  max-width: none;
-  background: var(--veil);
-  opacity: 0;
-  transform-origin: 0 0;
-  transition: transform 1.15s var(--ease-glide), opacity 0.6s var(--ease-in-out);
-}
-.choose__photo.is-loaded { opacity: 1; }
-.choose__photo.is-out { opacity: 0; transition-delay: 0s !important; transition-duration: 0.6s, 0.35s; }
-.choose__field.is-still .choose__photo { transition: none; }
-.choose__line { display: flex; justify-content: space-between; gap: 16px; padding: 22px 0 14px; color: var(--muted); }
-.choose__nav { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; }
-.choose__item { display: flex; align-items: flex-start; gap: 0.5em; font-size: 11px; transition: opacity 0.6s var(--ease-in-out); }
-.choose__word {
   overflow: hidden;
-  padding-bottom: 0.14em;
-  margin-bottom: -0.06em;
-  font-family: var(--font-display);
-  font-size: min(8.3vw, 18vh);
-  letter-spacing: -0.035em;
-  line-height: 0.95;
+  color: #fff;
+  contain: strict;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: window-in 1.3s var(--ease-glide) calc(var(--i) * 110ms) both;
 }
-.choose__word > span { display: inline-block; animation: rise-in 1.3s var(--ease-glide) calc(var(--i) * 70ms + 0.15s) both; }
-.choose__count { padding-top: 0.9em; color: var(--muted); letter-spacing: 0.04em; line-height: 1; }
-.is-sorting .choose__item { opacity: 0.26; }
-.is-sorting .choose__item.is-on { opacity: 1; }
+@keyframes window-in { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+.window__shot { position: absolute; inset: 0; overflow: hidden; visibility: hidden; clip-path: inset(100% 0 0 0); }
+.window__shot img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; background: #1b1b1a; }
+.window__shot.is-under { visibility: visible; clip-path: none; }
+.window__shot.is-on { z-index: 1; visibility: visible; clip-path: inset(0); transition: clip-path 1.2s var(--ease-glide); }
+.window__shade {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(transparent 45%, rgba(0, 0, 0, 0.55)), rgba(0, 0, 0, calc(0.24 * (1 - var(--near, 0))));
+  transition: opacity 0.5s var(--ease-in-out);
+}
+.window__label {
+  position: absolute;
+  z-index: 3;
+  left: var(--edge);
+  bottom: 18px;
+  display: flex;
+  align-items: flex-start;
+  font-size: var(--large, 120px);
+  line-height: 0.9;
+  white-space: nowrap;
+  transform: scale(var(--size, 0.5));
+  transform-origin: 0 100%;
+}
+.window__word { font-family: var(--font-display); letter-spacing: -0.035em; padding-bottom: 0.1em; }
+.window__count { padding: 0.9em 0 0 0.8em; font-size: 12px; line-height: 1; opacity: var(--near, 0); }
+.window__go { position: absolute; z-index: 3; right: var(--edge); bottom: 34px; opacity: var(--near, 0); transform: translateX(calc((1 - var(--near, 0)) * -14px)); }
+.window__go .arrow { display: block; width: 26px; height: 26px; stroke-width: 1.1; }
+.window:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+.windows.is-chosen .window__label, .windows.is-chosen .window__go { transition: opacity 0.35s var(--ease-in-out); opacity: 0; }
+.windows.is-chosen .window.is-chosen .window__label { opacity: 1; }
+.windows__foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; padding: 0 var(--edge); }
+.windows__foot .mono { color: var(--muted); white-space: nowrap; }
+.windows__all { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-family: var(--font-display); font-size: 23px; letter-spacing: -0.015em; white-space: nowrap; }
+.windows__all .arrow { width: 17px; height: 17px; }
+.is-upright .window__label { bottom: 6px; }
+.is-upright .window__go { bottom: 20px; }
+html.is-choosing .credit { display: none; }
+html.is-choosing .topbar__left { opacity: 0.9; }
+/* its title becomes the heading of the page */
+.work.is-chosen .page-head__title > span:first-child { animation: none; }
+html.is-sorting::view-transition-group(chosen) { z-index: 4; }
 
 /* JS groups the photos into .work__row lines, choosing the breaks so every
    row stays close to --row in height. Inside a row each tile grows in
@@ -533,7 +520,8 @@ html.menu-open .topbar {
    the ones in view); in browsers that cannot, they fade out and in. */
 html.is-sorting::view-transition-group(*) { animation-duration: 0.95s; animation-timing-function: var(--ease-glide); }
 html.is-sorting::view-transition-old(root), html.is-sorting::view-transition-new(root) { animation-duration: 0.45s; }
-html.is-sorting::view-transition-old(*), html.is-sorting::view-transition-new(*) { height: 100%; }
+html.is-sorting::view-transition-old(*), html.is-sorting::view-transition-new(*) { height: 100%; object-fit: cover; }
+html.is-sorting::view-transition-old(chosen), html.is-sorting::view-transition-new(chosen) { object-fit: contain; object-position: 0 100%; }
 html.is-sorting .dock { view-transition-name: dock; }
 html.is-sorting::view-transition-group(dock) { z-index: 5; }
 .tile.is-still, .tile.is-still * { transition: none !important; }
@@ -1298,6 +1286,7 @@ html.is-dark {
 
 /* the smallest phones: the floating bar keeps the categories only */
 @media (max-width: 359px) {
+  .windows__foot .mono { display: none; }
   .dock__item { padding-left: 9px; padding-right: 9px; }
 }
 

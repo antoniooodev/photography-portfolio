@@ -22,7 +22,7 @@ Entering the site, a black screen on which the signature writes itself, stroke b
 
 ### Overview
 
-It opens on a choice: every photo of the site on one small contact sheet, whole, and the categories set large under it. Pointing at a category sorts the sheet: its photos come together and grow until they fill it, the others step back. Left alone it sorts itself, one category after the other. Choosing one, the photos leave the sheet for their places on the page.
+It opens on a choice: a window for each category, that fill the page side by side or, on upright screens, one over the other. They widen under the pointer, or the finger, as if they were one soft thing, while the photos in them stay still and show more of themselves; left alone, they open in turn. A window that stays open goes on to its next photo. Choosing one, it opens to the whole screen, then its photo goes to its place on the page and its title becomes the heading. A line under them leads to every photo.
 
 Then a large heading with the number of photos, and the photos, with a filter to change the choice: a frosted bar that floats at the bottom of the screen, with a soft pill that slides to the chosen category. Choosing a category, the photos that stay glide to their new places and the others fade; the address follows the filter, so Back returns to the previous one, and then to the choice. The photos sit in justified rows: photos of a row share one height and stay whole, and the row breaks are chosen so every row is close to the same height. A click opens the photo full screen, growing out of its place in the grid.
 
@@ -73,7 +73,7 @@ Phones and wide screens share one design; phones swap the links in the top bar f
 
 - **Home**: the name on one line, the role, the portrait, then the same scenes as on a computer, with photos chosen for an upright screen: each project fills the screen, plays its effect with the scroll and draws back until its photos are whole, one above the others. A burst of shots shows each one whole. At the end the lens moves under the finger; once read, the sentence leaves the screen to the card and the links.
 - **Top bar**: the name and Menu on one line. Menu unrolls a full-screen index (Home, Overview, Projects, Behind the scenes) with the email address and Instagram at its foot.
-- **Overview**: the choice is one photo, as large as it can be, over the categories in a column, one of them large: scrolling, the large one passes from a category to the next and the photos between them flick by; a tap opens a category. Then a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
+- **Overview**: the windows of the choice one over the other, which follow the finger; then a large heading with the count, the same floating bar to filter by category, and one editorial column with numbered captions, where portraits drift a little as they pass, and photos give slightly under the finger.
 - **Projects**: one under the other, each cover whole. Project pages keep portrait pairs side by side and end with a compact version of the next project.
 - **Viewer**: swipe sideways to move between photos, pull a photo up or down to close it.
 
@@ -135,6 +135,7 @@ Open **`js/data.js`** and change:
 | `home.credit` | The small line under the signature while it writes itself |
 | `info.bio`, `info.availability` | Bio (one item per paragraph; on the home page `[word](category)` links a word to a category) and availability status |
 | `info.portrait`, `info.sections`, `info.contact` | Portrait, rows of details (title, lines, optional note), and the sentence (`lead`) and short `note` of the contacts that close the info page |
+| `overview` | The photos in the windows the overview opens on, for each category, with the point of each to keep in the middle (`focus`) |
 | `projects` | Your projects (see below) |
 | `singles` | Photos that belong to no project, in `images/overview/`: they are only in the overview, in series, each photo with its `category` |
 | `bts` | The page behind the scenes: its texts, the opening clips, the clip next to its photo (`take`) and the photos, clips and notes of each chapter |
@@ -173,7 +174,7 @@ Open **`js/data.js`** and change:
 
 **Clips behind the scenes** go in `images/bts/`, about ten seconds each, 720 pixels wide, with their first frame next to them (`clip.mp4`, `clip.jpg`). `sound: true` on a clip that has one shows the button to hear it.
 
-**After adding photos**, make their lighter copies: `./scripts/resize.sh` (macOS; needs `cwebp`: `brew install webp`). It writes a WebP 320, one 640 and one 1280 pixels wide for every photo into `320/`, `640/` and `1280/` next to it (the smallest is for the contact sheet of the overview), converting only new or changed photos. For this, give `w` and `h` as the photo's size in pixels; a photo without copies still shows, from the original.
+**After adding photos**, make their lighter copies: `./scripts/resize.sh` (macOS; needs `cwebp`: `brew install webp`). It writes a WebP 640 and one 1280 pixels wide for every photo into `640/` and `1280/` next to it, converting only new or changed photos. For this, give `w` and `h` as the photo's size in pixels; a photo without copies still shows, from the original.
 
 **The signature** is in `js/signature.js`: the shape of each letter and the strokes of the pen that writes it, from the typeface [Mrs Saint Delafield](https://fonts.google.com/specimen/Mrs+Saint+Delafield) (SIL Open Font License). Another name needs its own letters there.
 
@@ -194,7 +195,7 @@ Open **`js/data.js`** and change:
 
 **Keeping the photos out of the repository.** `images/` is ignored by git, so the photos never enter the history of the code. The workflow fetches them from a second, private repository when it publishes:
 
-1. Create a private repository and push to it the contents of `images/`: the project folders, `bts/` and `info/`, with their `320/`, `640/` and `1280/` copies (not `drive/`).
+1. Create a private repository and push to it the contents of `images/`: the project folders, `bts/` and `info/`, with their `640/` and `1280/` copies (not `drive/`).
 2. Create a fine-grained personal access token with read-only access to that repository's *Contents*, and add it to this repository as the secret `PHOTOS_TOKEN` (**Settings → Secrets and variables → Actions**).
 3. In the same place, add the variable `PHOTOS_REPOSITORY` with the private repository's name, as `owner/name`.
 4. On your computer make `images/` a working copy of the same repository, so the site you see while working uses the same files as the published one: `git clone https://github.com/owner/name.git images`, then `git -C images pull` to update it. New photos and clips are committed and pushed from there (`git -C images add`, `commit`, `push`) before publishing the site.
@@ -231,7 +232,7 @@ photography-portfolio/
 │   ├── resize.sh         Makes the lighter WebP copies of the photos
 │   └── serve.py          Local server for working on the site
 ├── images/               Not in the repository (see Publish)
-│   ├── <project-slug>/   One folder per project: 01.jpg, 02.jpg, … (and 320/, 640/, 1280/ copies)
+│   ├── <project-slug>/   One folder per project: 01.jpg, 02.jpg, … (and 640/, 1280/ copies)
 │   ├── bts/              Photos and clips from behind the scenes
 │   └── info/
 │       └── portrait.jpg  Portrait on the info page

@@ -251,13 +251,6 @@
     return url;
   }
 
-  // The smallest copy of all, for the contact sheet of the overview.
-  function tiny(url, image) {
-    return image.w > 320
-      ? url.replace(/([^/]+)\.\w+$/, "320/$1.webp")
-      : url;
-  }
-
   // Photos start loading well before they scroll into view (a screen and a
   // half ahead), in the size they are shown at.
   var loader =
@@ -845,7 +838,7 @@
     );
     onResize(function () {
       var room = heading.clientWidth - number.offsetWidth - 6;
-      if (room > 0) fitLines(heading, [title], room);
+      if (room > 0) fitLines(heading, [number.previousSibling.textContent], room);
     });
     return number;
   }
@@ -1567,7 +1560,7 @@
   // a narrower one, alternately on the left and on the right, each photo
   // with a numbered caption.
   //
-  // The page opens on a choice (see chooser()); the address says what was
+  // The page opens on a choice (see windows()); the address says what was
   // chosen: ?c=<category>, or ?c=all for every photo.
   function renderWork() {
     // null: still to choose
@@ -1588,13 +1581,30 @@
 
     // The tiles of a category, or of every category without a slug. A tile is
     // made once: when the filter changes, its photo is there already.
+    // The photos that were on show in the choice come first.
     var made = {};
+    var leads = [];
+    function listed(slug) {
+      var list = photosIn(slug);
+      return leads
+        .map(function (url) {
+          return list.find(function (item) {
+            return src(item.folder, item.image) === url;
+          });
+        })
+        .filter(Boolean)
+        .concat(
+          list.filter(function (item) {
+            return leads.indexOf(src(item.folder, item.image)) < 0;
+          }),
+        );
+    }
     function build(slug) {
       items = [];
       tiles = [];
       ratios = [];
       var portraits = 0;
-      photosIn(slug).forEach(function (item, n) {
+      listed(slug).forEach(function (item, n) {
         var name = item.title;
         var url = src(item.folder, item.image);
         var known = made[url];
@@ -1769,8 +1779,7 @@
     }
 
     // The photos in view, named, so that the browser moves each one from its
-    // old place to the new one; also from the contact sheet of the choice to
-    // the grid, and back.
+    // old place to the new one; also from the choice to the grid, and back.
     var order = {};
     photosIn().forEach(function (item, i) {
       order[src(item.folder, item.image)] = "shot-" + i;
@@ -1787,13 +1796,15 @@
         if (seen) now[url] = true;
       });
       if (on && !choice.node.hidden && chosen)
-        photosIn(current && current.slug)
+        listed(current && current.slug)
           .slice(0, 24)
           .forEach(function (item) {
             now[src(item.folder, item.image)] = true;
           });
       choice.name(on && !choice.node.hidden ? (chosen ? now : lately) : {}, order);
       lately = now;
+      heading.style.viewTransitionName =
+        on && chosen && current && !section.hidden ? "chosen" : "";
     }
 
     // Choosing a category, the photos that stay glide to their new places and
@@ -1822,11 +1833,12 @@
       mark();
       showDock();
       if (chosen) prepare(chosen);
+      if (!choice.node.hidden) section.classList.add("is-chosen");
       if (!motion) return swap(), reveal(tiles);
 
       // the first photos of the new choice, ready before the change
       var ready = Promise.all(
-        (chosen ? photosIn(current && current.slug) : [])
+        (chosen ? listed(current && current.slug) : [])
           .slice(0, phoneQuery.matches ? 4 : 9)
           .map(function (item) {
             var one = made[src(item.folder, item.image)];
@@ -1951,37 +1963,36 @@
       var grid = Boolean(chosen);
       choice.show(!grid);
       section.hidden = !grid;
+      heading.textContent = current ? current.title : say("Overview");
+      window.dispatchEvent(new Event("resize")); // heading and top bar
       if (!grid) return;
       build(current && current.slug);
       laidOut = "";
       layout();
       count.textContent = pad(tiles.length);
-      window.dispatchEvent(new Event("resize")); // the heading finds its size
     }
-    // phones have a choice of their own
-    function makeChoice() {
-      return (phoneQuery.matches ? reel : chooser)(function (key) {
-        select(key, true);
-      }, prepare);
-    }
-    var choice = makeChoice();
-    phoneQuery.addEventListener("change", function () {
-      var old = choice.node;
-      choice.show(false);
-      choice = makeChoice();
-      old.replaceWith(choice.node);
-      choice.show(!chosen);
+    var choice = windows(function (key, urls) {
+      leads = urls;
+      select(key, true);
+    }, function (key, urls) {
+      leads = urls;
+      prepare(key);
     });
     var section = el("section", { class: "work" }, [title, grid]);
     app.appendChild(choice.node);
     app.appendChild(section);
     grid.appendChild(probe);
     count = pageHead(section, grid, say("Overview"), 0);
+    var heading = count.previousSibling;
     document.body.appendChild(dock);
     show();
     reveal(tiles);
 
-    topbar();
+    topbar({
+      media: function () {
+        return choice.node.hidden ? null : choice.node;
+      },
+    });
     navigation("overview");
     mark(true);
     onResize(function () {
@@ -2005,454 +2016,376 @@
       }).observe(foot);
   }
 
-  // The choice on phones: one photo, whole and as large as it can be, and the
-  // categories in a column under it, one of them large. Scrolling, the large
-  // one passes from a category to the next, and the photos between them flick
-  // by. A tap on any of them, or on the photo, opens it.
-  function reel(choose, prepare) {
-    var kinds = site.categories.map(function (c) {
-      return { key: c.slug, title: c.title, items: photosIn(c.slug) };
-    });
-    // the photo of each category is the first of its page; "all" takes others,
-    // upright ones, which fill the screen of a phone better
-    var taken = kinds.map(function (kind) {
-      return kind.items[0].image;
-    });
-    kinds.unshift({ key: "all", title: say("All"), items: photosIn() });
-    var last = kinds.length - 1;
-    var shots = []; // { at, item }: from which point of the scroll it is seen
-    kinds.forEach(function (kind, i) {
-      var own = kind.items.filter(function (item) {
-        return i || (isPortrait(item.image) && taken.indexOf(item.image) < 0);
-      });
-      if (i && motion) {
-        shots.push({ at: i - 0.5, item: own[2] || own[0] });
-        shots.push({ at: i - 0.32, item: own[1] || own[0] });
-      }
-      shots.push({ at: i ? i - (motion ? 0.15 : 0.5) : -1, item: own[0] });
-      if (i < last && motion) {
-        shots.push({ at: i + 0.15, item: own[3] || own[0] });
-        shots.push({ at: i + 0.32, item: own[4] || own[0] });
-      }
-    });
-    var stage = el("div", { class: "reel__stage", "aria-hidden": "true" });
-    shots.forEach(function (shot) {
-      shot.url = src(shot.item.folder, shot.item.image);
-      shot.img = el("img", { class: "reel__photo", alt: "", decoding: "async" });
-      stage.appendChild(shot.img);
-    });
+  // The opening of the overview: a window for each category, side by side, or
+  // one over the other on upright screens, that fill the page. They widen under
+  // the pointer, or the finger, as if they were one soft thing; the photos in
+  // them stay still, and the window shows more or less of them. Left alone they
+  // open in turn. A window that stays open goes on to its next photo. Choosing
+  // one, it opens to the whole screen, and its photo goes to its place on the
+  // page. The photos are in js/data.js, at `overview`.
+  // `choose(key, urls)` is called with the choice and the photos on show,
+  // `prepare(key, urls)` when it is likely.
+  function windows(choose, prepare) {
+    var GROW = 2.5; // how much wider than the others the open one is
+    var REST = 0.5; // the size of a title at rest
 
-    var links = kinds.map(function (kind, i) {
-      var link = el("a", { class: "reel__item", href: "work.html?c=" + kind.key }, [
-        el("span", { class: "reel__word", text: kind.title }),
-        el("span", { class: "reel__side mono" }, [
-          el("span", { text: say("{} photos", kind.items.length) }),
-          arrow(),
-        ]),
+    var panes = site.categories.map(function (c, i) {
+      var items = photosIn(c.slug);
+      var shots = site.overview[c.slug].map(function (entry) {
+        var item = items.find(function (it) {
+          return it.folder === entry.folder && it.image.src === entry.src;
+        });
+        var focus = entry.focus.split(" ").map(parseFloat);
+        var img = el("img", { alt: "", decoding: "async" });
+        return {
+          url: src(item.folder, item.image),
+          image: item.image,
+          r: ratio(item.image),
+          x: focus[0] / 100,
+          y: focus[1] / 100,
+          img: img,
+          node: el("span", { class: "window__shot" }, [img]),
+        };
+      });
+      var word = el("span", { class: "window__word", text: c.title });
+      var label = el("span", { class: "window__label" }, [
+        word,
+        el("span", { class: "window__count mono", text: String(items.length) }),
       ]);
-      link.addEventListener("click", function (e) {
-        e.preventDefault();
-        choose(kind.key);
-      });
-      link.addEventListener("focus", function () {
-        if (link.matches(":focus-visible")) scroller.scrollTop = i * step;
-      });
-      return link;
+      var node = el(
+        "a",
+        { class: "window", href: "work.html?c=" + c.slug },
+        shots
+          .map(function (shot) {
+            return shot.node;
+          })
+          .concat([
+            el("span", { class: "window__shade" }),
+            label,
+            el("span", { class: "window__go" }, [arrow()]),
+          ]),
+      );
+      node.style.setProperty("--i", i);
+      shots[0].node.classList.add("is-on");
+      return { key: c.slug, node: node, shots: shots, on: 0, word: word };
     });
-    var nav = el(
+    var last = panes.length - 1;
+    var frame = el(
       "nav",
-      { class: "reel__nav", "aria-label": say("Filter by category") },
-      links,
+      { class: "windows__frame", "aria-label": say("Filter by category") },
+      panes.map(function (pane) {
+        return pane.node;
+      }),
     );
-    var stops = kinds.map(function () {
-      return el("i", { class: "reel__stop" });
-    });
-    var track = el("div", { class: "reel__track" }, [
-      el("div", { class: "reel__view" }, [stage, nav]),
+    var all = el("a", { class: "windows__all", href: "work.html?c=all" }, [
+      el("span", { class: "u", text: say("All {} photos", photosIn().length) }),
+      arrow(),
     ]);
-    stops.forEach(function (stop) {
-      track.appendChild(stop);
-    });
-    var scroller = el("div", { class: "reel__scroller" }, [track]);
-    var node = el("section", { class: "reel", hidden: "" }, [
+    var node = el("section", { class: "windows", hidden: "" }, [
       el("h1", { class: "visually-hidden", text: say("Overview") }),
-      scroller,
+      frame,
+      el("div", { class: "windows__foot" }, [
+        el("span", { class: "mono", text: say("Choose what to look at") }),
+        all,
+      ]),
     ]);
 
-    var step = 1; // how far the finger goes from one category to the next
-    var small = 0;
-    var large = 0;
-    var place = 0; // 0: all, 1: the first category, ...
-    var lean = 0; // on arrival the column rolls into its place
-    var shown = null;
+    var wide = true; // side by side
+    var length = 1; // along the windows
+    var cross = 1;
+    var large = 1; // the size of the title of the open one
+    // which one is open (0 to 3, also in between), and how much
+    var at = { now: 0, to: 0, speed: 0 };
+    var open = { now: 0, to: 0, speed: 0 };
+    var whole = 0; // 0 to 1: the chosen one opens to the whole screen
+    var chosen = null;
+
+    function measure() {
+      if (node.hidden) return;
+      var w = frame.clientWidth;
+      var h = frame.clientHeight;
+      if (!w || !h) return;
+      wide = w > h;
+      length = wide ? w : h;
+      cross = wide ? h : w;
+      large = wide ? Math.min(w * 0.095, h * 0.24) : Math.min(w * 0.23, h * 0.13);
+      frame.style.setProperty("--large", large.toFixed(1) + "px");
+      node.classList.toggle("is-upright", !wide);
+      var most = (length * (1 + GROW)) / (last + 1 + GROW);
+      panes.forEach(function (pane) {
+        pane.shots.forEach(function (shot) {
+          // large enough for the window at its widest
+          var box = wide ? [most, cross] : [cross, most];
+          shot.w = Math.max(box[0], box[1] * shot.r) * 1.02;
+          shot.h = shot.w / shot.r;
+          shot.img.style.width = shot.w.toFixed(1) + "px";
+          shot.img.style.height = shot.h.toFixed(1) + "px";
+        });
+        fetchShot(pane, 0);
+      });
+      draw();
+    }
+    function fetchShot(pane, n) {
+      var shot = pane.shots[n % pane.shots.length];
+      if (shot.asked) return;
+      shot.asked = true;
+      shot.img.src = copyFor(
+        shot.url,
+        shot.image,
+        Math.min(shot.w, 1280 / (window.devicePixelRatio || 1)),
+      );
+    }
 
     function draw() {
-      var p = Math.max(0, Math.min(last, place + lean));
-      var y = 0;
-      links.forEach(function (link, i) {
-        var near = Math.max(0, 1 - Math.abs(i - p));
-        near = near * near * (3 - 2 * near);
-        var high = small + (large - small) * near;
-        link.style.transform = "translateY(" + y.toFixed(2) + "px)";
-        link.style.height = high.toFixed(2) + "px";
-        link.style.setProperty("--size", (high / large).toFixed(4));
-        link.style.setProperty("--near", near.toFixed(3));
-        y += high;
+      var weights = panes.map(function (pane, i) {
+        var d = (i - at.now) / 0.6;
+        pane.near = Math.exp(-d * d) * open.now;
+        return 1 + GROW * pane.near;
       });
-      var now = shots[0];
-      shots.forEach(function (shot) {
-        if (p >= shot.at) now = shot;
-      });
-      if (now !== shown) {
-        if (shown) shown.img.classList.remove("is-on");
-        now.img.classList.add("is-on");
-        shown = now;
-      }
-    }
-
-    function measure() {
-      if (node.hidden) return;
-      small = Math.max(32, Math.min(44, scroller.clientHeight * 0.052));
-      large = scroller.clientWidth * 0.235;
-      nav.style.height = small * last + large + "px";
-      nav.style.setProperty("--large", large + "px");
-      var width = stage.clientWidth;
-      var height = stage.clientHeight;
-      step = Math.round(scroller.clientHeight * 0.42);
-      track.style.height = scroller.clientHeight + step * last + "px";
-      stops.forEach(function (stop, i) {
-        stop.style.top = i * step + "px";
-      });
-      shots.forEach(function (shot) {
-        var r = ratio(shot.item.image);
-        var w = Math.min(width, height * r);
-        shot.img.style.width = w.toFixed(1) + "px";
-        shot.img.style.height = (w / r).toFixed(1) + "px";
-        if (!shot.img.getAttribute("src"))
-          shot.img.src = copyFor(shot.url, shot.item.image, Math.min(w, 320));
-      });
-      scroller.scrollTop = place * step;
-      draw();
-    }
-    window.addEventListener("resize", measure);
-
-    var likely = 0;
-    scroller.addEventListener(
-      "scroll",
-      function () {
-        if (node.hidden) return;
-        place = scroller.scrollTop / step;
-        lean = 0;
-        draw();
-        clearTimeout(likely);
-        likely = setTimeout(function () {
-          if (!node.hidden) prepare(kinds[Math.round(place)].key);
-        }, 220);
-      },
-      { passive: true },
-    );
-    stage.addEventListener("click", function () {
-      choose(kinds[Math.max(0, Math.min(last, Math.round(place)))].key);
-    });
-
-    var arrived = false;
-    function arrive() {
-      if (arrived || !motion) return;
-      arrived = true;
-      var from = performance.now() + 150;
-      lean = 1;
-      draw();
-      requestAnimationFrame(function roll(now) {
-        if (!lean) return;
-        var t = Math.max(0, Math.min(1, (now - from) / 1300));
-        lean = Math.pow(1 - t, 3);
-        draw();
-        if (t < 1) requestAnimationFrame(roll);
-      });
-    }
-
-    return {
-      node: node,
-      show: function (on) {
-        // back from a category, it is there that it opens
-        var at = Math.round(place);
-        node.hidden = !on;
-        clearTimeout(likely);
-        if (!on) return;
-        place = at;
-        measure();
-        arrive();
-      },
-      name: function (urls, names) {
-        shots.forEach(function (shot) {
-          shot.img.style.viewTransitionName =
-            shot === shown && urls[shot.url] ? names[shot.url] : "";
-        });
-      },
-    };
-  }
-
-  // The opening of the overview: every photo of the site on one small contact
-  // sheet, and under it the categories, set large. Pointing at a category sorts
-  // the sheet: its photos come together and grow until they fill it, the others
-  // step back. Left alone, it sorts itself, one category after the other.
-  // `choose(key)` is called with the choice, `prepare(key)` when it is likely.
-  function chooser(choose, prepare) {
-    var all = photosIn();
-    var kinds = [{ slug: "all", title: say("All") }].concat(site.categories);
-    var lists = {}; // key: the photos, as places in `all`
-    kinds.forEach(function (kind) {
-      lists[kind.slug] = all
-        .map(function (item, i) {
-          return i;
-        })
-        .filter(function (i) {
-          var own = all[i].project ? all[i].project : all[i].image;
-          return kind.slug === "all" || own.category === kind.slug;
-        });
-    });
-
-    var field = el("div", { class: "choose__field", "aria-hidden": "true" });
-    var minis = all.map(function (item) {
-      var img = el("img", { class: "choose__photo", alt: "", decoding: "async" });
-      img.addEventListener("load", function () {
-        img.classList.add("is-loaded");
-      });
-      field.appendChild(img);
-      return img;
-    });
-    var number = el("span", { text: say("{} photos", all.length) });
-    var links = kinds.map(function (kind, i) {
-      var link = el(
-        "a",
-        { class: "choose__item", href: "work.html?c=" + kind.slug },
-        [
-          el("span", { class: "choose__word" }, [
-            el("span", { text: kind.title }),
-          ]),
-          el("span", {
-            class: "choose__count mono",
-            text: String(lists[kind.slug].length),
-          }),
-        ],
-      );
-      link.style.setProperty("--i", i);
-      return link;
-    });
-    var nav = el(
-      "nav",
-      { class: "choose__nav", "aria-label": say("Filter by category") },
-      links,
-    );
-    var node = el("section", { class: "choose", hidden: "" }, [
-      el("h1", { class: "visually-hidden", text: say("Overview") }),
-      field,
-      el("p", { class: "choose__line mono", "aria-hidden": "true" }, [
-        el("span", { text: say("Choose what to look at") }),
-        number,
-      ]),
-      nav,
-    ]);
-
-    // Where each photo of a list goes: rows of the same height, each from side
-    // to side, as many as make the photos largest.
-    var places = {};
-    function arrange(key, width, height) {
-      var ratios = lists[key].map(function (i) {
-        return ratio(all[i].image);
-      });
-      var total = ratios.reduce(function (a, b) {
+      var sum = weights.reduce(function (a, b) {
         return a + b;
       }, 0);
-      var least = (width < 600 ? 3 : 6) * (ratios.length > 60 ? 1 : 1.8);
-      var best = null;
-      for (var count = 1; count <= Math.min(ratios.length, 24); count++) {
-        // breaks where the rows come out as equal as they can
-        var rows = [];
-        var from = 0;
-        var sum = 0;
-        var passed = 0;
-        ratios.forEach(function (r, n) {
-          sum += r;
-          passed += r;
-          var after = ratios[n + 1] || 0;
-          var end = (total * (rows.length + 1)) / count;
-          if (n < ratios.length - 1 && passed + after / 2 < end) return;
-          if (n < ratios.length - 1 && rows.length === count - 1) return;
-          rows.push({ from: from, to: n + 1, sum: sum });
-          from = n + 1;
-          sum = 0;
+      var from = 0;
+      panes.forEach(function (pane, i) {
+        var size = (weights[i] / sum) * length;
+        size += ((pane === chosen ? length : 0) - size) * whole;
+        var w = wide ? size : cross;
+        var h = wide ? cross : size;
+        var style = pane.node.style;
+        style.width = w.toFixed(2) + "px";
+        style.height = h.toFixed(2) + "px";
+        style.transform = wide
+          ? "translateX(" + from.toFixed(2) + "px)"
+          : "translateY(" + from.toFixed(2) + "px)";
+        style.setProperty("--near", pane.near.toFixed(3));
+        style.setProperty("--size", (REST + (1 - REST) * pane.near).toFixed(4));
+        from += size;
+        // the photo keeps its point of interest in the middle of the window
+        pane.shots.forEach(function (shot, n) {
+          if (n !== pane.on && n !== pane.before) return;
+          var s = Math.max(1 + 0.07 * (1 - pane.near) * (1 - whole), w / shot.w, h / shot.h);
+          var x = Math.max(w - shot.w * s, Math.min(0, w / 2 - shot.x * shot.w * s));
+          var y = Math.max(h - shot.h * s, Math.min(0, h / 2 - shot.y * shot.h * s));
+          shot.img.style.transform =
+            "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px) scale(" + s.toFixed(4) + ")";
         });
-        var tall = rows.reduce(function (h, row) {
-          return Math.min(h, (width - least * (row.to - row.from - 1)) / row.sum);
-        }, (height - least * (rows.length - 1)) / rows.length);
-        if (!best || tall > best.tall) best = { rows: rows, tall: tall };
+      });
+    }
+
+    // Two springs move everything.
+    var running = 0;
+    var before = 0;
+    function spring(v, dt) {
+      v.speed += ((v.to - v.now) * 90 - v.speed * 17) * dt;
+      v.now += v.speed * dt;
+      return Math.abs(v.to - v.now) > 0.0005 || Math.abs(v.speed) > 0.0005;
+    }
+    function tick(now) {
+      var dt = Math.min(0.04, (now - before) / 1000 || 0.016);
+      before = now;
+      var more = false;
+      for (var k = 0; k < 2; k++) {
+        more = spring(at, dt / 2) || more;
+        more = spring(open, dt / 2) || more;
       }
-      var out = [];
-      var many = best.rows.length;
-      var room = height - best.tall * many;
-      var between = many > 1 ? Math.min(room / (many - 1), least * 4) : 0;
-      var y = (room - between * (many - 1)) / 2;
-      best.rows.forEach(function (row) {
-        var n = row.to - row.from;
-        var gap = n > 1 ? (width - best.tall * row.sum) / (n - 1) : 0;
-        var x = 0;
-        for (var k = row.from; k < row.to; k++) {
-          var w = best.tall * ratios[k];
-          out.push({ x: x, y: y, w: w });
-          x += w + gap;
-        }
-        y += best.tall + between;
-      });
-      return out;
+      if (chosen && whole < 1) {
+        chosen.time = Math.min(1, (chosen.time || 0) + dt / 0.8);
+        whole = 1 - Math.pow(1 - chosen.time, 4);
+        more = true;
+      }
+      draw();
+      running = more && !node.hidden ? requestAnimationFrame(tick) : 0;
+    }
+    function go() {
+      if (!motion) {
+        at.now = at.to;
+        open.now = open.to;
+        return draw();
+      }
+      if (running) return;
+      before = performance.now();
+      running = requestAnimationFrame(tick);
     }
 
-    var active = null; // null: the whole sheet, nothing pointed at
-    function sort(key) {
-      active = key;
-      var list = lists[key || "all"];
-      var spots = places[key || "all"];
-      var rank = {};
-      list.forEach(function (i, n) {
-        rank[i] = n;
+    // The one that is open: after a while it goes on to its next photo, which
+    // rises over the last one.
+    var current = -1;
+    var turning = 0;
+    var likely = 0;
+    function dwell(i) {
+      if (i === current) return;
+      current = i;
+      clearTimeout(turning);
+      clearTimeout(likely);
+      fetchShot(panes[i], panes[i].on + 1);
+      if (held)
+        likely = setTimeout(function () {
+          if (!node.hidden && !chosen) prepare(panes[i].key, [showing(panes[i])]);
+        }, 220);
+      if (motion) turning = setTimeout(turn, 2300);
+    }
+    function turn() {
+      var pane = panes[current];
+      if (node.hidden || chosen || !pane) return;
+      var n = (pane.on + 1) % pane.shots.length;
+      var next = pane.shots[n];
+      if (document.hidden || !next.img.complete || !next.img.naturalWidth) {
+        turning = setTimeout(turn, 500);
+        return;
+      }
+      pane.shots.forEach(function (shot) {
+        shot.node.classList.remove("is-on", "is-under");
       });
-      minis.forEach(function (img, i) {
-        var spot = spots[rank[i]];
-        img.classList.toggle("is-out", !spot);
-        if (!spot) return;
-        // it is laid out at its largest and made smaller, so it stays sharp
-        img.style.transitionDelay = rank[i] * (240 / list.length) + "ms";
-        img.style.transform =
-          "translate(" +
-          spot.x.toFixed(1) +
-          "px," +
-          spot.y.toFixed(1) +
-          "px) scale(" +
-          (spot.w / img.wide).toFixed(4) +
-          ")";
-      });
-      nav.classList.toggle("is-sorting", Boolean(key));
-      links.forEach(function (link, i) {
-        link.classList.toggle("is-on", kinds[i].slug === key);
-      });
-      number.textContent = say("{} photos", list.length);
+      pane.shots[pane.on].node.classList.add("is-under");
+      pane.before = pane.on;
+      pane.on = n;
+      draw();
+      next.node.classList.add("is-on");
+      fetchShot(pane, n + 1);
+      turning = setTimeout(turn, 2700);
+    }
+    function showing(pane) {
+      return pane.shots[pane.on].url;
     }
 
-    var size = "";
-    function measure() {
-      if (node.hidden) return;
-      var width = field.clientWidth;
-      var height = field.clientHeight;
-      if (!width || !height || size === width + "/" + height) return;
-      size = width + "/" + height;
-      field.classList.add("is-still");
-      kinds.forEach(function (kind) {
-        places[kind.slug] = arrange(kind.slug, width, height);
-      });
-      minis.forEach(function (img, i) {
-        img.wide = 1;
-        kinds.forEach(function (kind) {
-          var spot = places[kind.slug][lists[kind.slug].indexOf(i)];
-          if (spot) img.wide = Math.max(img.wide, spot.w);
-        });
-        img.style.width = img.wide.toFixed(1) + "px";
-        img.style.height = (img.wide / ratio(all[i].image)).toFixed(1) + "px";
-        if (!img.getAttribute("src"))
-          img.src = tiny(src(all[i].folder, all[i].image), all[i].image);
-      });
-      sort(active);
-      void field.offsetWidth;
-      field.classList.remove("is-still");
-    }
-    window.addEventListener("resize", measure);
-
-    // By itself: the whole sheet, then each category, twice; it waits while
-    // somebody is pointing at one.
+    var held = false; // somebody is pointing at them
     var timer = 0;
-    var turns = 0;
-    var busy = false;
-    function wait(ms) {
+    var way = 1;
+    function lead(place) {
+      at.to = place;
+      open.to = 1;
+      dwell(Math.max(0, Math.min(last, Math.round(place))));
+      go();
+    }
+    // left alone, they open one after the other, there and back
+    function alone(ms) {
       clearTimeout(timer);
-      if (!motion || node.hidden || busy) return;
+      held = false;
+      if (!motion) return;
       timer = setTimeout(function () {
-        if (document.hidden) return wait(1000);
-        var steps = [null].concat(
-          site.categories.map(function (c) {
-            return c.slug;
-          }),
-        );
-        var next = (steps.indexOf(active) + 1) % steps.length;
-        sort(steps[next]);
-        if (++turns < steps.length * 2) wait(next ? 2600 : 3200);
+        if (node.hidden || chosen) return;
+        if (document.hidden) return alone(1000);
+        var i = Math.round(at.to);
+        if (open.to) {
+          if (i + way > last || i + way < 0) way = -way;
+          i += way;
+        }
+        lead(i);
+        alone(4600);
       }, ms);
     }
-    var likely = 0;
-    function point(key) {
-      busy = true;
+    function point(e) {
+      if (chosen) return;
+      var box = frame.getBoundingClientRect();
+      var part = wide
+        ? (e.clientX - box.left) / box.width
+        : (e.clientY - box.top) / box.height;
+      held = true;
       clearTimeout(timer);
-      if (active !== key) sort(key);
-      clearTimeout(likely);
-      likely = setTimeout(function () {
-        if (!node.hidden) prepare(key);
-      }, 180);
+      lead(Math.max(0, Math.min(last, part * (last + 1) - 0.5)));
     }
-    function leave() {
-      clearTimeout(likely);
-      busy = false;
-      turns = 0;
-      wait(2600);
-    }
-    links.forEach(function (link, i) {
-      var key = kinds[i].slug;
-      link.addEventListener("pointerenter", function (e) {
-        if (e.pointerType === "mouse") point(key);
-      });
-      link.addEventListener("pointerdown", function () {
-        point(key);
-      });
-      link.addEventListener("focus", function () {
-        point(key);
-      });
-      link.addEventListener("blur", leave);
-      link.addEventListener("click", function (e) {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
-          return;
-        e.preventDefault();
-        point(key);
-        clearTimeout(likely);
-        choose(key);
+    var pressed = null;
+    var dragged = false;
+    frame.addEventListener("pointerdown", function (e) {
+      pressed = [e.clientX, e.clientY];
+      dragged = false;
+      point(e);
+    });
+    frame.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse" && !pressed) return;
+      if (
+        pressed &&
+        Math.abs(e.clientX - pressed[0]) + Math.abs(e.clientY - pressed[1]) > 14
+      )
+        dragged = true;
+      point(e);
+    });
+    ["pointerup", "pointercancel"].forEach(function (name) {
+      window.addEventListener(name, function (e) {
+        if (!pressed) return;
+        pressed = null;
+        if (e.pointerType !== "mouse") alone(5000);
       });
     });
-    nav.addEventListener("pointerleave", function (e) {
-      if (e.pointerType === "mouse") leave();
-    });
-    nav.addEventListener("pointercancel", leave);
-    // the sheet itself opens what it is showing
-    field.addEventListener("click", function () {
-      choose(active || "all");
+    frame.addEventListener("pointerleave", function (e) {
+      if (e.pointerType === "mouse") alone(1800);
     });
 
+    function modified(e) {
+      return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+    }
+    panes.forEach(function (pane, i) {
+      pane.node.addEventListener("dragstart", function (e) {
+        e.preventDefault();
+      });
+      pane.node.addEventListener("focus", function () {
+        if (!pane.node.matches(":focus-visible")) return;
+        held = true;
+        clearTimeout(timer);
+        lead(i);
+      });
+      pane.node.addEventListener("click", function (e) {
+        if (modified(e)) return;
+        e.preventDefault();
+        if (chosen || dragged) return;
+        clearTimeout(timer);
+        clearTimeout(turning);
+        clearTimeout(likely);
+        chosen = pane;
+        pane.time = 0;
+        node.classList.add("is-chosen");
+        pane.node.classList.add("is-chosen");
+        prepare(pane.key, [showing(pane)]);
+        go();
+        setTimeout(
+          function () {
+            choose(pane.key, [showing(pane)]);
+          },
+          motion ? 640 : 0,
+        );
+      });
+    });
+    all.addEventListener("click", function (e) {
+      if (modified(e)) return;
+      e.preventDefault();
+      // the four on show come first on the page
+      choose("all", panes.map(showing));
+    });
+    window.addEventListener("resize", measure);
+
+    var arrived = false;
     return {
       node: node,
       show: function (on) {
         node.hidden = !on;
-        clearTimeout(timer);
-        clearTimeout(likely);
-        busy = false;
-        turns = 0;
+        root.classList.toggle("is-choosing", on);
+        [timer, turning, likely].forEach(clearTimeout);
+        cancelAnimationFrame(running);
+        running = 0;
+        current = -1;
         if (!on) return;
-        active = null;
-        size = "";
+        // back from a category, its window is the open one
+        if (chosen) at.now = at.to = panes.indexOf(chosen);
+        chosen = null;
+        whole = 0;
+        node.classList.remove("is-chosen");
+        panes.forEach(function (pane) {
+          pane.node.classList.remove("is-chosen");
+        });
+        if (arrived) open.now = open.to = 1;
         measure();
-        wait(2400);
+        if (arrived) dwell(Math.round(at.to));
+        alone(arrived ? 4600 : 1500);
+        arrived = true;
       },
-      // gives the photos in `urls` their name for the change of view
+      // gives the windows whose photo is in `urls` its name, for the change of
+      // view, and the title of the chosen one that of the heading
       name: function (urls, names) {
-        all.forEach(function (item, i) {
-          var url = src(item.folder, item.image);
-          var img = minis[i];
-          img.style.viewTransitionName =
-            urls[url] && !img.classList.contains("is-out") ? names[url] : "";
+        panes.forEach(function (pane) {
+          var url = showing(pane);
+          pane.node.style.viewTransitionName = urls[url] ? names[url] : "";
+          pane.word.style.viewTransitionName =
+            urls[url] && pane === chosen ? "chosen" : "";
         });
       },
     };
