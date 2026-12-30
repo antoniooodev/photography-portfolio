@@ -642,7 +642,7 @@ window.SITE = {
   bts: {
     title: { en: "Behind the scenes", it: "Dietro le quinte" },
     opening: [
-      { src: "steadicam.mp4", w: 720, h: 1280, sound: true },
+      { src: "steadicam.mp4", w: 720, h: 1280 },
       { src: "path.mp4", w: 720, h: 1280, sound: true },
       { src: "shelf.mp4", w: 720, h: 1280, sound: true },
     ],
